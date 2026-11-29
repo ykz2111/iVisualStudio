@@ -104,10 +104,11 @@ This section describes what is present in `ios/iDE/` now, rather than treating t
 
 - GitHub authentication for REST Git is by manually supplied personal access token; OAuth device flow and a native Codespaces tunnel/provider are not implemented. Codespaces links open the browser-based experience only. GitLab Web IDE uses its own browser session; there is no GitLab API or native workspace provider.
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
+- Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
 - SSH push-back uses remote shell commands rather than SFTP. The terminal is command-at-a-time remote execution, not a persistent shell with full terminal control sequences. Ports are discovered, not forwarded.
 - The local-folder workspace path does not expose Git actions in the app; Git UI is available for GitHub and SSH workspaces.
 - Syntax colouring is a lightweight token/regex pass, not Tree-sitter or a language-aware parser. The editor is not Runestone-based.
-- No automated test source files or XCTest target are present in the project tree/project configuration reviewed. The simulator build succeeded during this review; no simulator interaction or live provider sign-in was exercised.
+- The [offline tracked-file regression check](./ios/Tests/TrackedFileLookupTests.swift) runs without a simulator or credentials; there is no XCTest target. The earlier source review recorded a successful simulator build, not a live provider round trip.
 
 ### Repository state and source of truth
 

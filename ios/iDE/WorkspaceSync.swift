@@ -168,48 +168,30 @@ actor WorkspaceSync {
     func changes(binding: GitHubBinding) async throws -> [PendingChange] {
         let id = "github:\(binding.owner)/\(binding.repo)@\(binding.branch)"
         let folder = WorkspaceStorage.workspaceDirectory(for: id)
+        let lookup = try TrackedFileLookup(in: folder)
+        let localPaths = WorkspaceStorage.textFiles(under: folder)
+        let client = GitHubClient.storedToken.flatMap { $0.isEmpty ? nil : GitHubClient(token: $0) }
         var changes: [PendingChange] = []
 
-        for path in WorkspaceStorage.textFiles(under: folder) {
+        for path in localPaths {
             guard let current = WorkspaceStorage.readText(folder.appendingPathComponent(path)) else { continue }
             guard let baseSHA = binding.blobs[path] else {
                 changes.append(PendingChange(path: path, status: .added, current: current, baseSHA: nil, mirrored: nil))
                 continue
             }
+            if let client,
+               let base = try? await client.blobText(owner: binding.owner, repo: binding.repo, sha: baseSHA),
+               base.utf8.elementsEqual(current.utf8) {
+                continue
+            }
             changes.append(PendingChange(path: path, status: .modified, current: current, baseSHA: baseSHA, mirrored: nil))
         }
 
-        // Drop the ones whose text is byte-identical to the base version. The
-        // base text is only fetched for files that are already suspect.
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { return changes }
-        let client = GitHubClient(token: token)
-        var filtered: [PendingChange] = []
-        for change in changes {
-            guard let baseSHA = change.baseSHA else {
-                filtered.append(change)
-                continue
-            }
-            if let base = try? await client.blobText(owner: binding.owner, repo: binding.repo, sha: baseSHA) {
-                if WorkspaceStorage.digest(base) == WorkspaceStorage.digest(change.current) {
-                    continue
-                }
-                if change.status == .deleted {
-                    // Keep the removed text so the diff can show what went away.
-                    filtered.append(
-                        PendingChange(path: change.path, status: .deleted, current: "", baseSHA: baseSHA, mirrored: base)
-                    )
-                    continue
-                }
-            }
-            filtered.append(change)
+        try lookup.forEachMissing(in: binding.blobs, excluding: localPaths) { path, sha in
+            changes.append(PendingChange(path: path, status: .deleted, current: "", baseSHA: sha, mirrored: nil))
         }
 
-        let localPaths = Set(filtered.map(\.path) + WorkspaceStorage.textFiles(under: folder))
-        for (path, sha) in binding.blobs where !localPaths.contains(path) {
-            filtered.append(PendingChange(path: path, status: .deleted, current: "", baseSHA: sha, mirrored: nil))
-        }
-
-        return filtered.sorted { $0.path < $1.path }
+        return changes.sorted { $0.path < $1.path }
     }
 
     /// Sends blobs, a tree, a commit and the ref update, then re-reads the branch
@@ -420,13 +402,13 @@ actor WorkspaceSync {
     }
 
     /// Files whose local text no longer matches the last mirror.
-    func localSSHChanges(workspaceID: String) -> [PendingChange] {
+    func localSSHChanges(workspaceID: String) throws -> [PendingChange] {
         let folder = WorkspaceStorage.workspaceDirectory(for: workspaceID)
+        let lookup = try TrackedFileLookup(in: folder)
         let mirror = WorkspaceLibrary.mirror(id: workspaceID)
         var changes: [PendingChange] = []
 
         let localPaths = WorkspaceStorage.textFiles(under: folder)
-        let localSet = Set(localPaths)
 
         for path in localPaths {
             guard let current = WorkspaceStorage.readText(folder.appendingPathComponent(path)) else { continue }
@@ -438,49 +420,52 @@ actor WorkspaceSync {
                 changes.append(PendingChange(path: path, status: .modified, current: current, baseSHA: nil, mirrored: nil))
             }
         }
-        for (path, _) in mirror where !localSet.contains(path) {
+        try lookup.forEachMissing(in: mirror, excluding: localPaths) { path, _ in
             changes.append(PendingChange(path: path, status: .deleted, current: "", baseSHA: nil, mirrored: nil))
         }
         return changes.sorted { $0.path < $1.path }
     }
 
     /// Writes edited files back to the host so the mirror stays truthful.
-    func pushSSH(workspaceID: String, binding: SSHBinding, paths: [String]) async throws -> Int {
+    func pushSSH(workspaceID: String, binding: SSHBinding, changes: [PendingChange]) async throws -> Int {
         let connection = try await requireSession(workspaceID: workspaceID, binding: binding)
         let folder = WorkspaceStorage.workspaceDirectory(for: workspaceID)
+        let lookup = try TrackedFileLookup(in: folder)
         var mirror = WorkspaceLibrary.mirror(id: workspaceID)
-        var pushed = 0
 
-        for path in paths {
-            let localURL = folder.appendingPathComponent(path)
+        for change in changes {
+            let path = change.path
             let target = binding.remotePath.hasSuffix("/")
                 ? binding.remotePath + path
                 : binding.remotePath + "/" + path
 
-            if let text = WorkspaceStorage.readText(localURL) {
+            switch change.status {
+            case .added, .modified:
+                let text = try String(contentsOf: folder.appendingPathComponent(path), encoding: .utf8)
                 let encoded = Data(text.utf8).base64EncodedString()
                 let result = try await connection.run(
                     "mkdir -p \"$(dirname \(Self.quote(target)))\" && printf %s \(Self.quote(encoded)) | base64 -d > \(Self.quote(target + ".ide-tmp")) && mv \(Self.quote(target + ".ide-tmp")) \(Self.quote(target))"
                 )
                 guard result.succeeded else { throw SSHError.commandFailed(result.combined) }
                 mirror[path] = WorkspaceStorage.digest(text)
-                pushed += 1
-            } else {
+            case .deleted:
+                guard mirror[path] != nil, try lookup.isMissing(path) else {
+                    throw SSHError.transport("Could not confirm deletion of \(path). Refresh the changes before syncing.")
+                }
                 let result = try await connection.run("rm -f \(Self.quote(target))")
                 guard result.succeeded else { throw SSHError.commandFailed(result.combined) }
                 mirror[path] = nil
-                pushed += 1
             }
         }
 
         WorkspaceLibrary.saveMirror(mirror, id: workspaceID)
-        return pushed
+        return changes.count
     }
 
     /// Reads host-side Git changes and local mirror edits without sending files.
     /// The explicit commit action is the only Git-screen path that pushes edits.
     func sshGitStatus(binding: SSHBinding, workspaceID: String) async throws -> [PendingChange] {
-        let pendingLocal = localSSHChanges(workspaceID: workspaceID)
+        let pendingLocal = try localSSHChanges(workspaceID: workspaceID)
         let connection = try await requireSession(workspaceID: workspaceID, binding: binding)
         let status = try await connection.run("cd \(Self.quote(binding.remotePath)) && git status --porcelain 2>/dev/null")
         guard status.succeeded else { throw SSHError.commandFailed(status.combined) }
@@ -553,10 +538,10 @@ actor WorkspaceSync {
         // Send any edit that has not reached the host yet, so the commit
         // contains what the editor shows.
         let selectedPaths = Set(paths)
-        let pendingLocal = localSSHChanges(workspaceID: workspaceID)
+        let pendingLocal = try localSSHChanges(workspaceID: workspaceID)
             .filter { selectedPaths.contains($0.path) }
         if !pendingLocal.isEmpty {
-            _ = try await pushSSH(workspaceID: workspaceID, binding: binding, paths: pendingLocal.map(\.path))
+            _ = try await pushSSH(workspaceID: workspaceID, binding: binding, changes: pendingLocal)
         }
         let quotedPaths = paths.map(Self.quote).joined(separator: " ")
         let commit = try await connection.run(

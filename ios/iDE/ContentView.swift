@@ -511,7 +511,7 @@ private struct WorkspaceBrowserView: View {
         isSyncing = true
         defer { isSyncing = false }
         do {
-            let changes = await WorkspaceSync.shared.localSSHChanges(workspaceID: workspace.id)
+            let changes = try await WorkspaceSync.shared.localSSHChanges(workspaceID: workspace.id)
             guard !changes.isEmpty else {
                 syncNote = "The host already matches this device."
                 return
@@ -519,7 +519,7 @@ private struct WorkspaceBrowserView: View {
             let count = try await WorkspaceSync.shared.pushSSH(
                 workspaceID: workspace.id,
                 binding: binding,
-                paths: changes.map(\.path)
+                changes: changes
             )
             syncNote = "Sent \(count) file\(count == 1 ? "" : "s") to \(binding.label)"
             Haptics.success()
