@@ -19,7 +19,7 @@ Local AI skills are already installed and indexed at `.opencode/skills-catalog.m
 Always ground UI, simulator, and component changes in the repository's canonical artifacts:
 - **Design Tokens (CSS)**: `brand/tokens.css` (`--ide-bg-oled-true: #000000`, `--ide-bg-canvas: #05080E`, `--ide-bg-thumb-bar: #131E2E`, `--ide-hit-min-ios: 44px`, `--ide-hit-recommended: 48px`, `--ide-hit-gap-min: 8px`, `--ide-safe-top-island: 59px`, `--ide-safe-bottom-home: 34px`).
 - **Design Tokens (W3C DTCG JSON)**: `brand/design-tokens.json` (touch ergonomics, `bottom-arc-35-percent` thumb zone, `UIImpactFeedbackGenerator` & `UINotificationFeedbackGenerator` haptic mappings, and semantic color palette).
-- **Interactive Simulator & Brand Studio**: `ide-mobile-studio.html` and `brand/README.md`.
+- **Interactive Simulator & Brand Studio**: the single live entrypoint `ide-mobile-studio.html` and `brand/README.md`.
 
 ## Core Responsibilities
 

@@ -28,13 +28,13 @@ Built under **Groove Labs // YkZ21**. One repository, one `iVisualStudio` remote
 
 ## Interactive Playground & Brand Studio
 
-Open **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)** in any browser to:
+Open the single live studio, **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)**, in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
    - Tap the **Dynamic Island Tunnel Pill** (`codespace-main · 14ms`) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
    - Tap the **48pt Ergonomic Thumb-Zone Coding Bar** (`{ }`, `=>`, `⌘P`, `RUN ▶`, `lpBOT`, `3000`, `GIT`, `SSH`) to insert snippets, open the iOS Bottom-Sheet Command Palette, run builds in the pull-up terminal sheet, or invoke `lpBOT` AI refactoring.
    - Toggle the **Fitts' Law Thumb-Zone Heatmap (`H`)** and test **OLED True-Black (`#000000`)**, **Machined Obsidian (`#05080E`)**, **VS Code Dark+**, and **Outdoor Sunlight High-Contrast** themes.
 2. **Customize & Export the `iDE` & `lpBOT` Icon Suite**:
-   - Switch between 4 structural icon variants (`01 Pocket Code Ribbon`, `02 Mobile Coder lpBOT`, `03 iDE Geometric Prism`, `04 Cloud DevContainer Pod`), tweak colors/tilt/squircle radius, inspect the `16×16` 8× pixel loupe, and export SVGs or PNGs (`1024px`, `512px`, `180px`, `1200×630` OG, `1280×360` Repo Banner).
+   - Switch between 8 structural icon variants (4 shipped + 4 new), tweak colors/tilt/squircle radius, inspect the `16×16` 8× pixel loupe, and export SVGs or PNGs (`1024px`, `512px`, `180px`, `1200×630` OG, `1280×360` Repo Banner).
 
 ---
 
