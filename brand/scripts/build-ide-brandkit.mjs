@@ -558,42 +558,7 @@ function buildRepoBannerSvg(lightMode = false) {
 }
 
 function buildWorkspaceBgSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="iDE 4K Workspace &amp; Codespace Wallpaper">
-  <defs>
-    <radialGradient id="wsBg" gradientUnits="userSpaceOnUse" cx="1920" cy="960" r="2400">
-      <stop offset="0%"   stop-color="#111E2E"/>
-      <stop offset="52%"  stop-color="#090E17"/>
-      <stop offset="100%" stop-color="#030508"/>
-    </radialGradient>
-    <radialGradient id="wsAura" gradientUnits="userSpaceOnUse" cx="1920" cy="1080" r="1100">
-      <stop offset="0%"   stop-color="#007ACC" stop-opacity="0.14"/>
-      <stop offset="50%"  stop-color="#14F1D9" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#14F1D9" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="wsMinor" width="64" height="64" patternUnits="userSpaceOnUse">
-      <path d="M 64 0 H 0 V 64" fill="none" stroke="#7DD3FC" stroke-opacity="0.032" stroke-width="1"/>
-    </pattern>
-    <pattern id="wsMajor" width="320" height="320" patternUnits="userSpaceOnUse">
-      <path d="M 320 0 H 0 V 320" fill="none" stroke="#7DD3FC" stroke-opacity="0.065" stroke-width="1.5"/>
-      <circle cx="320" cy="320" r="2.5" fill="#38BDF8" fill-opacity="0.24"/>
-    </pattern>
-  </defs>
-  <rect width="3840" height="2160" fill="url(#wsBg)"/>
-  <rect width="3840" height="2160" fill="url(#wsAura)"/>
-  <rect width="3840" height="2160" fill="url(#wsMinor)"/>
-  <rect width="3840" height="2160" fill="url(#wsMajor)"/>
-  <g transform="translate(2620, 480) scale(1.1)" opacity="0.04">${MINI_IDE_INNER}</g>
-  <g stroke="#38BDF8" stroke-opacity="0.26" stroke-width="3" fill="none" stroke-linecap="square">
-    <path d="M 128 176 V 128 H 176"/><path d="M 3712 176 V 128 H 3664"/>
-    <path d="M 128 1984 V 2032 H 176"/><path d="M 3712 1984 V 2032 H 3664"/>
-  </g>
-  <g fill="#697E94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="2.4">
-    <text x="200" y="156">GROOVE LABS // iDE_CONCEPT · POCKET VS CODE &amp; CODESPACES FOR IOS</text>
-    <text x="3100" y="156">44PT THUMB ZONE · OLED TRUE-BLACK</text>
-    <text x="200" y="2018">YKZ21 · GITLAB.COM/YKZ2111/IDE_CONCEPT</text>
-    <text x="3390" y="2018">3840 × 2160 · 4K</text>
-  </g>
-</svg>`;
+  return fs.readFileSync(path.join(BRAND_ROOT, "backgrounds", "ide-workspace-bg-dark.svg"), "utf8");
 }
 
 function buildIosWallpaperSvg() {

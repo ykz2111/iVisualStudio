@@ -1,44 +1,204 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="iDE 4K Workspace &amp; Codespace Wallpaper">
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="iDE Symbolic 4K Workspace Monolith">
   <defs>
-    <radialGradient id="wsBg" gradientUnits="userSpaceOnUse" cx="1920" cy="960" r="2400">
-      <stop offset="0%"   stop-color="#111E2E"/>
-      <stop offset="52%"  stop-color="#090E17"/>
-      <stop offset="100%" stop-color="#030508"/>
+    <!-- 1. Base Obsidian-to-True-Black Field -->
+    <radialGradient id="wsField" gradientUnits="userSpaceOnUse" cx="2860" cy="1040" r="3100">
+      <stop offset="0%" stop-color="#111926"/>
+      <stop offset="34%" stop-color="#0A0F18"/>
+      <stop offset="68%" stop-color="#05080E"/>
+      <stop offset="100%" stop-color="#000000"/>
     </radialGradient>
-    <radialGradient id="wsAura" gradientUnits="userSpaceOnUse" cx="1920" cy="1080" r="1100">
-      <stop offset="0%"   stop-color="#007ACC" stop-opacity="0.14"/>
-      <stop offset="50%"  stop-color="#14F1D9" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#14F1D9" stop-opacity="0"/>
+
+    <radialGradient id="monolithWellGlow" gradientUnits="userSpaceOnUse" cx="2920" cy="1040" r="820">
+      <stop offset="0%" stop-color="#007ACC" stop-opacity="0.16"/>
+      <stop offset="52%" stop-color="#14F1D9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
+
+    <linearGradient id="thumbZoneWash" gradientUnits="userSpaceOnUse" x1="0" y1="1404" x2="0" y2="2160">
+      <stop offset="0%" stop-color="#131E2E" stop-opacity="0.32"/>
+      <stop offset="45%" stop-color="#0A0F18" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="horizonRule" gradientUnits="userSpaceOnUse" x1="0" y1="1404" x2="3840" y2="1404">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="44%" stop-color="#9BB0C5" stop-opacity="0.07"/>
+      <stop offset="68%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="82%" stop-color="#14F1D9" stop-opacity="0.46"/>
+      <stop offset="94%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- 2. Precision 64px / 384px Instrument Lattice -->
     <pattern id="wsMinor" width="64" height="64" patternUnits="userSpaceOnUse">
-      <path d="M 64 0 H 0 V 64" fill="none" stroke="#7DD3FC" stroke-opacity="0.032" stroke-width="1"/>
+      <path d="M 64 0 H 0 V 64" fill="none" stroke="#9BB0C5" stroke-opacity="0.018" stroke-width="1"/>
     </pattern>
-    <pattern id="wsMajor" width="320" height="320" patternUnits="userSpaceOnUse">
-      <path d="M 320 0 H 0 V 320" fill="none" stroke="#7DD3FC" stroke-opacity="0.065" stroke-width="1.5"/>
-      <circle cx="320" cy="320" r="2.5" fill="#38BDF8" fill-opacity="0.24"/>
+
+    <pattern id="wsMajor" width="384" height="384" patternUnits="userSpaceOnUse">
+      <path d="M 384 0 H 0 V 384" fill="none" stroke="#38BDF8" stroke-opacity="0.038" stroke-width="1.5"/>
+      <path d="M 376 384 H 392 M 384 376 V 392" fill="none" stroke="#38BDF8" stroke-opacity="0.18" stroke-width="1.5"/>
     </pattern>
+
+    <!-- 3. Monolith & Ribbon Gradients (All Strictly Token-Grounded) -->
+    <linearGradient id="monolithSlab" gradientUnits="userSpaceOnUse" x1="2380" y1="420" x2="3460" y2="1680">
+      <stop offset="0%" stop-color="#111926" stop-opacity="0.76"/>
+      <stop offset="55%" stop-color="#0A0F18" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#05080E" stop-opacity="0.94"/>
+    </linearGradient>
+
+    <linearGradient id="apertureRim" gradientUnits="userSpaceOnUse" x1="2380" y1="420" x2="3460" y2="1680">
+      <stop offset="0%" stop-color="#F4F9FD" stop-opacity="0.26"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#14F1D9" stop-opacity="0.28"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonBackFacet" gradientUnits="userSpaceOnUse" x1="2620" y1="740" x2="3460" y2="1380">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="52%" stop-color="#007ACC" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#131E2E" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonSpineFacet" gradientUnits="userSpaceOnUse" x1="3260" y1="660" x2="3460" y2="1380">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#007ACC" stop-opacity="0.84"/>
+      <stop offset="100%" stop-color="#111926" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonHeroBlade" gradientUnits="userSpaceOnUse" x1="2620" y1="1320" x2="3460" y2="680">
+      <stop offset="0%" stop-color="#14F1D9" stop-opacity="0.88"/>
+      <stop offset="52%" stop-color="#38BDF8" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#007ACC" stop-opacity="0.64"/>
+    </linearGradient>
+
+    <linearGradient id="iCursorPillar" gradientUnits="userSpaceOnUse" x1="2428" y1="812" x2="2428" y2="1312">
+      <stop offset="0%" stop-color="#14F1D9" stop-opacity="0.86"/>
+      <stop offset="58%" stop-color="#38BDF8" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#007ACC" stop-opacity="0.32"/>
+    </linearGradient>
+
+    <filter id="monolithShadow" filterUnits="userSpaceOnUse" x="2100" y="320" width="1640" height="1520">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000000" flood-opacity="0.78"/>
+    </filter>
   </defs>
-  <rect width="3840" height="2160" fill="url(#wsBg)"/>
-  <rect width="3840" height="2160" fill="url(#wsAura)"/>
+
+  <!-- Layer 1: Obsidian & True-Black Field + Precision Grid -->
+  <rect width="3840" height="2160" fill="url(#wsField)"/>
+  <rect width="3840" height="2160" fill="url(#monolithWellGlow)"/>
   <rect width="3840" height="2160" fill="url(#wsMinor)"/>
   <rect width="3840" height="2160" fill="url(#wsMajor)"/>
-  <g transform="translate(2620, 480) scale(1.1)" opacity="0.04">
-  <rect x="284" y="172" width="456" height="680" rx="56" fill="#060A10"/>
-  <path fill="#F4F9FD" fill-rule="evenodd" d="M 332 132 H 692 C 748 132, 780 164, 780 220 V 804 C 780 860, 748 892, 692 892 H 332 C 276 892, 244 860, 244 804 V 220 C 244 164, 276 132, 332 132 Z M 340 184 C 308 184, 296 196, 296 228 V 796 C 296 828, 308 840, 340 840 H 684 C 716 840, 728 828, 728 796 V 228 C 728 196, 716 184, 684 184 Z"/>
-  <rect x="424" y="212" width="176" height="36" rx="18" fill="#14F1D9"/>
-  <path d="M 336 392 L 404 336 L 680 576 V 324 L 764 368 V 656 L 680 700 L 336 404 Z" fill="#007ACC"/>
-  <path d="M 336 620 L 680 324 L 764 368 L 404 680 L 336 620 Z" fill="#14F1D9"/>
-  <rect x="192" y="388" width="68" height="248" rx="20" fill="#14F1D9"/>
-  <circle cx="226" cy="328" r="34" fill="#34D399"/>
-</g>
-  <g stroke="#38BDF8" stroke-opacity="0.26" stroke-width="3" fill="none" stroke-linecap="square">
-    <path d="M 128 176 V 128 H 176"/><path d="M 3712 176 V 128 H 3664"/>
-    <path d="M 128 1984 V 2032 H 176"/><path d="M 3712 1984 V 2032 H 3664"/>
+
+  <!-- Layer 2: Bottom 35% Thumb-Zone Ergonomic Datum (y = 1404) -->
+  <rect x="0" y="1404" width="3840" height="756" fill="url(#thumbZoneWash)"/>
+  <line x1="0" y1="1404" x2="3840" y2="1404" stroke="url(#horizonRule)" stroke-width="2"/>
+
+  <!-- Subtle Thumb-Arc Trajectory Curves (Right Third) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 2040 2160 A 1360 1360 0 0 1 3840 1120" stroke="#38BDF8" stroke-opacity="0.07" stroke-width="2" stroke-dasharray="12 18"/>
+    <path d="M 2320 2160 A 1080 1080 0 0 1 3840 1340" stroke="#14F1D9" stroke-opacity="0.09" stroke-width="1.5"/>
   </g>
-  <g fill="#697E94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="2.4">
-    <text x="200" y="156">GROOVE LABS // iDE_CONCEPT · POCKET VS CODE &amp; CODESPACES FOR IOS</text>
-    <text x="3100" y="156">44PT THUMB ZONE · OLED TRUE-BLACK</text>
-    <text x="200" y="2018">YKZ21 · GITLAB.COM/YKZ2111/IDE_CONCEPT</text>
-    <text x="3390" y="2018">3840 × 2160 · 4K</text>
+
+  <!-- Layer 3: Symbolic Monolith (Right Third, Leaving Left/Center Open for Code Windows) -->
+  <g id="ideSymbolicMonolith">
+    <!-- Outer Calibration Reticle Ring & Crosshairs -->
+    <circle cx="2980" cy="1036" r="560" fill="none" stroke="#9BB0C5" stroke-opacity="0.06" stroke-width="1.5"/>
+    <circle cx="2980" cy="1036" r="440" fill="none" stroke="#38BDF8" stroke-opacity="0.08" stroke-width="1.5" stroke-dasharray="6 14"/>
+    <line x1="2980" y1="360" x2="2980" y2="1740" stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1.5"/>
+
+    <!-- Machined Obsidian Inner Chassis Slab (With Right-Side Kerf Aperture) -->
+    <rect x="2428" y="456" width="984" height="1184" rx="112" fill="url(#monolithSlab)" filter="url(#monolithShadow)"/>
+    <rect x="2464" y="492" width="912" height="1112" rx="88" fill="#000000" fill-opacity="0.72" stroke="#111926" stroke-width="2"/>
+
+    <!-- Split Titanium-Ink Aperture Frame (Open on Left & Right Kerfs for Cursor Pillar and Ribbon Breakout) -->
+    <path d="M 2428 736 V 568 C 2428 506, 2478 456, 2540 456 H 3300 C 3362 456, 3412 506, 3412 568 V 648"
+      fill="none" stroke="url(#apertureRim)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 2428 1368 V 1528 C 2428 1590, 2478 1640, 2540 1640 H 3300 C 3362 1640, 3412 1590, 3412 1528 V 1420"
+      fill="none" stroke="url(#apertureRim)" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Dynamic Island Live Tunnel Pill Datum (Top Safe-Area Anchor) -->
+    <rect x="2756" y="536" width="328" height="56" rx="28" fill="#111926" stroke="#14F1D9" stroke-opacity="0.48" stroke-width="2.5"/>
+    <circle cx="2798" cy="564" r="9" fill="#34D399"/>
+    <circle cx="2830" cy="564" r="9" fill="#14F1D9"/>
+    <rect x="2860" y="557" width="144" height="14" rx="7" fill="#38BDF8" fill-opacity="0.68"/>
+    <circle cx="3044" cy="564" r="6" fill="#A855F7" fill-opacity="0.82"/>
+
+    <!-- Ghosted Architectural Code Rhythm Bars Inside OLED Well (Pure Geometry, Zero Text) -->
+    <g fill="#131E2E" fill-opacity="0.72">
+      <rect x="2568" y="668" width="168" height="16" rx="8"/>
+      <rect x="2568" y="704" width="264" height="14" rx="7" fill="#38BDF8" fill-opacity="0.14"/>
+      <rect x="2604" y="738" width="196" height="14" rx="7"/>
+      <rect x="2604" y="772" width="144" height="14" rx="7"/>
+      <rect x="2568" y="1296" width="220" height="14" rx="7"/>
+      <rect x="2568" y="1330" width="312" height="14" rx="7" fill="#14F1D9" fill-opacity="0.12"/>
+    </g>
+
+    <!-- 'i' Touch-Cursor Pillar & Emerald Live Beacon (Left Kerf Anchor) -->
+    <g filter="url(#monolithShadow)">
+      <circle cx="2428" cy="708" r="78" fill="#05080E" stroke="#34D399" stroke-opacity="0.28" stroke-width="2.5"/>
+      <circle cx="2428" cy="708" r="52" fill="#34D399"/>
+      <circle cx="2412" cy="692" r="14" fill="#F4F9FD" fill-opacity="0.65"/>
+      <rect x="2372" y="820" width="112" height="488" rx="40" fill="url(#iCursorPillar)" stroke="#14F1D9" stroke-opacity="0.62" stroke-width="3"/>
+      <line x1="2396" y1="848" x2="2396" y2="1280" stroke="#F4F9FD" stroke-opacity="0.32" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- Folded 3D Pocket Code Ribbon (Breaking Out of Right Kerf Aperture) -->
+    <g filter="url(#monolithShadow)">
+      <!-- Descending Back Azure Wing -->
+      <path d="M 2624 868 L 2748 764 L 3268 1204 V 692 L 3444 780 V 1316 L 3268 1404 L 2624 892 Z"
+        fill="url(#ribbonBackFacet)" stroke="#38BDF8" stroke-opacity="0.46" stroke-width="2.5" stroke-linejoin="round"/>
+
+      <!-- Right Vertical Structural Spine -->
+      <path d="M 3268 692 L 3444 780 V 1316 L 3268 1404 Z"
+        fill="url(#ribbonSpineFacet)" stroke="#38BDF8" stroke-opacity="0.58" stroke-width="2.5" stroke-linejoin="round"/>
+
+      <!-- Ascending Phosphor-Cyan & Electric-Sky Hero Blade -->
+      <path d="M 2624 1236 L 3268 692 L 3444 780 L 2748 1356 L 2624 1236 Z"
+        fill="url(#ribbonHeroBlade)" stroke="#14F1D9" stroke-opacity="0.78" stroke-width="3" stroke-linejoin="round"/>
+
+      <!-- Specular Facet Ridge Lines -->
+      <line x1="2638" y1="1238" x2="3268" y2="706" stroke="#F4F9FD" stroke-opacity="0.52" stroke-width="3" stroke-linecap="round"/>
+      <line x1="3268" y1="692" x2="3268" y2="1404" stroke="#F4F9FD" stroke-opacity="0.34" stroke-width="2.5"/>
+    </g>
+
+    <!-- Bottom 35% Thumb-Zone Keycap Datum Bar (5 × 48pt Slots + 1 × 72pt Emerald RUN Slot) -->
+    <g transform="translate(2532, 1448)">
+      <!-- Five 48pt-proportion steel keycaps -->
+      <rect x="0" y="0" width="112" height="92" rx="18" fill="#131E2E" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2"/>
+      <rect x="128" y="0" width="112" height="92" rx="18" fill="#131E2E" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2"/>
+      <rect x="256" y="0" width="112" height="92" rx="18" fill="#131E2E" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2"/>
+      <rect x="384" y="0" width="112" height="92" rx="18" fill="#131E2E" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2"/>
+      <rect x="512" y="0" width="112" height="92" rx="18" fill="#131E2E" stroke="#A855F7" stroke-opacity="0.38" stroke-width="2"/>
+
+      <!-- Symbolic geometric glyphs inside keycaps (No text) -->
+      <!-- Key 1: Braces { } -->
+      <path d="M 44 32 C 36 32, 36 46, 30 46 C 36 46, 36 60, 44 60 M 68 32 C 76 32, 76 46, 82 46 C 76 46, 76 60, 68 60"
+        fill="none" stroke="#F4F9FD" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>
+      <!-- Key 2: Fat arrow => -->
+      <path d="M 162 40 H 194 M 162 52 H 194 M 188 32 L 204 46 L 188 60"
+        fill="none" stroke="#14F1D9" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Key 3: Command Palette Reticle -->
+      <circle cx="312" cy="46" r="14" fill="none" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="3"/>
+      <circle cx="312" cy="46" r="4" fill="#38BDF8" fill-opacity="0.75"/>
+      <!-- Key 4: Terminal Prompt >_ -->
+      <path d="M 420 34 L 436 46 L 420 58 M 444 58 H 462"
+        fill="none" stroke="#9BB0C5" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Key 5: lpBOT AI Spark Diamond -->
+      <path d="M 568 28 L 574 40 L 586 46 L 574 52 L 568 64 L 562 52 L 550 46 L 562 40 Z"
+        fill="#A855F7" fill-opacity="0.55" stroke="#A855F7" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <!-- Key 6: The 72pt RUN Key — "the only filled key in the product, and the reason the app exists" -->
+      <rect x="640" y="0" width="176" height="92" rx="18" fill="#34D399" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.82" stroke-width="2.5"/>
+      <path d="M 716 30 L 748 46 L 716 62 Z" fill="#34D399"/>
+    </g>
+
+    <!-- Bottom Home Indicator Bar Datum -->
+    <rect x="2768" y="1584" width="304" height="10" rx="5" fill="#9BB0C5" fill-opacity="0.28"/>
+  </g>
+
+  <!-- Layer 4: Outer 4K Corner Calibration Reticles (Zero Text) -->
+  <g stroke="#38BDF8" stroke-opacity="0.24" stroke-width="3" fill="none" stroke-linecap="square">
+    <path d="M 96 148 V 96 H 148"/>
+    <path d="M 3744 148 V 96 H 3692"/>
+    <path d="M 96 2012 V 2064 H 148"/>
+    <path d="M 3744 2012 V 2064 H 3692"/>
   </g>
 </svg>
