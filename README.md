@@ -28,7 +28,7 @@ Built under **Groove Labs // YkZ21**. One repository, one `iVisualStudio` remote
 
 ## Interactive Playground & Brand Studio
 
-Open **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)** in any browser to:
+Open the single live interactive studio, **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)**, in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
    - Tap the **Dynamic Island Tunnel Pill** (`codespace-main · 14ms`) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
    - Tap the **48pt Ergonomic Thumb-Zone Coding Bar** (`{ }`, `=>`, `⌘P`, `RUN ▶`, `lpBOT`, `3000`, `GIT`, `SSH`) to insert snippets, open the iOS Bottom-Sheet Command Palette, run builds in the pull-up terminal sheet, or invoke `lpBOT` AI refactoring.
@@ -112,6 +112,6 @@ This section describes what is present in `ios/iDE/` now, rather than treating t
 
 ### Repository state and source of truth
 
-The HTML files `ide-mobile-studio.html` and `ide-mobile-studio-v2.html` are interactive design/playground prototypes; they are separate from the native SwiftUI implementation. `docs/IOS-PORT-PLAN.md` and `docs/DESIGN-PLAN.md` describe intended scope and acceptance gates, so planned items should not be read as implemented unless listed above.
+The single live HTML studio, `ide-mobile-studio.html`, is an interactive design/playground prototype separate from the native SwiftUI implementation. The previous v1 is preserved at `archive/ide-mobile-studio-v1-2026-11-30.html`, not as a second entrypoint. `docs/IOS-PORT-PLAN.md` and `docs/DESIGN-PLAN.md` describe intended scope and acceptance gates, so planned items should not be read as implemented unless listed above.
 
 For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory.
