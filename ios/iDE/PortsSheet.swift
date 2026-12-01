@@ -60,6 +60,7 @@ struct PortsSheet: View {
                                 if let url = URL(string: port.url) {
                                     Button {
                                         Haptics.medium()
+                                        // LAN cleartext is handed to Safari via openURL, never loaded in-app WebWorkspaceView.
                                         openURL(url)
                                     } label: {
                                         Text("Open")

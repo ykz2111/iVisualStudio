@@ -22,7 +22,13 @@ struct ContentView: View {
     private var webURL: String? {
         let trimmed = advancedWebURL.trimmingCharacters(in: .whitespaces)
         guard advancedWeb, !trimmed.isEmpty else { return nil }
-        return trimmed.contains("://") ? trimmed : "https://" + trimmed
+        let normalized = trimmed.contains("://") ? trimmed : "https://" + trimmed
+        guard let components = URLComponents(string: normalized),
+              components.scheme?.lowercased() == "https",
+              components.host != nil,
+              components.user == nil,
+              components.password == nil else { return nil }
+        return normalized
     }
 
     var body: some View {
@@ -314,10 +320,22 @@ private struct RecentFileRow: View {
 }
 
 private struct WorkspaceBrowserView: View {
-    let workspace: Workspace
-    var directoryPath = ""
+    @State private var workspace: Workspace
+    var directoryPath: String
     let onQuickOpen: () -> Void
     let onOpenWebIDE: (String) -> Void
+
+    init(
+        workspace: Workspace,
+        directoryPath: String = "",
+        onQuickOpen: @escaping () -> Void,
+        onOpenWebIDE: @escaping (String) -> Void
+    ) {
+        _workspace = State(initialValue: workspace)
+        self.directoryPath = directoryPath
+        self.onQuickOpen = onQuickOpen
+        self.onOpenWebIDE = onOpenWebIDE
+    }
 
     @State private var showGit = false
     @State private var showTerminal = false
@@ -421,7 +439,7 @@ private struct WorkspaceBrowserView: View {
         }
         .sheet(isPresented: $showGit) {
             NavigationStack {
-                GitScreen(workspace: workspace) { _ in }
+                GitScreen(workspace: workspace) { workspace = $0 }
             }
             .preferredColorScheme(.dark)
         }
@@ -477,6 +495,7 @@ private struct WorkspaceBrowserView: View {
         defer { isSyncing = false }
         do {
             let (updated, conflicts) = try await WorkspaceSync.shared.pullGitHub(binding: binding)
+            workspace.github = updated
             var library = WorkspaceLibrary.load()
             library.storeGithub(id: workspace.id, name: workspace.name, binding: updated)
             library.save()

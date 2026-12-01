@@ -14,6 +14,7 @@ struct GitScreen: View {
     @State private var isBusy = false
     @State private var banner: Banner?
     @State private var statusLine: String?
+    @State private var liveGitHub: GitHubBinding?
 
     enum Banner {
         case error(String)
@@ -21,7 +22,7 @@ struct GitScreen: View {
         case info(String)
     }
 
-    private var github: GitHubBinding? { workspace.github }
+    private var github: GitHubBinding? { liveGitHub ?? workspace.github }
     private var ssh: SSHBinding? { workspace.ssh }
 
     var body: some View {
@@ -305,6 +306,7 @@ struct GitScreen: View {
                     message: text,
                     paths: selectedPaths
                 )
+                liveGitHub = updated
                 var next = workspace
                 next.github = updated
                 onBindingsChanged(next)
@@ -341,6 +343,7 @@ struct GitScreen: View {
         defer { isBusy = false }
         do {
             let (updated, conflicts) = try await WorkspaceSync.shared.pullGitHub(binding: github)
+            liveGitHub = updated
             var next = workspace
             next.github = updated
             onBindingsChanged(next)

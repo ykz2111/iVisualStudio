@@ -16,7 +16,7 @@ enum KeychainStore {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         ]
         query[kSecAttrSynchronizable as String] = false
         let status = SecItemAdd(query as CFDictionary, nil)
@@ -51,6 +51,19 @@ enum KeychainStore {
     static let githubTokenAccount = "github.token"
     static let sshPasswordAccount = "ssh.password"
     static let sshKeyAccount = "ssh.privatekey"
+    static let assistKeyAccount = "assist.key"
+
+    static func sshWorkspaceKeyAccount(for id: String) -> String {
+        "\(sshKeyAccount).\(WorkspaceStorage.sanitize(id))"
+    }
+
+    static func sshWorkspacePasswordAccount(for id: String) -> String {
+        "\(sshPasswordAccount).\(WorkspaceStorage.sanitize(id))"
+    }
+
+    static func sshFingerprintAccount(for id: String) -> String {
+        "ssh.fingerprint.\(WorkspaceStorage.sanitize(id))"
+    }
 
     enum KeychainError: LocalizedError {
         case encoding

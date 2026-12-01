@@ -139,7 +139,10 @@ final class SSHConnection: @unchecked Sendable {
 
         let child = try await childPromise.futureResult.get()
         let exec = try child.pipeline.syncOperations.handler(type: ExecHandler.self)
-        let outcome = try await exec.result.get()
+        let outcome = try await withTaskCancellationHandler(
+            operation: { try await exec.result.get() },
+            onCancel: { child.close(promise: nil) }
+        )
         try? await child.close().get()
         return outcome
     }
@@ -344,8 +347,10 @@ final class SSHConnection: @unchecked Sendable {
             finished = true
             if let error {
                 promise.fail(error)
+            } else if let exitStatus {
+                promise.succeed(CommandResult(exitStatus: exitStatus, stdout: stdout, stderr: stderr))
             } else {
-                promise.succeed(CommandResult(exitStatus: exitStatus ?? 0, stdout: stdout, stderr: stderr))
+                promise.fail(SSHError.transport("The SSH command ended without an exit status."))
             }
         }
     }
@@ -429,11 +434,18 @@ final class SSHConnection: @unchecked Sendable {
     }
 }
 
+extension SSHConnection: SSHTransport {
+    func run(_ command: String) async throws -> CommandResult {
+        try await run(command, stdin: nil)
+    }
+}
+
 enum SSHError: LocalizedError {
     case commandFailed(String)
     case workspaceAlreadyExists
     case untrustedHostKey(observed: String)
     case hostKeyChanged(expected: String, observed: String)
+    case sharedCredential(host: String)
     case invalidPrivateKey
     case transport(String)
 
@@ -448,6 +460,8 @@ enum SSHError: LocalizedError {
             return "This host key has not been verified. Compare \(observed) with the server operator, then trust it in Connections."
         case .hostKeyChanged(let expected, let observed):
             return "The SSH host key changed. Saved \(expected), now \(observed). Reconnect in Connections to verify and trust the new key."
+        case .sharedCredential(let host):
+            return "A saved SSH credential was used with a different trusted host. Confirm that you want to share it with \(host)."
         case .invalidPrivateKey:
             return "That private key could not be read. Use an unencrypted OpenSSH ed25519 key, or generate one in the app."
         case .transport(let message):

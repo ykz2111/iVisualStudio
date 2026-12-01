@@ -1,6 +1,6 @@
 {
-  "name": "iDE — Pocket VS Code & Codespaces for iOS",
-  "short_name": "iDE",
+  "name": "iVisualStudio — Pocket VS Code & Codespaces for iOS",
+  "short_name": "iVisualStudio",
   "description": "Mobile iOS IDE for GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and OpenCode agents.",
   "start_url": "./",
   "scope": "./",

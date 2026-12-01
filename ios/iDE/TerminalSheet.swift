@@ -185,7 +185,7 @@ struct TerminalSheet: View {
         let directory = remoteDirectory ?? ""
         // Base64 the command so the user's quoting survives the shell intact.
         let encoded = Data(text.utf8).base64EncodedString()
-        let wrapped = "cd \(WorkspaceSync.quote(directory)) 2>/dev/null; " +
+        let wrapped = "cd \(WorkspaceSync.quote(directory)) 2>/dev/null || exit 9; " +
             "__ide_cmd=$(printf %s \(WorkspaceSync.quote(encoded)) | base64 -d); " +
             "sh -c \"$__ide_cmd\""
 

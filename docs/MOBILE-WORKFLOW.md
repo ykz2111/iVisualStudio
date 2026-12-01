@@ -4,10 +4,10 @@ The repository is hosted on two remotes so that any device with a git client
 can read, edit, and push without depending on Dropbox:
 
 - **GitHub**: `https://github.com/ykz2111/iVisualStudio.git`
-- **GitLab**: `https://gitlab.com/groove-labz/iVisual-Studio.git`
+- **GitLab**: `https://gitlab.com/groovelabzzz/iVisual-Studio.git`
 
-(The old README URL `gitlab.com/ykz2111/codespaced` is a typo — the actual
-project path is `groove-labz/iVisual-Studio` with a hyphen.)
+(The old README URL `gitlab.com/ykz2111/codespaced` is a typo. The configured
+project path is `groovelabzzz/iVisual-Studio`.)
 
 ## What this replaces
 
@@ -56,12 +56,11 @@ In Working Copy:
 
 1. **+** → **Clone repository**.
 2. URL: `https://github.com/ykz2111/iVisualStudio.git`
-3. Branch: `main` for read; `bugfix/studio-injection-and-symlinks` if you
-   are actively working on that branch.
+3. Branch: `main`.
 4. Authentication: paste the GitHub PAT.
 
-The first clone pulls the entire repo (~6 MB pack + brand assets) — fast on
-any reasonable connection. After that, Working Copy works fully offline:
+The first clone pulls the whole repository, including the brand assets.
+After that, Working Copy works fully offline:
 you can browse `brand/`, preview `ide-mobile-studio.html` in Safari via the
 share sheet, edit `tokens.css` in any text editor that supports Files
 providers, and run `git log` / `git diff` natively.
@@ -80,7 +79,7 @@ shot (see below).
 
 ## On the Mac
 
-The day-to-day commit workflow at `~/CODING/IVS`:
+The day-to-day commit workflow in the local checkout:
 
 ```bash
 git add <paths>
@@ -128,8 +127,8 @@ that is the only acceptable behavior on this filesystem.
 
 ## Why two remotes?
 
-The user's README states *"one repository, one iVisualStudio remote,
-pushed to two hosts"*. The two-host mirror is a free disaster-recovery
-move — losing GitHub or GitLab in isolation won't lose the work — and it
-gives two independent CI/event-stream surfaces if you ever wire either
-up. `bin/double-push` keeps the two in lockstep on a per-commit basis.
+The README describes one repository pushed to two hosts. The two-host
+mirror is a free disaster-recovery move — losing GitHub or GitLab in
+isolation won't lose the work — and it gives two independent CI/event-stream
+surfaces if you ever wire either up. `bin/double-push` keeps the two in
+lockstep on a per-commit basis.

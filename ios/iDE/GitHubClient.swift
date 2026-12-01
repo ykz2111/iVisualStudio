@@ -220,22 +220,22 @@ actor GitHubClient {
         }
     }
 
-    struct BranchHead: Decodable {
+    struct BranchHead: Decodable, Sendable {
         let commit: Commit
 
-        struct Commit: Decodable {
+        struct Commit: Decodable, Sendable {
             let sha: String
             let commit: Inner
 
-            struct Inner: Decodable { let tree: Tree }
-            struct Tree: Decodable { let sha: String }
+            struct Inner: Decodable, Sendable { let tree: Tree }
+            struct Tree: Decodable, Sendable { let sha: String }
         }
 
         var commitSHA: String { commit.sha }
         var treeSHA: String { commit.commit.tree.sha }
     }
 
-    struct TreeEntry: Decodable {
+    struct TreeEntry: Decodable, Sendable {
         let path: String
         let mode: String
         let type: String
@@ -252,6 +252,8 @@ actor GitHubClient {
         let encoding: String
     }
 }
+
+extension GitHubClient: GitHubTransport {}
 
 enum GitHubError: LocalizedError {
     case notSignedIn

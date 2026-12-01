@@ -29,6 +29,7 @@ struct ConnectScreen: View {
     @State private var githubError: String?
     @State private var githubBusy = false
     @State private var cloning = false
+    @State private var tokenClearTask: Task<Void, Never>?
 
     // GitLab Web IDE
     @State private var gitlabProject = ""
@@ -47,6 +48,8 @@ struct ConnectScreen: View {
     @State private var sshError: String?
     @State private var sshBusy = false
     @State private var sshTrustPrompt: SSHTrustPrompt?
+    @State private var sharedSSHHost: String?
+    @State private var allowSharedSSHCredential = false
 
     var body: some View {
         Form {
@@ -85,6 +88,19 @@ struct ConnectScreen: View {
             Button("Cancel", role: .cancel) { sshTrustPrompt = nil }
         } message: {
             Text(sshTrustPrompt?.message ?? "")
+        }
+        .alert("Reuse SSH credential?", isPresented: Binding(
+            get: { sharedSSHHost != nil },
+            set: { if !$0 { sharedSSHHost = nil } }
+        )) {
+            Button("Use shared credential") {
+                allowSharedSSHCredential = true
+                sharedSSHHost = nil
+                Task { await connectSSH() }
+            }
+            Button("Cancel", role: .cancel) { sharedSSHHost = nil }
+        } message: {
+            Text("This credential belongs to a different trusted host. Confirm sharing it with \(sharedSSHHost ?? "this host").")
         }
     }
 
@@ -428,6 +444,7 @@ struct ConnectScreen: View {
             }
 
             Button {
+                allowSharedSSHCredential = false
                 Task { await connectSSH() }
             } label: {
                 Text(sshBusy ? "Connecting…" : "Connect host")
@@ -535,20 +552,37 @@ struct ConnectScreen: View {
     }
 
     private func saveToken() async {
+        tokenClearTask?.cancel()
+        tokenClearTask = nil
         githubBusy = true
         githubError = nil
         defer { githubBusy = false }
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
             let client = GitHubClient(token: trimmed)
             let login = try await client.currentUser()
             try KeychainStore.save(trimmed, for: KeychainStore.githubTokenAccount)
+            tokenClearTask?.cancel()
+            tokenClearTask = nil
+            if UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed {
+                UIPasteboard.general.string = ""
+            }
             account = login
             repositories = (try? await client.repositories()) ?? []
             token = ""
             Haptics.success()
         } catch {
             githubError = error.localizedDescription
+            tokenClearTask = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: .seconds(30))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled else { return }
+                tokenClearTask = nil
+                if token == trimmed { token = "" }
+            }
         }
     }
 
@@ -594,7 +628,8 @@ struct ConnectScreen: View {
                 username: username.trimmingCharacters(in: .whitespaces),
                 remotePath: remotePath.trimmingCharacters(in: .whitespaces),
                 auth: auth,
-                trustedFingerprint: trustedFingerprint
+                trustedFingerprint: trustedFingerprint,
+                allowSharedCredential: allowSharedSSHCredential
             )
             let binding = SSHBinding(
                 host: host.trimmingCharacters(in: .whitespaces),
@@ -603,6 +638,14 @@ struct ConnectScreen: View {
                 remotePath: remotePath.trimmingCharacters(in: .whitespaces)
             )
             let id = "ssh:\(binding.username)@\(binding.host):\(binding.port)/\(binding.remotePath)"
+            switch auth {
+            case .privateKey(let key):
+                try? KeychainStore.save(key, for: KeychainStore.sshWorkspaceKeyAccount(for: id))
+                KeychainStore.remove(KeychainStore.sshWorkspacePasswordAccount(for: id))
+            case .password(let password):
+                try? KeychainStore.save(password, for: KeychainStore.sshWorkspacePasswordAccount(for: id))
+                KeychainStore.remove(KeychainStore.sshWorkspaceKeyAccount(for: id))
+            }
             var library = WorkspaceLibrary.load()
             library.storeSSH(id: id, name: result.name, binding: binding, fingerprint: result.fingerprint)
             library.save()
@@ -622,6 +665,8 @@ struct ConnectScreen: View {
                 sshTrustPrompt = SSHTrustPrompt(fingerprint: observed, changed: false)
             case .hostKeyChanged(_, let observed):
                 sshTrustPrompt = SSHTrustPrompt(fingerprint: observed, changed: true)
+            case .sharedCredential(let host):
+                sharedSSHHost = host
             default:
                 sshError = error.localizedDescription
             }

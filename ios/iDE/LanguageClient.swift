@@ -703,14 +703,22 @@ struct AssistSheet: View {
                 else if base.hasSuffix("/") { base += "chat/completions" }
                 else { base += "/v1/chat/completions" }
             }
-            guard let url = URL(string: base) else {
-                throw LanguageClientError.server("The model endpoint in Settings is not a valid URL.")
+            guard let components = URLComponents(string: base),
+                  components.scheme?.lowercased() == "https",
+                  components.host?.isEmpty == false,
+                  components.user == nil,
+                  components.password == nil,
+                  components.query == nil,
+                  components.fragment == nil,
+                  components.path.hasSuffix("/chat/completions"),
+                  let url = components.url else {
+                throw LanguageClientError.server("Use an HTTPS model endpoint ending in /chat/completions without embedded credentials.")
             }
 
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            if let key = KeychainStore.read("assist.key"), !key.isEmpty {
+            if let key = KeychainStore.read(KeychainStore.assistKeyAccount), !key.isEmpty {
                 request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
             }
             request.timeoutInterval = 90
@@ -723,7 +731,8 @@ struct AssistSheet: View {
                 "temperature": 0.2
             ])
 
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let session = URLSession(configuration: .ephemeral)
+            let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw LanguageClientError.server("The model endpoint returned an error.")
             }

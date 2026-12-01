@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="iDE Symbolic 4K Workspace Monolith">
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="iVisualStudio Symbolic 4K Workspace Monolith">
   <defs>
     <!-- 1. Base Obsidian-to-True-Black Field -->
     <radialGradient id="wsField" gradientUnits="userSpaceOnUse" cx="2860" cy="1040" r="3100">

@@ -374,11 +374,12 @@ final class CodeTextView: UITextView {
         undoManager?.beginUndoGrouping()
         textStorage.replaceCharacters(in: clamped, with: replacement)
         undoManager?.setActionName("Edit")
+        let insertedRange = NSRange(location: clamped.location, length: (replacement as NSString).length)
         undoManager?.registerUndo(withTarget: self) { target in
-            target.undoReplace(range: clamped, with: previous)
+            target.undoReplace(range: insertedRange, with: previous)
         }
         undoManager?.endUndoGrouping()
-        selectedRange = NSRange(location: clamped.location + (replacement as NSString).length, length: 0)
+        selectedRange = NSRange(location: NSMaxRange(insertedRange), length: 0)
     }
 
     private func undoReplace(range: NSRange, with text: String) {
@@ -386,8 +387,9 @@ final class CodeTextView: UITextView {
         let clamped = NSRange(location: location, length: max(min(range.length, textStorage.length - location), 0))
         let previous = textStorage.attributedSubstring(from: clamped).string
         textStorage.replaceCharacters(in: clamped, with: text)
+        let insertedRange = NSRange(location: clamped.location, length: (text as NSString).length)
         undoManager?.registerUndo(withTarget: self) { target in
-            target.undoReplace(range: clamped, with: previous)
+            target.undoReplace(range: insertedRange, with: previous)
         }
     }
 

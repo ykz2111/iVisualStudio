@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-label="iDE Brand Lockup">
-  <title>iDE_CONCEPT — Dark Brand Lockup</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-label="iVisualStudio Brand Lockup">
+  <title>iVisualStudio — Dark Brand Lockup</title>
   <g transform="translate(24, 30)">
     <rect width="160" height="160" rx="36" fill="#0B0F16" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="2"/>
     <g transform="scale(0.15625)">
@@ -14,16 +14,18 @@
   </g>
   <g transform="translate(216, 46)">
     <g transform="scale(0.64)" fill="#F4F9FD" fill-rule="evenodd"><g transform="translate(0, 0)" fill="#14F1D9"><path d="M 4 0 H 24 V 20 H 4 Z M 4 32 H 24 V 100 H 4 Z"/></g>
-      <g transform="translate(40, 0)"><path d="M 0 0 H 54 L 74 20 V 80 L 54 100 H 0 Z M 20 20 V 80 H 52 V 20 Z"/></g>
-      <g transform="translate(126, 0)"><path d="M 0 0 H 66 L 56 20 H 20 V 40 H 54 V 60 H 20 V 80 H 66 V 100 H 0 Z"/></g>
-      <g transform="translate(204, 0)" fill="#14F1D9"><path d="M 0 84 H 56 V 100 H 0 Z"/></g>
-      <g transform="translate(272, 0)"><path d="M 14 0 H 68 L 58 20 H 20 V 80 H 58 L 68 100 H 14 L 0 86 V 14 Z"/></g>
-      <g transform="translate(352, 0)"><path d="M 14 0 H 60 L 74 14 V 86 L 60 100 H 14 L 0 86 V 14 Z M 20 20 V 80 H 54 V 20 Z"/></g>
-      <g transform="translate(438, 0)"><path d="M 0 0 H 20 L 56 64 V 0 H 76 V 100 H 56 L 20 36 V 100 H 0 Z"/></g>
-      <g transform="translate(526, 0)"><path d="M 14 0 H 68 L 58 20 H 20 V 80 H 58 L 68 100 H 14 L 0 86 V 14 Z"/></g>
-      <g transform="translate(606, 0)"><path d="M 0 0 H 66 L 56 20 H 20 V 40 H 54 V 60 H 20 V 80 H 66 V 100 H 0 Z"/></g>
-      <g transform="translate(684, 0)"><path d="M 0 0 H 56 L 70 14 V 50 L 56 64 H 20 V 100 H 0 Z M 20 20 V 44 H 50 V 20 Z"/></g>
-      <g transform="translate(766, 0)"><path d="M 0 0 H 72 L 62 20 H 46 V 100 H 26 V 20 H 0 Z"/></g></g>
+      <g transform="translate(40, 0)"><path d="M 0 0 H 21 L 37 72 L 53 0 H 74 L 48 100 H 26 Z"/></g>
+      <g transform="translate(126, 0)"><path d="M 0 0 H 36 V 20 H 28 V 80 H 36 V 100 H 0 V 80 H 8 V 20 H 0 Z"/></g>
+      <g transform="translate(174, 0)"><path d="M 12 0 H 70 L 60 20 H 20 V 40 L 60 46 L 72 58 V 88 L 60 100 H 2 L 12 80 H 52 V 60 L 12 54 L 0 42 V 12 Z"/></g>
+      <g transform="translate(258, 0)"><path d="M 0 0 H 20 V 80 H 54 V 0 H 74 V 86 L 60 100 H 14 L 0 86 Z"/></g>
+      <g transform="translate(344, 0)"><path d="M 0 100 L 26 0 H 48 L 74 100 H 54 L 48 78 H 26 L 20 100 Z M 30 60 H 44 L 37 28 Z"/></g>
+      <g transform="translate(430, 0)"><path d="M 0 0 H 20 V 80 H 64 L 54 100 H 0 Z"/></g>
+      <g transform="translate(506, 0)"><path d="M 12 0 H 70 L 60 20 H 20 V 40 L 60 46 L 72 58 V 88 L 60 100 H 2 L 12 80 H 52 V 60 L 12 54 L 0 42 V 12 Z"/></g>
+      <g transform="translate(590, 0)"><path d="M 0 0 H 72 L 62 20 H 46 V 100 H 26 V 20 H 0 Z"/></g>
+      <g transform="translate(674, 0)"><path d="M 0 0 H 20 V 80 H 54 V 0 H 74 V 86 L 60 100 H 14 L 0 86 Z"/></g>
+      <g transform="translate(760, 0)"><path d="M 0 0 H 54 L 74 20 V 80 L 54 100 H 0 Z M 20 20 V 80 H 52 V 20 Z"/></g>
+      <g transform="translate(846, 0)"><path d="M 0 0 H 36 V 20 H 28 V 80 H 36 V 100 H 0 V 80 H 8 V 20 H 0 Z"/></g>
+      <g transform="translate(894, 0)"><path d="M 14 0 H 60 L 74 14 V 86 L 60 100 H 14 L 0 86 V 14 Z M 20 20 V 80 H 54 V 20 Z"/></g></g>
     <text x="2" y="108" fill="#8FA3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="600" letter-spacing="2.0">POCKET VS CODE, GITHUB CODESPACES &amp; CLOUD IDE FOR IOS // GROOVE LABS</text>
   </g>
 </svg>

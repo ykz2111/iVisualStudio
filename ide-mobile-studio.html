@@ -21,6 +21,9 @@
       /* Studio chrome radius scale (documented studio-local, 8pt grid) */
       --studio-radius-sm: 8px;
       --studio-radius-md: 12px;
+
+      /* Page shell gutters (DESIGN.md §5 web block: 1rem mobile / 2rem tablet / 4rem desktop) */
+      --studio-page-gutter: 1rem;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,7 +35,7 @@
       font-size: var(--ide-type-code);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
+      min-height: 100dvh;
     }
 
     button, select, input { font: inherit; color: inherit; }
@@ -49,15 +52,18 @@
     /* ---------------- Top instrument bar ---------------- */
     .topbar {
       position: sticky; top: 0; z-index: 40;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: var(--ide-space-3);
-      padding: var(--ide-space-2) var(--ide-space-4);
       border-bottom: 1px solid var(--ide-bg-elevated);
       background: var(--ide-bg-chassis);
+    }
+    .topbar-row {
+      max-width: 1400px; margin-inline: auto;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--ide-space-3);
+      padding: var(--ide-space-2) var(--studio-page-gutter);
       flex-wrap: wrap;
     }
     .topbar-left { display: flex; align-items: center; gap: var(--ide-space-3); flex-wrap: wrap; }
-    .brand-title { font-size: var(--ide-type-headline); font-weight: 700; letter-spacing: 0.01em; }
+    .brand-title { font-size: var(--ide-type-headline); font-weight: 700; }
     .badge {
       display: inline-flex; align-items: center; gap: 6px;
       min-height: 28px; padding: 3px 10px; /* non-interactive status display, not a touch target */
@@ -82,9 +88,10 @@
       font-weight: 500;
       cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: background-color 120ms ease, border-color 120ms ease;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
     }
     .btn:hover { background: var(--ide-bg-thumb-bar); border-color: var(--ide-ink-secondary); }
+    .btn:active { transform: scale(0.96); }
     .btn[aria-pressed="true"] {
       background: rgba(56, 189, 248, 0.16); /* non-token: derived alpha of --ide-signal-azure */
       border-color: var(--accent);
@@ -110,6 +117,9 @@
     .playground-grid {
       display: grid;
       grid-template-columns: minmax(420px, 1.05fr) minmax(400px, 1.05fr) minmax(340px, 0.9fr);
+      max-width: 1400px;
+      margin-inline: auto;
+      width: 100%;
       border-bottom: 1px solid var(--ide-bg-elevated);
     }
     .col-phone, .col-brand { border-right: 1px solid var(--ide-bg-elevated); display: flex; flex-direction: column; }
@@ -128,10 +138,9 @@
     .col-phone .panel-header > span:last-child { flex-wrap: wrap; }
     .col-phone .panel-header select { min-width: 0; max-width: 100%; }
     .panel-label {
-      font-family: var(--ide-font-mono);
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-weight: 600;
       color: var(--ide-ink-secondary);
     }
 
@@ -143,11 +152,12 @@
       flex: 1;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: var(--ide-space-4);
-      background: radial-gradient(circle at 50% 42%, var(--ide-bg-elevated) 0%, var(--ide-bg-canvas) 62%, var(--ide-bg-oled-true) 100%);
+      background: radial-gradient(circle at 50% 42%, var(--ide-bg-elevated) 0%, var(--ide-bg-canvas) 62%, var(--ide-bg-canvas) 100%);
       gap: var(--ide-space-3);
+      overflow: auto;
     }
     .iphone-chassis {
-      width: 368px; height: 800px;
+      width: 424px; height: 896px; /* iPhone 16 Pro 402×874pt at 1:1, plus an 11px bezel */
       border-radius: 56px;
       padding: 11px;
       background: linear-gradient(145deg, var(--ide-ink-primary) 0%, var(--ide-ink-secondary) 48%, var(--ide-ink-muted) 100%);
@@ -156,13 +166,12 @@
     .iphone-screen {
       width: 100%; height: 100%;
       border-radius: 46px;
-      background: var(--ide-bg-canvas);
+      background: var(--ide-surface-chrome);
       color: var(--ide-ink-primary);
       display: flex; flex-direction: column;
       overflow: hidden; position: relative;
-      transition: background-color 150ms ease, color 150ms ease;
+      transition: background-color 120ms ease, color 120ms ease;
     }
-    .iphone-screen[data-theme="trueBlack"] { background: var(--ide-bg-oled-true); }
     .iphone-screen[data-theme="chassis"] { background: var(--ide-bg-chassis); }
     .iphone-screen[data-theme="elevated"] { background: var(--ide-bg-elevated); }
     .iphone-screen[data-theme="paper"] { background: var(--ide-ink-primary); color: var(--ide-bg-canvas); }
@@ -173,7 +182,7 @@
       display: flex; align-items: center; justify-content: space-between;
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-caption);
-      font-weight: 600;
+      font-weight: 400;
       flex-shrink: 0;
     }
     .dynamic-island {
@@ -185,7 +194,7 @@
       color: var(--pillar);
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-caption);
-      font-weight: 600;
+      font-weight: 400;
       cursor: pointer;
       display: inline-flex; align-items: center; gap: 8px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); /* non-token: derived alpha of black */
@@ -211,7 +220,7 @@
       background: transparent;
       color: var(--ide-ink-secondary);
       font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-caption);
+      font-size: var(--ide-type-code);
       cursor: pointer; white-space: nowrap;
       display: inline-flex; align-items: center; gap: 6px;
     }
@@ -219,7 +228,6 @@
       background: rgba(56, 189, 248, 0.15); /* non-token: derived alpha of --ide-signal-azure */
       border-color: rgba(56, 189, 248, 0.45); /* non-token: derived alpha of --ide-signal-azure */
       color: var(--ide-ink-primary);
-      font-weight: 700;
     }
     .iphone-screen[data-theme="paper"] .ide-tabs { background: rgba(5, 8, 14, 0.06); border-bottom-color: rgba(5, 8, 14, 0.18); } /* non-token: derived alpha of --ide-bg-canvas */
     .iphone-screen[data-theme="paper"] .ide-tab { color: var(--ide-ink-muted); }
@@ -229,12 +237,14 @@
 
     .ide-editor {
       flex: 1;
+      background: var(--ide-surface-editor); /* #000000 lives here and only here */
       padding: var(--ide-space-2) var(--ide-space-3);
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-code);
-      line-height: 1.6;
+      line-height: var(--ide-type-code-leading); /* fixed 22pt line box: 30/16-row arithmetic */
       overflow-y: auto;
     }
+    .iphone-screen[data-theme="paper"] .ide-editor { background: var(--ide-ink-primary); }
     .code-line {
       display: grid; grid-template-columns: 24px 1fr; gap: var(--ide-space-2);
       padding: 2px 6px; border-radius: 4px;
@@ -255,20 +265,18 @@
     .iphone-screen[data-theme="paper"] .syn-nm { color: var(--ide-bg-canvas); font-weight: 700; }
     .iphone-screen[data-theme="paper"] .code-line-active { background: rgba(0, 122, 204, 0.12); box-shadow: inset 2px 0 0 var(--ide-signal-vscode); } /* non-token: derived alpha of --ide-signal-vscode */
 
-    /* Dynamic Type preview — token ramp scaled, layout reflows */
-    .iphone-screen[data-dt="large"] .ide-editor { font-size: calc(var(--ide-type-code) * 1.15); }
-    .iphone-screen[data-dt="large"] .ide-tab,
-    .iphone-screen[data-dt="large"] .sheet-log,
-    .iphone-screen[data-dt="large"] .sheet-head { font-size: calc(var(--ide-type-caption) * 1.15); }
-    .iphone-screen[data-dt="ax"] .ide-editor { font-size: calc(var(--ide-type-code) * 1.35); }
-    .iphone-screen[data-dt="ax"] .ide-tab,
-    .iphone-screen[data-dt="ax"] .sheet-log,
-    .iphone-screen[data-dt="ax"] .sheet-head { font-size: calc(var(--ide-type-caption) * 1.35); }
+    /* Dynamic Type preview — code ramps 100/115/135%, line box scales with it */
+    .iphone-screen[data-dt="large"] .ide-editor { font-size: calc(var(--ide-type-code) * 1.15); line-height: calc(var(--ide-type-code-leading) * 1.15); }
+    .iphone-screen[data-dt="large"] .ide-tab { font-size: calc(var(--ide-type-code) * 1.15); }
+    .iphone-screen[data-dt="large"] .sheet-log { font-size: calc(var(--ide-type-caption) * 1.15); }
+    .iphone-screen[data-dt="ax"] .ide-editor { font-size: calc(var(--ide-type-code) * 1.35); line-height: calc(var(--ide-type-code-leading) * 1.35); }
+    .iphone-screen[data-dt="ax"] .ide-tab { font-size: calc(var(--ide-type-code) * 1.35); }
+    .iphone-screen[data-dt="ax"] .sheet-log { font-size: calc(var(--ide-type-caption) * 1.35); }
 
     .ide-sheet {
       margin: 0 var(--ide-space-2) 6px;
       border-radius: var(--studio-radius-md);
-      background: var(--ide-bg-chassis);
+      background: var(--ide-surface-sheet);
       border: 1px solid rgba(56, 189, 248, 0.28); /* non-token: derived alpha of --ide-signal-azure */
       padding: var(--ide-space-2) var(--ide-space-3);
       font-family: var(--ide-font-mono);
@@ -289,23 +297,25 @@
     .sheet-grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--ide-ink-muted); align-self: center; }
     .sheet-head {
       display: flex; justify-content: space-between; align-items: center; gap: var(--ide-space-2);
-      color: var(--pillar); font-size: var(--ide-type-caption); font-weight: 700; letter-spacing: 0.05em;
+      font-family: var(--ide-font-sans);
+      color: var(--ide-ink-primary); font-size: var(--ide-type-title-2); font-weight: 600;
     }
     .ide-sheet[data-expanded="true"] .sheet-log { min-height: 108px; }
     .iphone-screen[data-theme="paper"] .sheet-head { color: var(--ide-signal-vscode); }
     .sheet-log { color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); min-height: 36px; white-space: pre-wrap; }
     .iphone-screen[data-theme="paper"] .sheet-log { color: var(--ide-ink-muted); }
 
-    /* Thumb bar: 8 keys in two rows of 4, 48pt each (var --ide-hit-recommended), 8pt gaps
-       (var --ide-hit-gap-min), bottom-35% arc. Haptics: data-haptic on
-       each key maps via TOKENS.haptics — keyTap =
-       UIImpactFeedbackGenerator(.light), commandRun = (.medium),
-       buildSuccess = UINotificationFeedbackGenerator(.success). */
+    /* Thumb bar: one 64pt block (8 + 48 + 8) — five 48pt keys plus one 72pt RUN
+       slot (5×48 + 72 + 5×8 = 352pt of 378pt usable), 8pt gaps
+       (var --ide-hit-gap-min), inside the bottom-35% thumb arc. Haptics:
+       data-haptic maps via TOKENS.haptics — keyTap = (.light),
+       commandRun = (.medium), buildSuccess = (.success),
+       failure = (.error). */
     .thumb-coding-bar {
-      padding: var(--ide-space-2);
-      background: var(--ide-bg-thumb-bar);
+      padding: var(--ide-space-2) var(--ide-space-3);
+      background: var(--ide-surface-key);
       border-top: 1px solid rgba(56, 189, 248, 0.22); /* non-token: derived alpha of --ide-signal-azure */
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: grid; grid-template-columns: repeat(5, 48px) 72px;
       gap: var(--ide-hit-gap-min);
       flex-shrink: 0;
     }
@@ -313,24 +323,24 @@
     .thumb-key {
       min-height: var(--ide-hit-recommended);
       border-radius: var(--studio-radius-sm);
-      border: 1px solid rgba(155, 176, 197, 0.28); /* non-token: derived alpha of --ide-ink-secondary */
+      border: 1px solid rgba(155, 176, 197, 0.12); /* non-token: derived alpha of --ide-ink-secondary (12% key edge) */
       background: var(--ide-bg-elevated);
       color: var(--ide-ink-primary);
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-code);
-      font-weight: 700;
+      font-weight: 400;
       cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
       transition: transform 80ms ease, background-color 100ms ease;
     }
-    .thumb-key:active { transform: scale(0.95); }
+    .thumb-key:active { transform: scale(0.96); }
     .thumb-key:hover { border-color: var(--accent); background: var(--ide-bg-thumb-bar); }
-    .thumb-key-sub { font-size: var(--ide-type-caption); color: var(--ide-ink-secondary); font-weight: 500; }
-    .thumb-key-primary { background: rgba(52, 211, 153, 0.12); border-color: var(--dot); color: var(--dot); } /* non-token: derived alpha of --ide-signal-emerald */
-    .thumb-key-primary .thumb-key-sub { color: var(--dot); }
+    .thumb-key-sub { font-family: var(--ide-font-sans); font-size: var(--ide-type-caption); color: var(--ide-ink-secondary); font-weight: 400; }
+    .thumb-key-primary { background: var(--ide-signal-emerald); border-color: var(--ide-signal-emerald); color: var(--ide-bg-canvas); } /* the only filled key: lit panel, #05080E label */
+    .thumb-key-primary .thumb-key-sub { color: var(--ide-bg-canvas); }
     .iphone-screen[data-theme="paper"] .thumb-key { background: var(--ide-ink-primary); color: var(--ide-bg-canvas); border-color: rgba(5, 8, 14, 0.35); } /* non-token: derived alpha of --ide-bg-canvas */
     .iphone-screen[data-theme="paper"] .thumb-key-sub { color: var(--ide-ink-muted); }
-    .iphone-screen[data-theme="paper"] .thumb-key-primary { background: rgba(52, 211, 153, 0.16); border-color: var(--ide-signal-emerald); color: var(--ide-bg-canvas); } /* non-token: derived alpha of --ide-signal-emerald */
+    .iphone-screen[data-theme="paper"] .thumb-key-primary { background: var(--ide-signal-emerald); border-color: var(--ide-signal-emerald); color: var(--ide-bg-canvas); }
 
     .ios-home-indicator {
       height: var(--ide-safe-bottom-home);
@@ -348,7 +358,7 @@
       background: rgba(252, 109, 38, 0.16); /* non-token: derived alpha of --ide-signal-coral */
       border-bottom: 1.5px dashed var(--ide-signal-coral);
       padding: var(--ide-safe-top-island) 14px 8px;
-      font-family: var(--ide-font-mono); font-size: var(--ide-type-caption); font-weight: 700;
+      font-family: var(--ide-font-sans); font-size: var(--ide-type-caption); font-weight: 400;
       color: var(--ide-signal-coral);
     }
     .zone-natural {
@@ -356,20 +366,20 @@
       background: rgba(251, 191, 36, 0.12); /* non-token: derived alpha of --ide-signal-amber */
       border-bottom: 1.5px dashed var(--ide-signal-amber);
       padding: 10px 14px;
-      font-family: var(--ide-font-mono); font-size: var(--ide-type-caption); font-weight: 700;
+      font-family: var(--ide-font-sans); font-size: var(--ide-type-caption); font-weight: 400;
       color: var(--ide-signal-amber);
     }
     .zone-easy {
       flex: 1;
       background: rgba(52, 211, 153, 0.16); /* non-token: derived alpha of --ide-signal-emerald */
       padding: 10px 14px;
-      font-family: var(--ide-font-mono); font-size: var(--ide-type-caption); font-weight: 700;
+      font-family: var(--ide-font-sans); font-size: var(--ide-type-caption); font-weight: 400;
       color: var(--ide-signal-emerald);
     }
 
     .cmd-palette-sheet {
       position: absolute; left: 10px; right: 10px; bottom: 44px;
-      border-radius: 18px;
+      border-radius: var(--studio-radius-md);
       background: var(--ide-bg-elevated);
       border: 1.5px solid var(--accent);
       box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.75); /* non-token: derived alpha of black */
@@ -429,7 +439,7 @@
     }
     .plan-title { font-size: var(--ide-type-headline); font-weight: 700; color: var(--ide-ink-primary); }
     .plan-sub {
-      font-family: var(--ide-font-mono);
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
       color: var(--ide-ink-secondary);
     }
@@ -443,9 +453,10 @@
       display: flex; flex-direction: column; gap: var(--ide-space-2);
     }
     .plan-summary {
-      font-family: var(--ide-font-mono);
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
-      color: var(--accent);
+      font-weight: 600;
+      color: var(--ide-ink-primary);
     }
     .plan-chips { display: flex; flex-wrap: wrap; gap: var(--ide-hit-gap-min); }
 
@@ -462,7 +473,7 @@
     .plan-num {
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-caption);
-      font-weight: 700;
+      font-weight: 400;
       color: var(--accent);
       padding-top: 2px;
     }
@@ -480,11 +491,10 @@
       margin-top: 3px;
     }
     .plan-accept {
-      font-family: var(--ide-font-mono);
       padding-top: 4px;
       border-top: 1px dashed rgba(155, 176, 197, 0.2);
     }
-    .plan-accept b { color: var(--dot); font-weight: 700; letter-spacing: 0.06em; }
+    .plan-accept b { color: var(--dot); font-weight: 600; }
     .plan-weeks {
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-caption);
@@ -500,10 +510,9 @@
     .res-section { display: flex; flex-direction: column; gap: var(--ide-space-2); }
 
     .res-heading {
-      font-family: var(--ide-font-mono);
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-weight: 600;
       color: var(--ide-ink-secondary);
       margin-top: var(--ide-space-2);
       padding-top: var(--ide-space-2);
@@ -527,7 +536,7 @@
     .res-name {
       font-family: var(--ide-font-mono);
       font-size: var(--ide-type-code);
-      font-weight: 700;
+      font-weight: 400;
       color: var(--ide-ink-primary);
       overflow-wrap: anywhere;
     }
@@ -539,6 +548,7 @@
       text-align: right;
     }
     .res-note {
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
       line-height: 1.45;
       color: var(--ide-ink-secondary);
@@ -620,7 +630,7 @@
     .variant-thumb svg { width: 100%; height: 100%; display: block; }
     .variant-name { font-size: var(--ide-type-caption); font-weight: 700; color: var(--ide-ink-primary); }
     .variant-desc { font-size: var(--ide-type-caption); color: var(--ide-ink-secondary); line-height: 1.35; }
-    .variant-new { color: var(--pillar); font-family: var(--ide-font-mono); font-size: var(--ide-type-caption); font-weight: 700; }
+    .variant-new { color: var(--pillar); font-family: var(--ide-font-sans); font-size: var(--ide-type-caption); font-weight: 600; }
 
     .role-row { display: flex; flex-direction: column; gap: var(--ide-space-1); }
     .swatch-row { display: flex; gap: var(--ide-hit-gap-min); align-items: center; flex-wrap: wrap; }
@@ -693,7 +703,7 @@
       border: 1px solid var(--ide-bg-elevated);
     }
     .check-name { color: var(--ide-ink-secondary); }
-    .check-val { font-weight: 700; }
+    .check-val { font-weight: 400; }
     .check-pass { color: var(--ide-signal-emerald); }
     .check-fail { color: var(--ide-signal-coral); }
 
@@ -719,15 +729,17 @@
     details.audit-notes li::before { content: "✓ "; color: var(--ide-signal-emerald); font-weight: 700; }
 
     /* ---------------- Live social previews band ---------------- */
-    .two-col-band { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--ide-bg-elevated); }
+    .two-col-band { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1400px; margin-inline: auto; width: 100%; border-bottom: 1px solid var(--ide-bg-elevated); }
     .band-cell { padding: var(--ide-space-4); border-right: 1px solid var(--ide-bg-elevated); display: flex; flex-direction: column; gap: var(--ide-space-2); }
     .band-cell:last-child { border-right: 0; }
     .media-frame { border-radius: var(--studio-radius-md); border: 1px solid var(--ide-bg-elevated); overflow: hidden; background: var(--ide-bg-canvas); }
     .media-frame svg { width: 100%; height: auto; display: block; }
 
     .footnote {
-      padding: var(--ide-space-3) var(--ide-space-4);
-      font-family: var(--ide-font-mono);
+      max-width: 1400px; margin-inline: auto; width: 100%;
+      margin-top: clamp(3rem, 8vw, 6rem); /* section gap per DESIGN.md §5 */
+      padding: var(--ide-space-3) var(--studio-page-gutter);
+      font-family: var(--ide-font-sans);
       font-size: var(--ide-type-caption);
       color: var(--ide-ink-muted);
     }
@@ -735,16 +747,19 @@
     @media (max-width: 1180px) {
       .playground-grid, .two-col-band { grid-template-columns: 1fr; }
       .col-phone, .col-brand, .band-cell { border-right: 0; border-bottom: 1px solid var(--ide-bg-elevated); }
-      .iphone-chassis { width: 340px; }
     }
+    /* Page-shell gutters (DESIGN.md §5): 1rem mobile / 2rem tablet / 4rem desktop */
+    @media (min-width: 720px)  { :root { --studio-page-gutter: 2rem; } }
+    @media (min-width: 1180px) { :root { --studio-page-gutter: 4rem; } }
   </style>
 </head>
 <body>
   <header class="topbar">
+   <div class="topbar-row">
     <div class="topbar-left">
       <span class="brand-title" id="studioTitle">iDE Brand Studio v2</span>
       <span class="badge"><span class="badge-dot"></span><span id="liveNameBadge">iDE_CONCEPT</span></span>
-      <span class="badge">token-only palette · 48pt thumb bar</span>
+      <span class="badge">token-only palette · 64pt key row · 72pt RUN</span>
     </div>
     <div class="topbar-actions">
       <button type="button" class="btn" id="toggleHeatmapBtn" aria-pressed="false">Thumb-Zone Map <span class="kbd">H</span></button>
@@ -755,6 +770,7 @@
       <button type="button" class="btn" id="resetBtn">Reset Brand</button>
       <button type="button" class="btn btn-primary" id="exportKitBtn">Export tokens.css</button>
     </div>
+   </div>
   </header>
 
   <main class="playground-grid">
@@ -770,7 +786,6 @@
           </select>
           <select class="studio-select" id="themeSelect" style="width:auto;min-height:44px;" aria-label="Screen theme">
             <option value="obsidian">Obsidian Canvas #05080E</option>
-            <option value="trueBlack">True-Black OLED #000000</option>
             <option value="chassis">Chassis #0A0F18</option>
             <option value="elevated">Elevated #111926</option>
             <option value="paper">Paper (ink-inverse, outdoor)</option>
@@ -782,9 +797,9 @@
         <div class="iphone-chassis">
           <div class="iphone-screen" id="iphoneScreen" data-theme="obsidian">
             <div class="thumb-heatmap-overlay" id="thumbHeatmap" hidden>
-              <div class="zone-stretch">STRETCH 40% — status &amp; passive telemetry only</div>
-              <div class="zone-natural">NATURAL 25% — scrollable code buffer</div>
-              <div class="zone-easy">EASY THUMB ARC · BOTTOM 35% — 48pt keys, ⌘P sheet, terminal</div>
+              <div class="zone-stretch">Stretch 40% · status and passive telemetry only</div>
+              <div class="zone-natural">Natural 25% · scrollable code buffer</div>
+              <div class="zone-easy">Easy thumb arc · bottom 35% · 48pt keys, ⌘P sheet, terminal</div>
             </div>
 
             <div class="ios-status-bar">
@@ -808,28 +823,26 @@
               <button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-label="Terminal sheet handle — tap to expand or collapse">
                 <span class="sheet-grabber"></span>
                 <span class="sheet-head">
-                  <span id="sheetTitle">TERMINAL · ZSH (CODESPACE-MAIN)</span>
-                  <span style="color:var(--ide-signal-emerald);">● PORT 3000 LIVE</span>
+                  <span id="sheetTitle">Terminal · zsh (codespace-main)</span>
+                  <span style="color:var(--ide-signal-emerald);">● Port 3000 live</span>
                 </span>
               </button>
               <div class="sheet-log" id="terminalLog">$ codespace attach --host gitlab.com/ykz2111/ide_concept
 ✓ Connected (14ms RTT · LSP TypeScript + Swift active)</div>
             </div>
 
-            <div class="thumb-coding-bar" aria-label="Thumb-zone coding keyboard, 48pt keys">
-              <button type="button" class="thumb-key" data-key-action="snippet" data-haptic="keyTap"><span>{ }</span><span class="thumb-key-sub">Block</span></button>
-              <button type="button" class="thumb-key" data-key-action="arrow" data-haptic="keyTap"><span>=&gt;</span><span class="thumb-key-sub">Lambda</span></button>
-              <button type="button" class="thumb-key" data-key-action="palette" data-haptic="keyTap"><span>⌘P</span><span class="thumb-key-sub">Palette</span></button>
-              <button type="button" class="thumb-key thumb-key-primary" data-key-action="run" data-haptic="buildSuccess"><span>RUN ▶</span><span class="thumb-key-sub">Build</span></button>
-              <button type="button" class="thumb-key" data-key-action="lpbot" data-haptic="commandRun"><span style="color:var(--pillar);">lpBOT</span><span class="thumb-key-sub">AI Fix</span></button>
-              <button type="button" class="thumb-key" data-key-action="port" data-haptic="commandRun"><span>3000</span><span class="thumb-key-sub">Preview</span></button>
-              <button type="button" class="thumb-key" data-key-action="git" data-haptic="commandRun"><span>GIT</span><span class="thumb-key-sub">Push</span></button>
-              <button type="button" class="thumb-key" data-key-action="host" data-haptic="commandRun"><span>SSH</span><span class="thumb-key-sub">Switch</span></button>
+            <div class="thumb-coding-bar" aria-label="Thumb-zone key row · five 48pt keys and one 72pt RUN slot">
+              <button type="button" class="thumb-key" data-key-action="left" data-haptic="keyTap"><span>←</span><span class="thumb-key-sub">Char</span></button>
+              <button type="button" class="thumb-key" data-key-action="right" data-haptic="keyTap"><span>→</span><span class="thumb-key-sub">Char</span></button>
+              <button type="button" class="thumb-key" data-key-action="line" data-haptic="keyTap"><span>↕</span><span class="thumb-key-sub">Line</span></button>
+              <button type="button" class="thumb-key" data-key-action="tab" data-haptic="keyTap"><span>Tab</span><span class="thumb-key-sub">Indent</span></button>
+              <button type="button" class="thumb-key" data-key-action="backspace" data-haptic="keyTap"><span>⌫</span><span class="thumb-key-sub">Delete</span></button>
+              <button type="button" class="thumb-key thumb-key-primary" data-key-action="run" data-haptic="commandRun"><span>RUN ▶</span><span class="thumb-key-sub">Build</span></button>
             </div>
 
             <div class="cmd-palette-sheet" id="cmdPaletteSheet" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--ide-font-mono);font-size:var(--ide-type-caption);color:var(--accent);">
-                <span id="cmdSheetTitle">⌘P · THUMB-ZONE COMMAND PALETTE</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--ide-font-sans);font-size:var(--ide-type-title-2);font-weight:600;color:var(--ide-ink-primary);">
+                <span id="cmdSheetTitle">⌘P · Command palette</span>
                 <button type="button" class="btn" id="closeCmdBtn" style="min-height:44px;padding:4px 12px;">Esc</button>
               </div>
               <button type="button" class="cmd-item" data-cmd="Connect GitHub Codespace (4-vCPU)"><span>Codespaces: Connect Remote Container</span><span class="kbd">⏎</span></button>
@@ -996,6 +1009,7 @@
             <li>Muted ink #64748B flagged at its true ≈4.2:1 ratio — decorative use only.</li>
             <li>DTCG export now emits real $value/$type objects; CSS + JSON generated from one model.</li>
             <li>Off-token “sunlight” palette replaced with token-inverse Paper mode.</li>
+            <li>2026-12-01: key row is one 64pt block (5×48 + 72pt RUN, solid emerald), true black scoped to the editor canvas, DTCG aliases adopted plus a failure haptic, 402×874pt viewport at 1:1, page shell capped at 1400px on 100dvh.</li>
           </ul>
         </details>
       </div>
@@ -1111,13 +1125,13 @@
         safe: { topIsland: 59, bottomHome: 34 },
         space: [4, 8, 12, 16, 24, 32],
         type: {
-          largeTitle: { size: 34, weight: 700, lineHeight: 1.2, tracking: 0 },
-          title1: { size: 28, weight: 700, lineHeight: 1.2, tracking: 0 },
-          title2: { size: 22, weight: 600, lineHeight: 1.25, tracking: 0 },
-          headline: { size: 17, weight: 600, lineHeight: 1.35, tracking: 0 },
-          body: { size: 17, weight: 400, lineHeight: 1.45, tracking: 0 },
-          code: { size: 13.5, weight: 400, lineHeight: 1.6, tracking: 0, family: "mono" },
-          caption: { size: 12, weight: 400, lineHeight: 1.35, tracking: 0.2 }
+          largeTitle: { size: 34, weight: 700, lineHeight: 1.2, tracking: "-0.022em" },
+          title1: { size: 28, weight: 700, lineHeight: 1.2, tracking: "-0.015em" },
+          title2: { size: 22, weight: 600, lineHeight: 1.25, tracking: "0" },
+          headline: { size: 17, weight: 600, lineHeight: 1.35, tracking: "0" },
+          body: { size: 17, weight: 400, lineHeight: "24px", tracking: "0" },
+          code: { size: 13.5, weight: 400, lineHeight: "22px", tracking: "0", family: "mono" },
+          caption: { size: 12, weight: 400, lineHeight: "16px", tracking: "0" }
         },
         fonts: {
           sans: '"SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -1126,7 +1140,8 @@
         haptics: {
           keyTap: "UIImpactFeedbackGenerator(.light)",
           commandRun: "UIImpactFeedbackGenerator(.medium)",
-          buildSuccess: "UINotificationFeedbackGenerator(.success)"
+          buildSuccess: "UINotificationFeedbackGenerator(.success)",
+          failure: "UINotificationFeedbackGenerator(.error)"
         }
       };
 
@@ -1162,6 +1177,7 @@
       ["accent","blade","pillar","dot","tile"].forEach(function (k) {
         if (!HEX6.test(brand[k])) brand[k] = DEFAULT_BRAND[k];
       });
+      if (brand.theme === "trueBlack") brand.theme = "obsidian"; /* retired theme — #000000 is editor-only */
 
       function saveBrand() {
         try { localStorage.setItem("ide-brand-studio-v2", JSON.stringify(brand)); } catch (e) { /* private mode */ }
@@ -1536,6 +1552,22 @@
         lines.push("  --ide-status-dot: " + brand.dot + ";");
         lines.push("  --ide-icon-tile: " + brand.tile + ";");
         lines.push("");
+        lines.push("  /* Semantic aliases (docs/DESIGN-PLAN.md §7 — var() of the palette, no new hex) */");
+        lines.push("  --ide-surface-editor: var(--ide-bg-oled-true);");
+        lines.push("  --ide-surface-chrome: var(--ide-bg-canvas);");
+        lines.push("  --ide-surface-sheet: var(--ide-bg-elevated);");
+        lines.push("  --ide-surface-key: var(--ide-bg-thumb-bar);");
+        lines.push("  --ide-role-accent: var(--ide-signal-azure);");
+        lines.push("  --ide-role-live: var(--ide-signal-cyan);");
+        lines.push("  --ide-role-pass: var(--ide-signal-emerald);");
+        lines.push("  --ide-role-fail: var(--ide-signal-coral);");
+        lines.push("  --ide-role-warn: var(--ide-signal-amber);");
+        lines.push("  --ide-role-ai: var(--ide-signal-violet);");
+        lines.push("  --ide-role-legacy: var(--ide-signal-vscode);");
+        lines.push("  --ide-text-primary: var(--ide-ink-primary);");
+        lines.push("  --ide-text-secondary: var(--ide-ink-secondary);");
+        lines.push("  --ide-text-disabled: var(--ide-ink-muted);");
+        lines.push("");
         lines.push("  /* iOS HIG touch & safe-area ergonomics */");
         lines.push("  --ide-hit-min-ios: " + t.touch.min + "px;");
         lines.push("  --ide-hit-recommended: " + t.touch.recommended + "px;");
@@ -1557,7 +1589,15 @@
           lines.push("  --ide-type-" + typeNames[k] + ": " + t.type[k].size + "px;");
           lines.push("  --ide-type-" + typeNames[k] + "-weight: " + t.type[k].weight + ";");
           lines.push("  --ide-type-" + typeNames[k] + "-line-height: " + t.type[k].lineHeight + ";");
+          lines.push("  --ide-type-" + typeNames[k] + "-tracking: " + t.type[k].tracking + ";");
         });
+        lines.push("");
+        lines.push("  /* Fixed line boxes (DESIGN.md §3) */");
+        lines.push("  --ide-type-code-leading: 22px;");
+        lines.push("  --ide-type-body-leading: 24px;");
+        lines.push("  --ide-type-caption-leading: 16px;");
+        lines.push("  --ide-type-large-title-tracking: -0.022em;");
+        lines.push("  --ide-type-title-1-tracking: -0.015em;");
         lines.push("}");
         return lines.join("\n");
       }
@@ -1566,6 +1606,7 @@
         const t = TOKENS;
         const color = function (v) { return { $value: v, $type: "color" }; };
         const dim = function (v) { return { $value: v + "px", $type: "dimension" }; };
+        const alias = function (p) { return { $value: "{" + p + "}", $type: "color" }; };
         const doc = {
           $schema: "https://tr.designtokens.org/format/",
           meta: {
@@ -1591,6 +1632,28 @@
             signalAmber: color(t.signals.amber),
             signalCoral: color(t.signals.coral)
           },
+          alias: {
+            surface: {
+              editor: alias("color.oledTrueBlack"),
+              chrome: alias("color.obsidianCanvas"),
+              sheet: alias("color.elevatedSurface"),
+              key: alias("color.thumbBar")
+            },
+            role: {
+              accent: alias("color.electricSky"),
+              live: alias("color.phosphorCyan"),
+              pass: alias("color.safeEmerald"),
+              fail: alias("color.signalCoral"),
+              warn: alias("color.signalAmber"),
+              ai: alias("color.irisViolet"),
+              legacy: alias("color.vscodeAzure")
+            },
+            text: {
+              primary: alias("color.inkPrimary"),
+              secondary: alias("color.inkSecondary"),
+              disabled: alias("color.inkMuted")
+            }
+          },
           brand: {
             accent: color(brand.accent),
             accentBlade: color(brand.blade),
@@ -1608,7 +1671,8 @@
             haptics: {
               keyTap: { $value: t.haptics.keyTap, $type: "string" },
               commandRun: { $value: t.haptics.commandRun, $type: "string" },
-              buildSuccess: { $value: t.haptics.buildSuccess, $type: "string" }
+              buildSuccess: { $value: t.haptics.buildSuccess, $type: "string" },
+              failure: { $value: t.haptics.failure, $type: "string" }
             }
           },
           space: {},
@@ -1625,7 +1689,7 @@
               fontSize: ty.size + "px",
               fontWeight: ty.weight,
               lineHeight: ty.lineHeight,
-              letterSpacing: ty.tracking + "px"
+              letterSpacing: ty.tracking
             },
             $type: "typography"
           };
@@ -1672,12 +1736,14 @@
       let activeFile = "swift";
       let hostIdx = 0;
       let extraLines = [];
+      let caretRow = null; /* ↕ key: which row holds the mock caret */
 
       function renderPhoneEditor() {
         const vp = document.getElementById("ideEditorViewport");
         const rows = FILES[activeFile].concat(extraLines);
         vp.innerHTML = rows.map(function (row, idx) {
-          const cls = row.active ? "code-line code-line-active" : "code-line";
+          const isActive = caretRow !== null ? idx === caretRow : !!row.active;
+          const cls = isActive ? "code-line code-line-active" : "code-line";
           const num = String(idx + 1).padStart(2, "0");
           return '<div class="' + cls + '"><span class="line-num">' + num + "</span><span>" + row.html + "</span></div>";
         }).join("");
@@ -1688,6 +1754,7 @@
       function selectTab(tab) {
         activeFile = tab.getAttribute("data-file");
         extraLines = [];
+        caretRow = null;
         tabButtons.forEach(function (t) {
           const selected = t === tab;
           t.setAttribute("aria-selected", String(selected));
@@ -1802,35 +1869,35 @@
         const log = document.getElementById("terminalLog");
         const haptic = hapticFor(keyBtn);
         switch (action) {
-          case "snippet":
-            extraLines.push({ html: '  <span class="syn-kw">guard let</span> session = activeTunnel <span class="syn-kw">else</span> { <span class="syn-kw">return</span> }' });
-            renderPhoneEditor();
-            log.textContent = "Inserted guard-block snippet via 48pt Thumb Bar\nHaptic: " + haptic;
+          case "left":
+            log.textContent = "Cursor ← one char within the line\nHaptic: " + haptic;
             break;
-          case "arrow":
-            extraLines.push({ html: '  <span class="syn-ty">Task</span> { <span class="syn-kw">await</span> session.<span class="syn-fn">syncBuffer</span>() }' });
-            renderPhoneEditor();
-            log.textContent = "Inserted async Task closure via Thumb Bar\nHaptic: " + haptic;
+          case "right":
+            log.textContent = "Cursor → one char within the line\nHaptic: " + haptic;
             break;
-          case "palette":
-            toggleCmdPalette();
+          case "line": {
+            const rows = FILES[activeFile].concat(extraLines);
+            const current = caretRow === null
+              ? rows.findIndex(function (r) { return r.active; })
+              : caretRow;
+            caretRow = (current + rows.length + 1) % rows.length;
+            renderPhoneEditor();
+            log.textContent = "Caret jumped to line " + String(caretRow + 1).padStart(2, "0") + " (↕ line cluster)\nHaptic: " + haptic;
+            break;
+          }
+          case "tab":
+            extraLines.push({ html: '    <span class="syn-kw">await</span> session.<span class="syn-fn">syncBuffer</span>()' });
+            renderPhoneEditor();
+            log.textContent = "Tab: indented line inserted at the caret\nHaptic: " + haptic;
+            break;
+          case "backspace":
+            if (extraLines.length) extraLines.pop();
+            caretRow = null;
+            renderPhoneEditor();
+            log.textContent = "Backspace removed the last inserted line (undo)\nHaptic: " + haptic;
             break;
           case "run":
-            log.textContent = "$ swift build && npm run test\n✓ Build succeeded (0 warnings) · Live preview updated\nHaptic: " + haptic;
-            break;
-          case "lpbot":
-            extraLines.push({ html: '  <span class="syn-cm">// ✓ lpBOT verified: 0 memory leaks, 48pt hit targets</span>' });
-            renderPhoneEditor();
-            log.textContent = "lpBOT Agent: Verified file AST & applied mobile-design guardrails\nHaptic: " + haptic;
-            break;
-          case "port":
-            log.textContent = "Forwarded remote port 3000 -> iOS split-sheet WebView preview\nHaptic: " + haptic;
-            break;
-          case "git":
-            log.textContent = "$ git push origin main\n✓ Pushed to gitlab.com/ykz2111/ide_concept\nHaptic: " + haptic;
-            break;
-          case "host":
-            document.getElementById("islandBtn").click();
+            log.textContent = "$ swift build && npm run test\n✓ Build succeeded (0 warnings) · live preview updated\nHaptic: " + haptic;
             break;
         }
       }
@@ -1892,6 +1959,9 @@
         const tabH = tabs.length ? Math.min.apply(null, tabs.map(function (k) { return k.getBoundingClientRect().height; })) : 0;
         const islandH = island.getBoundingClientRect().height;
         const gap = keys.length > 1 ? keys[1].getBoundingClientRect().left - keys[0].getBoundingClientRect().right : 0;
+        const barH = bar.getBoundingClientRect().height;
+        const runBtn = document.querySelector(".thumb-key-primary");
+        const runW = runBtn ? runBtn.getBoundingClientRect().width : 0;
         const barTop = bar.getBoundingClientRect().top - screen.getBoundingClientRect().top;
         const sheetTop = sheet.getBoundingClientRect().top - screen.getBoundingClientRect().top;
         const arcStart = screenH * 0.65;
@@ -1904,6 +1974,8 @@
           ["File tabs ≥ 44pt", tabH >= 44, tabH.toFixed(0) + "px"],
           ["Island button ≥ 44pt", islandH >= 44, islandH.toFixed(0) + "px"],
           ["Key gaps ≥ 8pt", gap >= 8, gap.toFixed(0) + "px"],
+          ["Key row block = 64pt", Math.abs(barH - 64) <= 1, barH.toFixed(0) + "px"],
+          ["RUN slot = 72pt", Math.abs(runW - 72) <= 1, runW.toFixed(0) + "px"],
           ["Primary controls in bottom 35%", primaryInArc, "bar @" + Math.round((barTop / screenH) * 100) + "%"],
           ["Island safe-top = 59px", Math.abs(safeTop - 59) <= 1, safeTop.toFixed(0) + "px"],
           ["Home safe-bottom = 34px", Math.abs(safeBottom - 34) <= 1, safeBottom.toFixed(0) + "px"]
@@ -1968,8 +2040,8 @@
         document.getElementById("liveNameBadge").textContent = brand.name || "iDE";
         document.getElementById("studioTitle").textContent = (brand.name || "iDE") + " · Brand Studio v2";
         document.getElementById("homeLabel").textContent = brand.name || "iDE";
-        document.getElementById("sheetTitle").textContent = "TERMINAL · ZSH (" + (brand.name || "IDE").toUpperCase().replace(/[^A-Z0-9]+/g, "-") + ")";
-        document.getElementById("cmdSheetTitle").textContent = "⌘P · " + (brand.name || "iDE").toUpperCase() + " COMMANDS";
+        document.getElementById("sheetTitle").textContent = "Terminal · zsh (" + slug() + ")";
+        document.getElementById("cmdSheetTitle").textContent = "⌘P · Command palette";
 
         const svg = buildIconSvg(brand, "main");
         document.getElementById("mainIconSpecimen").innerHTML = svg;
@@ -2253,7 +2325,7 @@
                 '<div class="plan-phase-name">' + esc(p.name) + (p.gate ? " · gate" : "") +
                   (p.status ? ' <span class="badge">' + esc(p.status) + "</span>" : "") + "</div>" +
                 '<p class="plan-goal">' + esc(p.goal) + "</p>" +
-                '<p class="plan-accept"><b>ACCEPT</b> ' + esc(p.accept) + "</p>" +
+                '<p class="plan-accept"><b>Accept</b> ' + esc(p.accept) + "</p>" +
               "</div>" +
               '<span class="plan-weeks">' + esc(p.weeks) + "</span>" +
             "</article>";

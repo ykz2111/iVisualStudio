@@ -11,7 +11,7 @@ struct SettingsScreen: View {
     @AppStorage("ide.lsp.command") private var lspCommand = ""
     @AppStorage("ide.assist.endpoint") private var assistEndpoint = ""
     @AppStorage("ide.assist.model") private var assistModel = ""
-    @State private var assistKey = KeychainStore.read("assist.key") ?? ""
+    @State private var assistKey = KeychainStore.read(KeychainStore.assistKeyAccount) ?? ""
 
     var body: some View {
         Form {
@@ -69,7 +69,7 @@ struct SettingsScreen: View {
                     .textInputAutocapitalization(.never)
                     .listRowBackground(IDETheme.chassis)
 
-                TextField("Model endpoint", text: $assistEndpoint)
+                TextField("https://host/v1/chat/completions", text: $assistEndpoint)
                     .font(.system(size: 13, design: .monospaced))
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -87,9 +87,9 @@ struct SettingsScreen: View {
                     .listRowBackground(IDETheme.chassis)
                     .onChange(of: assistKey) { _, newValue in
                         if newValue.isEmpty {
-                            KeychainStore.remove("assist.key")
+                            KeychainStore.remove(KeychainStore.assistKeyAccount)
                         } else {
-                            try? KeychainStore.save(newValue, for: "assist.key")
+                            try? KeychainStore.save(newValue, for: KeychainStore.assistKeyAccount)
                         }
                     }
             } header: {
@@ -107,6 +107,12 @@ struct SettingsScreen: View {
                     KeychainStore.remove(KeychainStore.githubTokenAccount)
                     KeychainStore.remove(KeychainStore.sshKeyAccount)
                     KeychainStore.remove(KeychainStore.sshPasswordAccount)
+                    KeychainStore.remove(KeychainStore.assistKeyAccount)
+                    for entry in WorkspaceLibrary.load().ssh {
+                        KeychainStore.remove(KeychainStore.sshWorkspaceKeyAccount(for: entry.id))
+                        KeychainStore.remove(KeychainStore.sshWorkspacePasswordAccount(for: entry.id))
+                        KeychainStore.remove(KeychainStore.sshFingerprintAccount(for: entry.id))
+                    }
                     Haptics.medium()
                 } label: {
                     Text("Erase stored credentials")

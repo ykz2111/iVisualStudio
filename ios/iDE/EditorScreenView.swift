@@ -45,9 +45,12 @@ struct EditorScreenView: View {
     @State private var selection = ""
     @StateObject private var language = LanguageClient()
     @State private var saveTask: Task<Void, Never>?
+    @State private var liveWorkspace: Workspace?
     /// The Settings stepper sets the base size; Dynamic Type scales it.
     @ScaledMetric(relativeTo: .footnote) private var scaledCodeSize = IDETheme.codeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var workspace: Workspace { liveWorkspace ?? file.workspace }
 
     private var codeSize: CGFloat {
         let base = IDETheme.codeSize
@@ -142,7 +145,7 @@ struct EditorScreenView: View {
         }
         .sheet(isPresented: $showGitSheet) {
             NavigationStack {
-                GitScreen(workspace: file.workspace) { _ in }
+                GitScreen(workspace: workspace) { liveWorkspace = $0 }
             }
             .preferredColorScheme(.dark)
         }

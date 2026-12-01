@@ -10,6 +10,7 @@
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
+		<!-- FileTimestamp (C617.1): TrackedFileLookup uses fstatat existence probes and enumerator isDirectoryKey/contentTypeKey reads only. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>

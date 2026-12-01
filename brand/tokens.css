@@ -1,6 +1,7 @@
 /**
- * iDE (ide_concept) — @ui-design-system & @mobile-design Tokens
+ * iVisualStudio — @ui-design-system & @mobile-design Tokens
  * Built for iOS OLED displays, 44pt/48pt Fitts' Law touch targets, and SF Pro / SF Mono Dynamic Type.
+ * Semantic aliases (docs/DESIGN-PLAN.md §7) are var() references only — no hex is added here.
  */
 :root {
   /* OLED & Machined Obsidian Surfaces (Battery-Conscious Dark Default) */
@@ -24,6 +25,22 @@
   --ide-signal-violet: #A855F7;
   --ide-signal-amber: #FBBF24;
   --ide-signal-coral: #FC6D26;
+
+  /* Semantic aliases (docs/DESIGN-PLAN.md §7 — adopted 2026-12-01, zero-drift rule) */
+  --ide-surface-editor: var(--ide-bg-oled-true);
+  --ide-surface-chrome: var(--ide-bg-canvas);
+  --ide-surface-sheet: var(--ide-bg-elevated);
+  --ide-surface-key: var(--ide-bg-thumb-bar);
+  --ide-role-accent: var(--ide-signal-azure);
+  --ide-role-live: var(--ide-signal-cyan);
+  --ide-role-pass: var(--ide-signal-emerald);
+  --ide-role-fail: var(--ide-signal-coral);
+  --ide-role-warn: var(--ide-signal-amber);
+  --ide-role-ai: var(--ide-signal-violet);
+  --ide-role-legacy: var(--ide-signal-vscode);
+  --ide-text-primary: var(--ide-ink-primary);
+  --ide-text-secondary: var(--ide-ink-secondary);
+  --ide-text-disabled: var(--ide-ink-muted);
 
   /* iOS HIG Touch & Safe-Area Ergonomics (@mobile-design) */
   --ide-hit-min-ios: 44px;
@@ -50,4 +67,13 @@
   --ide-type-body: 17px;
   --ide-type-code: 13.5px;
   --ide-type-caption: 12px;
+
+  /* Fixed line boxes (DESIGN.md §3 — the 30/16-row arithmetic depends on these) */
+  --ide-type-code-leading: 22px;
+  --ide-type-body-leading: 24px;
+  --ide-type-caption-leading: 16px;
+
+  /* Display tracking (DESIGN.md §3 — track-tight on the two display sizes only) */
+  --ide-type-large-title-tracking: -0.022em;
+  --ide-type-title-1-tracking: -0.015em;
 }

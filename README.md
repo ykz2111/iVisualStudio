@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./brand/repo-banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./brand/repo-banner-light.svg" />
-    <img alt="iDE_CONCEPT — Pocket VS Code, GitHub Codespaces & Cloud IDE for iOS" src="./brand/repo-banner-dark.svg" width="100%" />
+    <img alt="iVisualStudio — Pocket VS Code, GitHub Codespaces & Cloud IDE for iOS" src="./repo-banner.png" width="100%" />
   </picture>
 
   <br />
@@ -15,14 +15,14 @@
 
 ---
 
-# iDE (`iVisualStudio`)
+# iVisualStudio
 
 **Visual Studio Code, GitHub Codespaces, OpenVSCode Server, JetBrains Gateway & SSH DevContainers — re-engineered for one-handed iOS touch.**
 
-Built under **Groove Labs // YkZ21**. One repository, one `iVisualStudio` remote, pushed to two hosts:
+Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
-- GitLab: https://gitlab.com/groove-labz/iVisual-Studio
-- GitHub: https://github.com/ykz2111/iVisualStudio
+- `gitlab` (GitLab): https://gitlab.com/groovelabzzz/iVisual-Studio
+- `origin` (GitHub): https://github.com/ykz2111/iVisualStudio
 
 ---
 
@@ -30,10 +30,10 @@ Built under **Groove Labs // YkZ21**. One repository, one `iVisualStudio` remote
 
 Open the single live interactive studio, **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)**, in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
-   - Tap the **Dynamic Island Tunnel Pill** (`codespace-main · 14ms`) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
+   - Tap the **Dynamic Island Tunnel Pill** (demo label `codespace-main · 14ms`, not a measurement) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
    - Tap the **48pt Ergonomic Thumb-Zone Coding Bar** (`{ }`, `=>`, `⌘P`, `RUN ▶`, `lpBOT`, `3000`, `GIT`, `SSH`) to insert snippets, open the iOS Bottom-Sheet Command Palette, run builds in the pull-up terminal sheet, or invoke `lpBOT` AI refactoring.
    - Toggle the **Fitts' Law Thumb-Zone Heatmap (`H`)** and test **OLED True-Black (`#000000`)**, **Machined Obsidian (`#05080E`)**, **VS Code Dark+**, and **Outdoor Sunlight High-Contrast** themes.
-2. **Customize & Export the `iDE` & `lpBOT` Icon Suite**:
+2. **Customize & Export the iVisualStudio & `lpBOT` Icon Suite**:
    - Switch between 8 structural icon variants (4 shipped + 4 new), tweak colors/tilt/squircle radius, inspect the `16×16` 8× pixel loupe, and export SVGs or PNGs (`1024px`, `512px`, `180px`, `1200×630` OG, `1280×360` Repo Banner).
 
 ---
@@ -65,10 +65,10 @@ plan §5); the webview runs remote VS Code only behind the Advanced toggle.
 
 ## Mobile UX & UI Design System (`@mobile-design` + `@ui-design-system`)
 
-| Principle | Desktop VS Code Problem on Phone | `iDE` iOS Solution |
+| Principle | Desktop VS Code Problem on Phone | iVisualStudio iOS Solution |
 |---|---|---|
 | **Fitts' Law & Thumb Zone** | Menu bar, file tabs, and activity bar sit in the top-left stretch zone with `<28px` targets. | **48pt × 46pt (`≥8pt` gap) Thumb-Zone Coding Bar** + pull-up **Terminal & `⌘P` Bottom Sheets** in the bottom 35% arc. |
-| **OLED Battery & Outdoor Legibility** | Washed-out gray themes drain OLED power and fail in sunlight. | **OLED True-Black (`#000000`)** & **Machined Obsidian (`#05080E`)** surfaces + **WCAG AAA (`>11:1`)** syntax tokens and an outdoor sunlight mode. |
+| **OLED Battery & Outdoor Legibility** | Washed-out gray themes drain OLED power and fail in sunlight. | **OLED True-Black (`#000000`)** & **Machined Obsidian (`#05080E`)** surfaces + contrast-checked syntax tokens (per-token ratios in `docs/DESIGN-PLAN.md` §7) and an outdoor sunlight mode. |
 | **iOS HIG & Safe Areas** | Web wrappers clip under the Dynamic Island and Home Indicator. | **Dynamic Island** becomes the live SSH/Codespace latency pill; **SF Pro / SF Mono Dynamic Type** (`11pt`–`34pt`) + native haptic feedback (`.light`, `.medium`, `.success`). |
 
 ---
@@ -86,7 +86,7 @@ See [`./brand/README.md`](./brand/README.md) for the full inventory:
 
 ## Current Implementation Status (Source Review)
 
-This section describes what is present in `ios/iDE/` now, rather than treating the plans or browser playgrounds as proof that a feature ships in the native app. The native target is a SwiftUI iOS application (`iDE`), configured for iOS 18 and iPhone/iPad. The project is currently version 1.0 (build 1), uses Swift 5 mode, and has one application target. Its remote Swift packages are SwiftNIO, swift-nio-ssh, and swift-crypto.
+This section describes what is present in `ios/iDE/` now, rather than treating the plans or browser playgrounds as proof that a feature ships in the native app. The native target is a SwiftUI iOS application (iVisualStudio), configured for iOS 18 and iPhone/iPad. The project is currently version 1.0 (build 1), uses Swift 5 mode, and has one application target. Its remote Swift packages are SwiftNIO, swift-nio-ssh, and swift-crypto.
 
 ### Implemented native app
 
@@ -109,9 +109,10 @@ This section describes what is present in `ios/iDE/` now, rather than treating t
 - The local-folder workspace path does not expose Git actions in the app; Git UI is available for GitHub and SSH workspaces.
 - Syntax colouring is a lightweight token/regex pass, not Tree-sitter or a language-aware parser. The editor is not Runestone-based.
 - The [offline tracked-file regression check](./ios/Tests/TrackedFileLookupTests.swift) runs without a simulator or credentials; there is no XCTest target. The earlier source review recorded a successful simulator build, not a live provider round trip.
+- Pull behaviour is covered by [four offline suites](./ios/Package.swift) that run against the real `WorkspaceSync` code with a controlled remote and a temporary workspace: [pull callers](./ios/Tests/PullCallerTests.swift), [pull outcomes in one pull](./ios/Tests/WorkspacePullTests.swift), [the pull resolver](./ios/Tests/GitHubPullResolverTests.swift) and tracked-file deletion. Build and run them with `swift build --package-path ios` then `swift run --package-path ios PullCallerTests`; no simulator, network, credential or host key is needed. The pull paths take an injectable transport ([`WorkspaceTransports.swift`](./ios/iDE/WorkspaceTransports.swift)) so the remote side can be driven from a test.
 
 ### Repository state and source of truth
 
 The single live HTML studio, `ide-mobile-studio.html`, is an interactive design/playground prototype separate from the native SwiftUI implementation. The previous v1 is preserved at `archive/ide-mobile-studio-v1-2026-11-30.html`, not as a second entrypoint. `docs/IOS-PORT-PLAN.md` and `docs/DESIGN-PLAN.md` describe intended scope and acceptance gates, so planned items should not be read as implemented unless listed above.
 
-For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory.
+For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory. App Review notes are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md).

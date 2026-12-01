@@ -34,7 +34,7 @@ struct Workspace: Identifiable, Hashable {
     var github: GitHubBinding?
     var ssh: SSHBinding?
 
-    static let sample = Workspace(id: "ide-sample", name: "iDE Sample", rootURL: nil)
+    static let sample = Workspace(id: "ide-sample", name: "iVisualStudio Sample", rootURL: nil)
     var isSample: Bool { rootURL == nil }
     var isGitHub: Bool { github != nil }
     var isSSH: Bool { ssh != nil }
@@ -254,7 +254,7 @@ enum WorkspaceContent {
 enum SampleWorkspace {
     static let files: [String: String] = [
         "README.md": """
-        # iDE Sample Workspace
+        # iVisualStudio Sample Workspace
 
         A small local project for exploring the native pocket IDE.
 
@@ -316,7 +316,7 @@ enum SampleWorkspace {
         }
         """,
         "Resources/Welcome.txt": """
-        Welcome to iDE.
+        Welcome to iVisualStudio.
 
         This workspace is bundled with the app so you can explore the first native
         file-browser and code-viewer pass without connecting a remote host.

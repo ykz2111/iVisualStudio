@@ -89,7 +89,16 @@ actor WorkspaceSync {
     /// on this device that also changed upstream are reported, not overwritten.
     func pullGitHub(binding: GitHubBinding) async throws -> (binding: GitHubBinding, conflicts: [String]) {
         guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
-        let client = GitHubClient(token: token)
+        return try await pullGitHub(binding: binding, transport: GitHubClient(token: token))
+    }
+
+    /// The pull itself, over an injectable transport, so the decision that keeps
+    /// a local edit alive can be checked without a network.
+    func pullGitHub(
+        binding: GitHubBinding,
+        transport: GitHubTransport
+    ) async throws -> (binding: GitHubBinding, conflicts: [String]) {
+        let client = transport
         let head = try await client.head(owner: binding.owner, repo: binding.repo, branch: binding.branch)
         guard head.commitSHA != binding.baseCommit else { return (binding, []) }
 
@@ -109,22 +118,13 @@ actor WorkspaceSync {
 
         // A remote deletion must not erase an edit that exists only on this device.
         for (path, baseSHA) in binding.blobs where !presentPaths.contains(path) {
-            let localURL = folder.appendingPathComponent(path)
-            if FileManager.default.fileExists(atPath: localURL.path) {
-                guard let local = WorkspaceStorage.readText(localURL) else {
-                    conflicts.append(path)
-                    updated.blobs[path] = nil
-                    continue
-                }
-                let base = try await client.blobText(owner: binding.owner, repo: binding.repo, sha: baseSHA)
-                if WorkspaceStorage.digest(local) != WorkspaceStorage.digest(base) {
-                    conflicts.append(path)
-                    updated.blobs[path] = nil
-                    continue
-                }
-                try FileManager.default.removeItem(at: localURL)
-            }
-            updated.blobs[path] = nil
+            let resolution = try await GitHubPullResolver.resolveDeletion(
+                localURL: folder.appendingPathComponent(path),
+                baseSHA: baseSHA,
+                fetchBase: { try await client.blobText(owner: binding.owner, repo: binding.repo, sha: $0) }
+            )
+            if resolution.conflict { conflicts.append(path) }
+            updated.blobs[path] = resolution.trackedSHA
         }
 
         for entry in candidates where binding.blobs[entry.path] != entry.sha {
@@ -141,22 +141,15 @@ actor WorkspaceSync {
                 throw error
             }
 
-            if FileManager.default.fileExists(atPath: localURL.path) {
-                guard let local = WorkspaceStorage.readText(localURL) else {
-                    conflicts.append(entry.path)
-                    updated.blobs[entry.path] = entry.sha
-                    continue
-                }
-                if WorkspaceStorage.digest(local) != WorkspaceStorage.digest(remoteText) {
-                    // Locally edited and changed upstream: keep the device's text
-                    // and surface the conflict rather than silently losing an edit.
-                    conflicts.append(entry.path)
-                    updated.blobs[entry.path] = entry.sha
-                    continue
-                }
-            }
-            try WorkspaceStorage.write(remoteText, to: localURL)
-            updated.blobs[entry.path] = entry.sha
+            let resolution = try await GitHubPullResolver.resolveChanged(
+                localURL: localURL,
+                remoteText: remoteText,
+                remoteSHA: entry.sha,
+                baselineSHA: binding.blobs[entry.path],
+                fetchBase: { try await client.blobText(owner: binding.owner, repo: binding.repo, sha: $0) }
+            )
+            if resolution.conflict { conflicts.append(entry.path) }
+            updated.blobs[entry.path] = resolution.trackedSHA
         }
 
         updated.baseCommit = head.commitSHA
@@ -199,8 +192,6 @@ actor WorkspaceSync {
     func commitGitHub(binding: GitHubBinding, message: String, paths: [String]) async throws -> GitHubBinding {
         guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
         let client = GitHubClient(token: token)
-        let id = "github:\(binding.owner)/\(binding.repo)@\(binding.branch)"
-        let folder = WorkspaceStorage.workspaceDirectory(for: id)
 
         let all = try await changes(binding: binding)
         let selected = all.filter { paths.contains($0.path) }
@@ -260,16 +251,25 @@ actor WorkspaceSync {
         username: String,
         remotePath: String,
         auth: SSHConnection.Auth,
-        trustedFingerprint: String? = nil
+        trustedFingerprint: String? = nil,
+        allowSharedCredential: Bool = false
     ) async throws -> (name: String, fingerprint: String, files: [String]) {
         let library = WorkspaceLibrary.load()
         let id = "ssh:\(username)@\(host):\(port)/\(remotePath)"
         let folder = WorkspaceStorage.workspaceDirectory(for: id)
         try WorkspaceStorage.ensureDirectory(WorkspaceStorage.root)
-        guard !FileManager.default.fileExists(atPath: folder.path) else {
-            throw SSHError.workspaceAlreadyExists
+        let folderExists = FileManager.default.fileExists(atPath: folder.path)
+        let hasDifferentTrustedHost = library.ssh.contains {
+            $0.host != host && KeychainStore.read(KeychainStore.sshFingerprintAccount(for: $0.id)) != nil
         }
-        let known = trustedFingerprint ?? library.sshEntry(id: id)?.fingerprint
+        if WorkspaceLibrary.requiresSharedCredentialConsent(
+            allowShared: allowSharedCredential,
+            usesGlobal: Self.usesGlobalSSHAuth(auth),
+            hasDifferentTrustedHost: hasDifferentTrustedHost
+        ) {
+            throw SSHError.sharedCredential(host: host)
+        }
+        let known = trustedFingerprint ?? KeychainStore.read(KeychainStore.sshFingerprintAccount(for: id))
         let connection = try await SSHConnection.open(
             host: host,
             port: port,
@@ -277,6 +277,17 @@ actor WorkspaceSync {
             auth: auth,
             knownFingerprint: known
         )
+
+        let existing = library.sshEntry(id: id)
+        if WorkspaceLibrary.canReenroll(existing: existing, folderExists: folderExists), let existing {
+            // Explicit re-enrollment preserves local edits and upgrades legacy credentials.
+            sessions[id] = connection
+            return (existing.name, connection.fingerprint, WorkspaceLibrary.mirror(id: id).keys.sorted())
+        }
+        guard !folderExists else {
+            await connection.close()
+            throw SSHError.workspaceAlreadyExists
+        }
 
         do {
             let listing = try await connection.run(
@@ -298,7 +309,7 @@ actor WorkspaceSync {
             try WorkspaceStorage.ensureDirectory(stagingFolder)
             defer { try? FileManager.default.removeItem(at: stagingFolder) }
 
-            let contents = try await readRemote(paths: paths, remotePath: remotePath, connection: connection)
+            let contents = try await readRemote(paths: paths, remotePath: remotePath, transport: connection)
             var mirror: WorkspaceLibrary.Mirror = [:]
             for (path, text) in contents {
                 guard let text, WorkspaceContent.isLikelyTextPath(path) else { continue }
@@ -366,6 +377,17 @@ actor WorkspaceSync {
     /// Pulls whatever changed on the host since the last mirror into the folder.
     func pullSSH(workspaceID: String, binding: SSHBinding) async throws -> [PendingChange] {
         let connection = try await requireSession(workspaceID: workspaceID, binding: binding)
+        return try await pullSSH(workspaceID: workspaceID, binding: binding, transport: connection)
+    }
+
+    /// The pull itself, over an injectable transport, so the "edited here and
+    /// on the host" rule can be checked without a host.
+    func pullSSH(
+        workspaceID: String,
+        binding: SSHBinding,
+        transport: SSHTransport
+    ) async throws -> [PendingChange] {
+        let connection = transport
         let mirror = WorkspaceLibrary.mirror(id: workspaceID)
         let folder = WorkspaceStorage.workspaceDirectory(for: workspaceID)
 
@@ -381,7 +403,7 @@ actor WorkspaceSync {
 
         var conflicts: [PendingChange] = []
         var updatedMirror = mirror
-        let contents = try await readRemote(paths: paths, remotePath: binding.remotePath, connection: connection)
+        let contents = try await readRemote(paths: paths, remotePath: binding.remotePath, transport: connection)
 
         for (path, text) in contents {
             guard let text, WorkspaceContent.isLikelyTextPath(path) else { continue }
@@ -444,7 +466,7 @@ actor WorkspaceSync {
                 let text = try String(contentsOf: folder.appendingPathComponent(path), encoding: .utf8)
                 let encoded = Data(text.utf8).base64EncodedString()
                 let result = try await connection.run(
-                    "mkdir -p \"$(dirname \(Self.quote(target)))\" && printf %s \(Self.quote(encoded)) | base64 -d > \(Self.quote(target + ".ide-tmp")) && mv \(Self.quote(target + ".ide-tmp")) \(Self.quote(target))"
+                    "mkdir -p \"$(dirname \(Self.quote(target)))\" && __ide_tmp=$(mktemp \(Self.quote(target + ".ide-tmp.XXXXXX"))) && printf %s \(Self.quote(encoded)) | base64 -d > \"$__ide_tmp\" && mv \"$__ide_tmp\" \(Self.quote(target))"
                 )
                 guard result.succeeded else { throw SSHError.commandFailed(result.combined) }
                 mirror[path] = WorkspaceStorage.digest(text)
@@ -545,7 +567,7 @@ actor WorkspaceSync {
         }
         let quotedPaths = paths.map(Self.quote).joined(separator: " ")
         let commit = try await connection.run(
-            "cd \(Self.quote(binding.remotePath)) && git add -A \(quotedPaths) && git -c user.name=\"iDE\" -c user.email=\"ide@localhost\" commit -m \(Self.quote(message)) && git push --porcelain 2>&1"
+            "cd \(Self.quote(binding.remotePath)) && git add -A -- \(quotedPaths) && git -c user.name=\"iVisualStudio\" -c user.email=\"ide@localhost\" commit -m \(Self.quote(message)) && git push --porcelain 2>&1"
         )
         guard commit.succeeded else { throw SSHError.commandFailed(commit.combined) }
         return commit.combined
@@ -568,41 +590,49 @@ actor WorkspaceSync {
         guard let entry = library.sshEntry(id: workspaceID) else {
             throw SSHError.transport("This SSH workspace is no longer in the library.")
         }
-        guard let auth = Self.storedSSHAuth() else {
-            throw SSHError.transport("No SSH credential is stored. Add one in Connections.")
+        guard let auth = Self.storedSSHAuth(workspaceID: workspaceID) else {
+            throw SSHError.transport("No SSH credential is stored for this workspace. Add one in Connections.")
         }
         let connection = try await SSHConnection.open(
             host: entry.host,
             port: entry.port,
             username: entry.username,
             auth: auth,
-            knownFingerprint: entry.fingerprint
+            knownFingerprint: KeychainStore.read(KeychainStore.sshFingerprintAccount(for: workspaceID))
         )
         sessions[workspaceID] = connection
         return connection
     }
 
-    /// The app keeps one SSH credential. Multiple hosts are supported; multiple
-    /// keys are a later, deliberate step.
-    static func storedSSHAuth() -> SSHConnection.Auth? {
-        if let key = KeychainStore.read(KeychainStore.sshKeyAccount), !key.isEmpty {
+    /// Automatic reconnects use only credentials explicitly saved for this workspace.
+    static func storedSSHAuth(workspaceID: String) -> SSHConnection.Auth? {
+        if let key = KeychainStore.read(KeychainStore.sshWorkspaceKeyAccount(for: workspaceID)), !key.isEmpty {
             return .privateKey(key)
         }
-        if let password = KeychainStore.read(KeychainStore.sshPasswordAccount), !password.isEmpty {
+        if let password = KeychainStore.read(KeychainStore.sshWorkspacePasswordAccount(for: workspaceID)), !password.isEmpty {
             return .password(password)
         }
         return nil
     }
 
+    private static func usesGlobalSSHAuth(_ auth: SSHConnection.Auth) -> Bool {
+        switch auth {
+        case .privateKey(let key):
+            return !key.isEmpty && key == KeychainStore.read(KeychainStore.sshKeyAccount)
+        case .password(let password):
+            return !password.isEmpty && password == KeychainStore.read(KeychainStore.sshPasswordAccount)
+        }
+    }
+
     private func readRemote(
         paths: [String],
         remotePath: String,
-        connection: SSHConnection
+        transport: SSHTransport
     ) async throws -> [(String, String?)] {
         var results: [(String, String?)] = []
         for batch in paths.chunked(into: 12) {
             let commands = batch.map { "base64 < \(Self.quote($0)) 2>/dev/null | tr -d '\\n'" }.joined(separator: "; echo; ")
-            let result = try await connection.run("cd \(Self.quote(remotePath)) && ( \(commands) )")
+            let result = try await transport.run("cd \(Self.quote(remotePath)) && ( \(commands) )")
             let lines = result.stdout.components(separatedBy: "\n")
             for (index, path) in batch.enumerated() {
                 let encoded = index < lines.count ? lines[index].trimmingCharacters(in: .whitespaces) : ""

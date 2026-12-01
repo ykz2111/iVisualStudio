@@ -77,7 +77,8 @@ Everything routed here uses the stack in `.opencode/skill-stack.json`:
 
 Assumptions: iPhone 16 Pro portrait, `402 × 874 pt`. Token safe areas
 `--ide-safe-top-island: 59`, `--ide-safe-bottom-home: 34`. Code line box
-`--ide-type-code: 13.5 pt` at `line-height 22 pt` (the studio's 1.6 ratio).
+`--ide-type-code: 13.5 pt` at `line-height 22 pt` — a fixed 22 pt line box
+(`--ide-type-code-leading`, ratio 22/13.5), not a rounded ratio.
 iOS QWERTY portrait height ≈ 336 pt including the predictive bar — **verify in
 Phase 0; if it is 300 or 360, only the line counts change.**
 
@@ -377,8 +378,10 @@ size — that distinction must be stated in Settings copy.
 ## 7. Colour roles and contrast
 
 Semantic aliases — **each is a `var()` of an existing palette entry; no hex is
-added.** They must land in `brand/tokens.css` and `brand/design-tokens.json` in the
-same commit (zero-drift rule, `.opencode/agents/ide-coordinator.md`).
+added.** Adopted 2026-12-01: all 14 aliases are defined in `brand/tokens.css`
+(`--ide-surface-*`, `--ide-role-*`, `--ide-text-*`) and mirrored as `{path}`
+references in `brand/design-tokens.json`. Any future alias must land in both
+files in the same commit (zero-drift rule, `.opencode/agents/ide-coordinator.md`).
 
 | Alias | = | Role |
 |---|---|---|
@@ -486,8 +489,9 @@ it.
 
 ## 12. Open decisions (needed before Phase 2 layout is locked)
 
-1. **App display name** — `iDE` or `iVisualStudio` on the home screen? Affects
-   wordmark scaling and the onboarding header only.
+1. **App display name** — resolved 2026-12-01: `iVisualStudio`. Affects
+   wordmark scaling and the onboarding header only; target and module paths
+   stay unchanged.
 2. **Default editor surface** — true black (this plan) or obsidian canvas for
    users who find pure black harsh? If both, Phase 1 needs a theme picker that the
    tokens already imply.

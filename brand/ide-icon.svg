@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="ideTitle ideDesc">
-  <title id="ideTitle">iDE — Mobile Codespaces &amp; Cloud IDE for iOS</title>
+  <title id="ideTitle">iVisualStudio — Mobile Codespaces &amp; Cloud IDE for iOS</title>
   <desc id="ideDesc">Titanium-Ice iPhone chassis with an active Dynamic Island tunnel pill framing a folded Electric-Azure and Phosphor-Cyan Visual Studio Code geometric ribbon and thumb-zone command bar on a machined dark obsidian superellipse.</desc>
 
   <defs>
@@ -66,7 +66,7 @@
       M 340 184 C 308 184, 296 196, 296 228 V 796 C 296 828, 308 840, 340 840 H 684 C 716 840, 728 828, 728 796 V 228 C 728 196, 716 184, 684 184 Z
     "/>
 
-    <!-- Folded VS Code / iDE Geometric Ribbon (Breaking out of the screen with 3D depth) -->
+    <!-- Folded VS Code / iVisualStudio Geometric Ribbon (Breaking out of the screen with 3D depth) -->
     <!-- Lower-right descending ribbon + right vertical pillar -->
     <path id="ribbonBack" d="M 336 392 L 404 336 L 680 576 V 324 L 764 368 V 656 L 680 700 L 336 404 Z"/>
     <!-- Upper-right ascending Phosphor-Cyan hero blade -->
@@ -107,16 +107,16 @@
         <use href="#phoneShell" fill="url(#titaniumPhone)"/>
       </g>
 
-      <!-- Sub-surface glow behind the VS Code / iDE Ribbon -->
+      <!-- Sub-surface glow behind the VS Code ribbon -->
       <use href="#ribbonFront" fill="#14F1D9" opacity="0.34" filter="url(#ribbonGlow)"/>
 
-      <!-- Folded VS Code / iDE Geometric Ribbon -->
+      <!-- Folded VS Code ribbon -->
       <g filter="url(#glyphShadow)">
         <use href="#ribbonBack" fill="url(#vscodeAzure)"/>
         <use href="#ribbonFront" fill="url(#vscodeCyanBlade)"/>
       </g>
 
-      <!-- Left Touch-Cursor Pillar ('i' in iDE) -->
+      <!-- Left Touch-Cursor Pillar (the dotted-i of the wordmark) -->
       <g filter="url(#glyphShadow)">
         <rect x="192" y="388" width="68" height="248" rx="20" fill="#14F1D9"/>
         <circle cx="226" cy="328" r="34" fill="#34D399"/>

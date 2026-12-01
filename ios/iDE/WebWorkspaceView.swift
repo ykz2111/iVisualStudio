@@ -9,6 +9,8 @@ struct WebWorkspaceView: View {
     @State private var isLoading = true
     @State private var error: String?
     @State private var reloadToken = UUID()
+    @State private var externalURL: URL?
+    @Environment(\.openURL) private var openURL
 
     private var host: String {
         URL(string: urlString)?.host ?? "remote"
@@ -17,7 +19,13 @@ struct WebWorkspaceView: View {
     var body: some View {
         ZStack {
             IDETheme.oledBlack.ignoresSafeArea()
-            WebView(urlString: urlString, reloadToken: reloadToken, isLoading: $isLoading, error: $error)
+            WebView(
+                urlString: urlString,
+                reloadToken: reloadToken,
+                isLoading: $isLoading,
+                error: $error,
+                onExternalURL: { externalURL = $0 }
+            )
                 .ignoresSafeArea(edges: .bottom)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -64,6 +72,18 @@ struct WebWorkspaceView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Open externally?", isPresented: Binding(
+            get: { externalURL != nil },
+            set: { if !$0 { externalURL = nil } }
+        )) {
+            Button("Open") {
+                if let externalURL { openURL(externalURL) }
+                externalURL = nil
+            }
+            Button("Cancel", role: .cancel) { externalURL = nil }
+        } message: {
+            Text(externalURL?.absoluteString ?? "")
+        }
     }
 }
 
@@ -72,12 +92,14 @@ private struct WebView: UIViewRepresentable {
     let reloadToken: UUID
     @Binding var isLoading: Bool
     @Binding var error: String?
+    let onExternalURL: (URL) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
+        configuration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false
@@ -109,6 +131,32 @@ private struct WebView: UIViewRepresentable {
         init(_ parent: WebView) {
             self.parent = parent
             self.loadedToken = parent.reloadToken
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            guard let url = navigationAction.request.url, url.scheme?.lowercased() == "https" else {
+                decisionHandler(.cancel)
+                if let url = navigationAction.request.url { parent.onExternalURL(url) }
+                return
+            }
+            decisionHandler(.allow)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationResponse: WKNavigationResponse,
+            decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        ) {
+            guard let url = navigationResponse.response.url, url.scheme?.lowercased() == "https" else {
+                decisionHandler(.cancel)
+                if let url = navigationResponse.response.url { parent.onExternalURL(url) }
+                return
+            }
+            decisionHandler(.allow)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -172,7 +220,7 @@ struct OnboardingView: View {
             IDETheme.oledBlack.ignoresSafeArea()
             VStack(alignment: .leading, spacing: IDETheme.minimumGap * 3) {
                 HStack {
-                    Text("iDE")
+                    Text("iVisualStudio")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .tracking(2)
                         .foregroundStyle(IDETheme.secondary)

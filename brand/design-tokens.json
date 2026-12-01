@@ -1,34 +1,112 @@
 {
   "$schema": "https://tr.designtokens.org/format/",
   "meta": {
-    "project": "iDE (ide_concept)",
+    "project": "iVisualStudio",
     "organization": "Groove Labs // YkZ21",
     "platform": "iOS 18+ (iPhone & iPad)",
+    "generator": "brand/scripts/build-ide-brandkit.mjs",
     "skillsApplied": [
       "ui-design-system",
       "mobile-design",
       "claude-design"
     ]
   },
-  "ergonomics": {
-    "minTouchTargetPt": 44,
-    "recommendedTouchTargetPt": 48,
-    "minTargetGapPt": 8,
-    "primaryThumbZone": "bottom-arc-35-percent",
-    "haptics": {
-      "keyTap": "UIImpactFeedbackGenerator(.light)",
-      "commandRun": "UIImpactFeedbackGenerator(.medium)",
-      "buildSuccess": "UINotificationFeedbackGenerator(.success)"
+  "color": {
+    "oledTrueBlack": { "$value": "#000000", "$type": "color" },
+    "obsidianCanvas": { "$value": "#05080E", "$type": "color" },
+    "chassis": { "$value": "#0A0F18", "$type": "color" },
+    "elevatedSurface": { "$value": "#111926", "$type": "color" },
+    "thumbBar": { "$value": "#131E2E", "$type": "color" },
+    "inkPrimary": { "$value": "#F4F9FD", "$type": "color" },
+    "inkSecondary": { "$value": "#9BB0C5", "$type": "color" },
+    "inkMuted": { "$value": "#64748B", "$type": "color" },
+    "electricSky": { "$value": "#38BDF8", "$type": "color" },
+    "vscodeAzure": { "$value": "#007ACC", "$type": "color" },
+    "phosphorCyan": { "$value": "#14F1D9", "$type": "color" },
+    "safeEmerald": { "$value": "#34D399", "$type": "color" },
+    "irisViolet": { "$value": "#A855F7", "$type": "color" },
+    "signalAmber": { "$value": "#FBBF24", "$type": "color" },
+    "signalCoral": { "$value": "#FC6D26", "$type": "color" }
+  },
+  "alias": {
+    "surface": {
+      "editor": { "$value": "{color.oledTrueBlack}", "$type": "color" },
+      "chrome": { "$value": "{color.obsidianCanvas}", "$type": "color" },
+      "sheet": { "$value": "{color.elevatedSurface}", "$type": "color" },
+      "key": { "$value": "{color.thumbBar}", "$type": "color" }
+    },
+    "role": {
+      "accent": { "$value": "{color.electricSky}", "$type": "color" },
+      "live": { "$value": "{color.phosphorCyan}", "$type": "color" },
+      "pass": { "$value": "{color.safeEmerald}", "$type": "color" },
+      "fail": { "$value": "{color.signalCoral}", "$type": "color" },
+      "warn": { "$value": "{color.signalAmber}", "$type": "color" },
+      "ai": { "$value": "{color.irisViolet}", "$type": "color" },
+      "legacy": { "$value": "{color.vscodeAzure}", "$type": "color" }
+    },
+    "text": {
+      "primary": { "$value": "{color.inkPrimary}", "$type": "color" },
+      "secondary": { "$value": "{color.inkSecondary}", "$type": "color" },
+      "disabled": { "$value": "{color.inkMuted}", "$type": "color" }
     }
   },
-  "color": {
-    "oledTrueBlack": "#000000",
-    "obsidianCanvas": "#05080E",
-    "elevatedSurface": "#111926",
-    "vscodeAzure": "#007ACC",
-    "electricSky": "#38BDF8",
-    "phosphorCyan": "#14F1D9",
-    "safeEmerald": "#34D399",
-    "irisViolet": "#A855F7"
+  "ergonomics": {
+    "minTouchTarget": { "$value": "44px", "$type": "dimension" },
+    "recommendedTouchTarget": { "$value": "48px", "$type": "dimension" },
+    "minTargetGap": { "$value": "8px", "$type": "dimension" },
+    "safeTopIsland": { "$value": "59px", "$type": "dimension" },
+    "safeBottomHome": { "$value": "34px", "$type": "dimension" },
+    "primaryThumbZone": { "$value": "bottom-arc-35-percent", "$type": "string" },
+    "haptics": {
+      "keyTap": { "$value": "UIImpactFeedbackGenerator(.light)", "$type": "string" },
+      "commandRun": { "$value": "UIImpactFeedbackGenerator(.medium)", "$type": "string" },
+      "buildSuccess": { "$value": "UINotificationFeedbackGenerator(.success)", "$type": "string" },
+      "failure": { "$value": "UINotificationFeedbackGenerator(.error)", "$type": "string" }
+    }
+  },
+  "space": {
+    "step-1": { "$value": "4px", "$type": "dimension" },
+    "step-2": { "$value": "8px", "$type": "dimension" },
+    "step-3": { "$value": "12px", "$type": "dimension" },
+    "step-4": { "$value": "16px", "$type": "dimension" },
+    "step-6": { "$value": "24px", "$type": "dimension" },
+    "step-8": { "$value": "32px", "$type": "dimension" }
+  },
+  "typography": {
+    "largeTitle": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "34px", "fontWeight": 700, "lineHeight": 1.2, "letterSpacing": "-0.022em" },
+      "$type": "typography"
+    },
+    "title1": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "28px", "fontWeight": 700, "lineHeight": 1.2, "letterSpacing": "-0.015em" },
+      "$type": "typography"
+    },
+    "title2": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "22px", "fontWeight": 600, "lineHeight": 1.25, "letterSpacing": "0" },
+      "$type": "typography"
+    },
+    "headline": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "17px", "fontWeight": 600, "lineHeight": 1.35, "letterSpacing": "0" },
+      "$type": "typography"
+    },
+    "body": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "17px", "fontWeight": 400, "lineHeight": "24px", "letterSpacing": "0" },
+      "$type": "typography"
+    },
+    "code": {
+      "$value": { "fontFamily": "\"SF Mono\", \"JetBrains Mono\", ui-monospace, Menlo, monospace", "fontSize": "13.5px", "fontWeight": 400, "lineHeight": "22px", "letterSpacing": "0" },
+      "$type": "typography"
+    },
+    "caption": {
+      "$value": { "fontFamily": "\"SF Pro Text\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, sans-serif", "fontSize": "12px", "fontWeight": 400, "lineHeight": "16px", "letterSpacing": "0" },
+      "$type": "typography"
+    }
+  },
+  "brand": {
+    "accent": { "$value": "#38BDF8", "$type": "color" },
+    "accentBlade": { "$value": "#007ACC", "$type": "color" },
+    "pillar": { "$value": "#14F1D9", "$type": "color" },
+    "statusDot": { "$value": "#34D399", "$type": "color" },
+    "iconTile": { "$value": "#0A0F18", "$type": "color" }
   }
 }

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="ideMicroTitle">
-  <title id="ideMicroTitle">iDE Icon (Optical Micro Master 16-32px)</title>
+  <title id="ideMicroTitle">iVisualStudio Icon (Optical Micro Master 16-32px)</title>
   <defs>
     <clipPath id="microClip"><rect x="0" y="0" width="1024" height="1024" rx="192"/></clipPath>
     <linearGradient id="microBg" gradientUnits="userSpaceOnUse" x1="512" y1="0" x2="512" y2="1024">
@@ -9,7 +9,7 @@
   </defs>
   <g clip-path="url(#microClip)">
     <rect width="1024" height="1024" fill="url(#microBg)"/>
-    <!-- 64-unit pixel-snapped iPhone Frame + 'i' Touch Pillar + Code Ribbon -->
+    <!-- 64-unit pixel-snapped iPhone Frame + dotted-i Touch Pillar + Code Ribbon -->
     <path fill="#F6FAFE" fill-rule="evenodd" d="M 256 128 H 768 V 896 H 256 Z M 320 192 V 832 H 704 V 192 Z"/>
     <!-- Left 'i' Touch Cursor Pillar -->
     <rect x="128" y="384" width="128" height="320" fill="#1CF5DC"/>

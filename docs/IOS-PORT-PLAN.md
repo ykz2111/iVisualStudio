@@ -196,6 +196,13 @@ credential erasure) but not the submission work. Deviations and their reasons:
   set in Settings, and it only ever sends the selection.
 - **Live Activities** are not built: a task's duration lives in the terminal
   sheet header, and a widget extension is the missing piece.
+- **Pull behaviour is regression-tested offline.** `ios/Package.swift` builds the
+  suites in `ios/Tests` against the real `WorkspaceSync` code, using an
+  injectable transport (`ios/iDE/WorkspaceTransports.swift`) for the remote side
+  and a temporary directory for the workspace. No simulator, network, credential
+  or host key is required. A pull keeps a local edit, applies a remote-only
+  change, reports a conflict instead of resolving it silently, and a file whose
+  base version cannot be fetched does not stop the other files from syncing.
 
 ### Phase 0 — De-risk the two unknowns (1 week)
 

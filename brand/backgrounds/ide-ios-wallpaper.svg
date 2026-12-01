@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1179" height="2556" viewBox="0 0 1179 2556" role="img" aria-label="iDE iPhone OLED Lock Screen Wallpaper (1179x2556)">
+<svg xmlns="http://www.w3.org/2000/svg" width="1179" height="2556" viewBox="0 0 1179 2556" role="img" aria-label="iVisualStudio iPhone OLED Lock Screen Wallpaper (1179x2556)">
   <defs>
     <radialGradient id="ipBg" gradientUnits="userSpaceOnUse" cx="590" cy="1278" r="1400">
       <stop offset="0%"   stop-color="#0E1B2A"/>
@@ -20,5 +20,5 @@
   <rect x="192" y="388" width="68" height="248" rx="20" fill="#14F1D9"/>
   <circle cx="226" cy="328" r="34" fill="#34D399"/>
 </g>
-  <text x="590" y="2420" text-anchor="middle" fill="#38BDF8" fill-opacity="0.45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="4">GROOVE LABS // iDE MOBILE</text>
+  <text x="590" y="2420" text-anchor="middle" fill="#38BDF8" fill-opacity="0.45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="4">GROOVE LABS // iVISUALSTUDIO MOBILE</text>
 </svg>

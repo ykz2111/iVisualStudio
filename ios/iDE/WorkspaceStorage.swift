@@ -31,7 +31,12 @@ struct PendingChange: Identifiable, Hashable {
 /// Workspace folders live in Application Support so imports survive relaunch
 /// and nothing is exposed in the Files app that the user did not import.
 enum WorkspaceStorage {
+    /// Overrides the workspace root. Production never sets it; the pull tests
+    /// point it at a temporary directory so a run leaves nothing behind.
+    static var rootOverride: URL?
+
     static var root: URL {
+        if let rootOverride { return rootOverride }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("Workspaces", isDirectory: true)
     }
@@ -130,7 +135,8 @@ struct WorkspaceLibrary: Codable {
         let port: Int
         let username: String
         let remotePath: String
-        let fingerprint: String?
+        /// Legacy on-disk trust, migrated to Keychain and cleared before saving.
+        var fingerprint: String? = nil
     }
 
     /// path → digest of the text this device last pulled.
@@ -142,8 +148,14 @@ struct WorkspaceLibrary: Codable {
 
     static func load() -> WorkspaceLibrary {
         guard let data = try? Data(contentsOf: WorkspaceStorage.libraryFile),
-              let library = try? JSONDecoder().decode(WorkspaceLibrary.self, from: data) else {
+              var library = try? JSONDecoder().decode(WorkspaceLibrary.self, from: data) else {
             return WorkspaceLibrary()
+        }
+        if library.migrateLegacyFingerprints(
+            read: KeychainStore.read,
+            save: { try? KeychainStore.save($1, for: $0) }
+        ) {
+            library.save()
         }
         return library
     }
@@ -157,6 +169,36 @@ struct WorkspaceLibrary: Codable {
         } catch {
             // Losing the library is recoverable; a crash mid-edit is not.
         }
+    }
+
+    @discardableResult
+    mutating func migrateLegacyFingerprints(
+        read: (String) -> String?,
+        save: (String, String) -> Void
+    ) -> Bool {
+        var migrated = false
+        for index in ssh.indices {
+            guard let fingerprint = ssh[index].fingerprint else { continue }
+            let account = KeychainStore.sshFingerprintAccount(for: ssh[index].id)
+            if read(account) == nil { save(fingerprint, account) }
+            if read(account) != nil {
+                ssh[index].fingerprint = nil
+                migrated = true
+            }
+        }
+        return migrated
+    }
+
+    static func canReenroll(existing: SSHEntry?, folderExists: Bool) -> Bool {
+        existing != nil && folderExists
+    }
+
+    static func requiresSharedCredentialConsent(
+        allowShared: Bool,
+        usesGlobal: Bool,
+        hasDifferentTrustedHost: Bool
+    ) -> Bool {
+        !allowShared && usesGlobal && hasDifferentTrustedHost
     }
 
     /// Resolves every stored entry to a `Workspace`, dropping entries whose
@@ -233,6 +275,11 @@ struct WorkspaceLibrary: Codable {
     }
 
     mutating func storeSSH(id: String, name: String, binding: SSHBinding, fingerprint: String?) {
+        if let fingerprint {
+            try? KeychainStore.save(fingerprint, for: KeychainStore.sshFingerprintAccount(for: id))
+        } else {
+            KeychainStore.remove(KeychainStore.sshFingerprintAccount(for: id))
+        }
         ssh.removeAll { $0.id == id }
         ssh.append(
             SSHEntry(
@@ -241,8 +288,7 @@ struct WorkspaceLibrary: Codable {
                 host: binding.host,
                 port: binding.port,
                 username: binding.username,
-                remotePath: binding.remotePath,
-                fingerprint: fingerprint
+                remotePath: binding.remotePath
             )
         )
     }
