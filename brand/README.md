@@ -23,11 +23,15 @@ Complete identity and design-system asset pack for **iVisualStudio**, built in t
 | `badges/*.svg` | Vector (`26px` height) | `ios-testflight.svg`, `codespaces-ready.svg`, `thumb-zone-ergonomics.svg`, `oled-zero-smear.svg`. |
 | `badges/alternatives/` | 12 SVG + 12 PNG variants, `manifest.json` | Badge set `B1` Codespaces, `B2` TestFlight, `B3` OLED, `B4` Thumb zone × families `a` outline, `b` split, `c` minimal. The repository README uses `B2a`, `B1a`, `B4a`, `B3a`. |
 | `tokens.css` & `design-tokens.json` | CSS & W3C DTCG JSON | 8pt spacing scale, iOS Dynamic Type scale, 44pt/48pt touch tokens, OLED color tokens, and haptic mapping. |
+| `design-system-samples.html` | Standalone HTML, no network | Specimen sheet for the 54 `popular-web-designs` reference systems. Each card is themed from that system's own template spec — real palette swatches, real accent, and the real font named on the card. The page chrome follows the Intercom template: warm cream canvas, oat borders, Fin Orange accent, 4px buttons, no shadows. Filter by category or search by name. Self-contained: no external fonts, scripts, or requests. |
 
 The connection pill in the announcement artwork reads `codespace · demo`. It is a demo label, not a measured latency.
+
+The sample sheet shows *other products'* colours on purpose, as reference. Those hexes are not iVisualStudio tokens and must never be copied into `tokens.css`, `design-tokens.json`, the Swift theme, or the studio — those stay bound to the 15 canonical brand values.
 
 ## Rebuilding All Assets
 
 ```bash
 node brand/scripts/build-ide-brandkit.mjs
+python3 brand/scripts/build-design-system-samples.py
 ```

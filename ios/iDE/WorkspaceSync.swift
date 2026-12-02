@@ -600,6 +600,9 @@ actor WorkspaceSync {
             auth: auth,
             knownFingerprint: KeychainStore.read(KeychainStore.sshFingerprintAccount(for: workspaceID))
         )
+        if connection.migratedLegacyFingerprint {
+            try? KeychainStore.save(connection.fingerprint, for: KeychainStore.sshFingerprintAccount(for: workspaceID))
+        }
         sessions[workspaceID] = connection
         return connection
     }

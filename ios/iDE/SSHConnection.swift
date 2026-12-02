@@ -3,6 +3,7 @@ import Foundation
 import NIOCore
 import NIOPosix
 import NIOSSH
+import os
 
 /// A live SSH session. swift-nio-ssh provides the transport; this type exposes
 /// the small command surface the app needs: one-shot `exec` (collected), a
@@ -27,6 +28,7 @@ final class SSHConnection: @unchecked Sendable {
     let port: Int
     let username: String
     let fingerprint: String
+    let migratedLegacyFingerprint: Bool
 
     private let group: MultiThreadedEventLoopGroup
     private let channel: Channel
@@ -37,6 +39,7 @@ final class SSHConnection: @unchecked Sendable {
         port: Int,
         username: String,
         fingerprint: String,
+        migratedLegacyFingerprint: Bool,
         group: MultiThreadedEventLoopGroup,
         channel: Channel,
         handler: NIOSSHHandler
@@ -45,6 +48,7 @@ final class SSHConnection: @unchecked Sendable {
         self.port = port
         self.username = username
         self.fingerprint = fingerprint
+        self.migratedLegacyFingerprint = migratedLegacyFingerprint
         self.group = group
         self.channel = channel
         self.handler = handler
@@ -88,6 +92,7 @@ final class SSHConnection: @unchecked Sendable {
                 port: port,
                 username: username,
                 fingerprint: validator.observed ?? "unknown",
+                migratedLegacyFingerprint: validator.usedLegacyPin,
                 group: group,
                 channel: channel,
                 handler: sshHandler
@@ -400,8 +405,10 @@ final class SSHConnection: @unchecked Sendable {
     }
 
     private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, @unchecked Sendable {
+        private static let logger = Logger(subsystem: "groovelabz.iVisualStudio", category: "SSH")
         private let expected: String?
         private(set) var observed: String?
+        private(set) var usedLegacyPin = false
 
         init(expected: String?) {
             self.expected = expected
@@ -422,10 +429,14 @@ final class SSHConnection: @unchecked Sendable {
             observed = fingerprint
 
             if let expected {
-                if expected != fingerprint && expected != legacyFingerprint {
-                    validationCompletePromise.fail(SSHError.hostKeyChanged(expected: expected, observed: fingerprint))
-                } else {
+                if expected == fingerprint {
                     validationCompletePromise.succeed(())
+                } else if expected == legacyFingerprint {
+                    usedLegacyPin = true
+                    Self.logger.notice("Migrated legacy SSH host key pin to \(fingerprint, privacy: .public)")
+                    validationCompletePromise.succeed(())
+                } else {
+                    validationCompletePromise.fail(SSHError.hostKeyChanged(expected: expected, observed: fingerprint))
                 }
             } else {
                 validationCompletePromise.fail(SSHError.untrustedHostKey(observed: fingerprint))

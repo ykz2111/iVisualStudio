@@ -172,6 +172,17 @@ struct EditorScreenView: View {
                 handle.replaceSelection(with: replacement)
             }
         }
+        .sheet(isPresented: Binding(
+            get: { language.pendingOverrideCommand != nil },
+            set: { if !$0 { language.pendingOverrideCommand = nil } }
+        )) {
+            LSPOverrideConfirmSheet(command: language.pendingOverrideCommand ?? "") {
+                language.pendingOverrideCommand = nil
+                Task { await openLanguageSheet(confirmedOverride: true) }
+            } onCancel: {
+                language.pendingOverrideCommand = nil
+            }
+        }
         .onDisappear {
             _ = flushSave()
             Task {
@@ -201,8 +212,9 @@ struct EditorScreenView: View {
         }
     }
 
-    private func openLanguageSheet() async {
-        await language.start(workspace: file.workspace, relativePath: file.relativePath)
+    private func openLanguageSheet(confirmedOverride: Bool = false) async {
+        await language.start(workspace: file.workspace, relativePath: file.relativePath, confirmedOverride: confirmedOverride)
+        guard language.pendingOverrideCommand == nil else { return }
         await language.openDocument(path: file.relativePath, text: text)
         showLanguageSheet = true
     }
@@ -288,5 +300,44 @@ struct EditorScreenView: View {
             saveError = error.localizedDescription
             return false
         }
+    }
+}
+
+private struct LSPOverrideConfirmSheet: View {
+    let command: String
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Run this remote language server command?")
+                    .font(.headline)
+                Text(command)
+                    .font(.system(.footnote, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(IDETheme.chassis)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                Text("This command comes from Settings › Advanced and will run on the remote host.")
+                    .font(.footnote)
+                    .foregroundStyle(IDETheme.secondary)
+                Spacer()
+            }
+            .padding(20)
+            .background(IDETheme.oledBlack.ignoresSafeArea())
+            .navigationTitle("Confirm LSP Command")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Run", action: onConfirm)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }

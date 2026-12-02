@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>54 design systems, sampled</title>
+<style>
+  /* Chrome follows the Intercom template: warm cream canvas, off-black text,
+     oat borders, Fin Orange as the single accent, sharp geometry, no shadows.
+     The sample cards inside still wear each catalogued system's own palette. */
+  :root {
+    --foreground: #111111;
+    --muted-foreground: #7b7b78;
+    --border: #dedbd6;
+    --primary: #ff5600;
+    --card: #faf9f6;
+    --paper: #faf9f6;
+    --ink-80: #313130;
+    --ink-60: #626260;
+    --sand: #d3cec6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--foreground);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.page { padding: 56px 40px 8px; max-width: 1280px; margin: 0 auto; }
+  h1 {
+    font-size: 56px; font-weight: 400; line-height: 1.00;
+    letter-spacing: -1.6px; color: var(--foreground);
+  }
+  .lede { color: var(--ink-60); font-size: 16px; max-width: 66ch; margin-top: 16px; line-height: 1.5; }
+  .lede + .lede { margin-top: 8px; }
+  .scope { max-width: 66ch; color: var(--muted-foreground); font-size: 14px; line-height: 1.4; }
+  .scope code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 32px 0 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: transparent; color: var(--foreground);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; font-family: inherit;
+    cursor: pointer; letter-spacing: normal;
+  }
+  .chip:hover { border-color: var(--ink-60); }
+  .chip[aria-pressed="true"] {
+    background: var(--foreground); color: var(--card); border-color: var(--foreground);
+  }
+  .chip .count { opacity: .55; margin-left: 6px; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .chip, .search { transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+  .search {
+    background: transparent; color: var(--foreground);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 14px; width: 220px; font-family: inherit;
+  }
+  .search::placeholder { color: var(--muted-foreground); }
+  .search:hover { border-color: var(--ink-60); }
+  .chip:focus-visible, .search:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 0 40px 80px; }
+  .group { margin-top: 48px; }
+  .group-head {
+    display: flex; align-items: baseline; gap: 12px;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px;
+  }
+  .group-head h2 {
+    font-size: 24px; font-weight: 400; line-height: 1.00;
+    letter-spacing: -0.48px; color: var(--foreground);
+  }
+  .group-head .n {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--muted-foreground);
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 16px; margin-top: 20px; }
+  .sys {
+    border-radius: 8px; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+    border: 1px solid rgba(128,128,128,.20);
+  }
+  .sys:hover { border-color: rgba(128,128,128,.42); }
+  .sys .name {
+    font-size: 32px; font-weight: 400; line-height: 1.00;
+    letter-spacing: -0.96px;
+  }
+  .sys .style { font-size: 14px; font-weight: 300; line-height: 1.40; opacity: .72; }
+  .swatches { display: flex; gap: 4px; flex-wrap: wrap; }
+  .sw { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(128,128,128,.25); }
+  .specimen { display: flex; align-items: baseline; gap: 10px; }
+  .specimen .aa { font-size: 28px; font-weight: 400; line-height: 1.00; letter-spacing: -0.4px; }
+  .fonts {
+    font-size: 12px; font-weight: 400; line-height: 1.30; opacity: .78;
+    text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .btnrow { display: flex; gap: 8px; align-items: center; margin-top: auto; flex-wrap: wrap; }
+  .btn {
+    font-size: 14px; font-weight: 400; font-family: inherit; line-height: 1.43;
+    padding: 8px 14px; border-radius: 4px; cursor: default; border: 1px solid transparent;
+    white-space: nowrap; transition: transform 120ms ease;
+  }
+  .btn.ghost { background: transparent; border-color: currentColor; opacity: .55; }
+  .btn:hover { transform: scale(1.1); }
+  .btn:active { transform: scale(0.85); }
+  .accent-hex {
+    font-size: 12px; opacity: .55; font-variant-numeric: tabular-nums;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    margin-top: 10px;
+  }
+  .empty { color: var(--muted-foreground); font-size: 16px; padding: 48px 0; }
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 40px 64px; }
+  footer p {
+    color: var(--muted-foreground); font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-transform: uppercase; letter-spacing: 0.8px;
+    border-top: 1px solid var(--border); padding-top: 16px;
+  }
+  @media (max-width: 640px) {
+    header.page, main, footer { padding-left: 20px; padding-right: 20px; }
+    h1 { font-size: 36px; letter-spacing: -1px; }
+    .sys .name { font-size: 24px; letter-spacing: -0.6px; }
+    .search { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chip, .search, .sys, .btn { transition: none; }
+    .btn:hover, .btn:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>54 design systems, sampled</h1>
+  <p class="lede">Palette and type specimens from the popular-web-designs catalog. Every swatch and accent is read from that system&rsquo;s own template spec file.</p>
+  <p class="lede">Fonts are approximated with local stacks, so a card shows the nearest installed face while naming the real one. Two honest limits: the sheet has no network access, and near-monochrome systems (SpaceX, xAI, Ollama) sample as exactly what they are.</p>
+  <p class="lede scope">These are other products&rsquo; colours, shown on purpose as reference. The hexes here are not iVisualStudio tokens and must never be copied into <code>tokens.css</code>, <code>design-tokens.json</code>, the Swift theme, or the studio &mdash; those stay bound to the 15 canonical brand values.</p>
+  <div class="controls">
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    <input class="search" id="q" type="search" placeholder="Search systems" aria-label="Search systems">
+  </div>
+</header>
+<main id="root"></main>
+<footer>
+  <p id="summary"></p>
+</footer>
+<script>
+const DATA = [{"n":"Claude (Anthropic)","c":"AI & Machine Learning","s":"Warm terracotta accent, clean editorial layout","f":"Inter","m":"JetBrains Mono","w":["#f5f4ed","#c96442","#5e5d59","#87867f","#4d4c48","#f0eee6","#e8e6dc","#141413"],"a":"#c96442","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Cohere","c":"AI & Machine Learning","s":"Vibrant gradients, data-rich dashboard aesthetic","f":"Inter","m":"JetBrains Mono","w":["#d9d9dd","#e5e7eb","#1863dc","#000000","#212121","#17171c","#4c6ee6","#9b60aa"],"a":"#1863dc","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"ElevenLabs","c":"AI & Machine Learning","s":"Dark cinematic UI, audio-waveform aesthetics","f":"Inter","m":"JetBrains Mono","w":["#ffffff","#f5f5f5","#f5f2ef","#777169","#000000","#4e4e4e","#f6f6f6","#7fffff"],"a":"#7fffff","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"MiniMax","c":"AI & Machine Learning","s":"Bold dark interface with neon accents","f":"Inter","m":"JetBrains Mono","w":["#ffffff","#1456f0","#3b82f6","#60a5fa","#ea5ec1","#222222","#18181b","#181e25"],"a":"#1456f0","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Mistral AI","c":"AI & Machine Learning","s":"French-engineered minimalism, purple-toned","f":"Inter","m":"JetBrains Mono","w":["#fa520f","#ffd900","#ffa110","#fffaeb","#fb6424","#ff8105","#ff8a00","#ffb83e"],"a":"#fa520f","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Ollama","c":"AI & Machine Learning","s":"Terminal-first, monochrome simplicity","f":"Inter","m":"JetBrains Mono","w":["#000000","#ffffff","#262626","#090909","#fafafa","#e5e5e5","#737373","#525252"],"a":"#ffffff","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"OpenCode","c":"AI & Machine Learning","s":"Developer-centric dark theme, full monospace","f":"JetBrains Mono","m":"JetBrains Mono","w":["#201d1d","#fdfcfc","#9a9898","#007aff","#ff3b30","#30d158","#ff9f0a","#302c2c"],"a":"#007aff","fs":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Replicate","c":"AI & Machine Learning","s":"Clean white canvas, code-forward","f":"Inter","m":"JetBrains Mono","w":["#ea2804","#202020","#2b9a66","#dd4425","#24292e","#ffffff","#fcfcfc","#646464"],"a":"#ea2804","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Runway","c":"AI & Machine Learning","s":"Cinematic dark UI, media-rich layout","f":"Inter","m":"system monospace stack","w":["#767d88","#7d848e","#000000","#030303","#1a1a1a","#ffffff","#fefefe","#e9ecf2"],"a":"#7d848e","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Together AI","c":"AI & Machine Learning","s":"Technical, blueprint-style design","f":"Inter","m":"JetBrains Mono","w":["#010120","#ef2cc1","#fc4c02","#bdbbff","#ffffff","#000000"],"a":"#ef2cc1","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"VoltAgent","c":"AI & Machine Learning","s":"Void-black canvas, emerald accent, terminal-native","f":"system-ui","m":"JetBrains Mono","w":["#050507","#00d992","#3d3a39","#8b949e","#b8b3b0","#2fd6a1","#10b981","#818cf8"],"a":"#00d992","fs":"-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"xAI","c":"AI & Machine Learning","s":"Stark monochrome, futuristic minimalism, full monospace","f":"Geist Mono","m":"Geist Mono","w":["#1f2228","#ffffff","#000000"],"a":"#ffffff","fs":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Cursor","c":"Developer Tools","s":"Sleek dark interface, gradient accents","f":"Inter","m":"JetBrains Mono","w":["#f2f1ed","#26251e","#e6e5e0","#ebeae5","#cf2d56","#f54e00","#ffffff","#000000"],"a":"#cf2d56","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Expo","c":"Developer Tools","s":"Dark theme, tight letter-spacing, code-centric","f":"Inter","m":"JetBrains Mono","w":["#f0f0f3","#000000","#60646c","#b0b4ba","#555860","#1c2024","#0d74ce","#476cff"],"a":"#0d74ce","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Linear","c":"Developer Tools","s":"Ultra-minimal dark-mode, precise, purple accent","f":"Inter","m":"JetBrains Mono","w":["#08090a","#f7f8f8","#5e6ad2","#7170ff","#0f1011","#191a1b","#828fff","#27a644"],"a":"#5e6ad2","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Lovable","c":"Developer Tools","s":"Playful gradients, friendly dev aesthetic","f":"DM Sans","m":"system monospace stack","w":["#f7f4ed","#1c1c1c","#eceae4","#fcfbf8","#5f5f5d","#3b82f6","#ffffff"],"a":"#3b82f6","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Mintlify","c":"Developer Tools","s":"Clean, green-accented, reading-optimized","f":"Inter","m":"Geist Mono","w":["#ffffff","#0d0d0d","#18e299","#d4fae8","#0fa76e","#c37d0d","#3772cf","#d45656"],"a":"#18e299","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"PostHog","c":"Developer Tools","s":"Playful branding, developer-friendly dark UI","f":"Inter","m":"JetBrains Mono","w":["#fdfdf8","#f54e00","#1e1f23","#bfc1b7","#eeefe9","#4d4f46","#23251d","#f7a501"],"a":"#f54e00","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Raycast","c":"Developer Tools","s":"Sleek dark chrome, vibrant gradient accents","f":"Inter","m":"Geist Mono","w":["#07080a","#ff6363","#ffffff","#55b3ff","#5fc992","#ffbc33","#101111","#121212"],"a":"#ff6363","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Resend","c":"Developer Tools","s":"Minimal dark theme, monospace accents","f":"Geist","m":"Geist Mono","w":["#000000","#f0f0f0","#ffffff","#ff5900","#ff801f","#ffa057","#22ff99","#11ff99"],"a":"#ff5900","fs":"\"Geist\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Sentry","c":"Developer Tools","s":"Dark dashboard, data-dense, pink-purple accent","f":"Rubik","m":"JetBrains Mono","w":["#1f1633","#150f23","#c2ef4e","#79628c","#362d59","#6a5fc1","#422082","#ffb287"],"a":"#c2ef4e","fs":"\"Rubik\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Supabase","c":"Developer Tools","s":"Dark emerald theme, code-first developer tool","f":"Inter","m":"Source Code Pro","w":["#0f0f0f","#171717","#3ecf8e","#00c573","#898989","#fafafa","#2e2e2e","#363636"],"a":"#3ecf8e","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Superhuman","c":"Developer Tools","s":"Premium dark UI, keyboard-first, purple glow","f":"Inter","m":"JetBrains Mono","w":["#1b1938","#e9e5dd","#cbb7fb","#292827","#714cb6","#ffffff","#dcd7d3","#000000"],"a":"#714cb6","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Vercel","c":"Developer Tools","s":"Black and white precision, Geist font system","f":"Geist","m":"Geist Mono","w":["#ffffff","#171717","#ff5b4f","#de1d8d","#0a72ef","#000000","#0070f3","#7928ca"],"a":"#0070f3","fs":"\"Geist\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Warp","c":"Developer Tools","s":"Dark IDE-like interface, block-based command UI","f":"Geist","m":"Geist Mono","w":["#faf9f6","#353534","#868584","#afaeac","#666469","#454545","#ffffff"],"a":"#353534","fs":"\"Geist\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Zapier","c":"Developer Tools","s":"Warm orange, friendly illustration-driven","f":"Inter","m":"system monospace stack","w":["#fffefb","#201515","#ff4f00","#c5c0b1","#939084","#eceae3","#fffdf9","#36342e"],"a":"#ff4f00","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"ClickHouse","c":"Infrastructure & Cloud","s":"Yellow-accented, technical documentation style","f":"Inter","m":"JetBrains Mono","w":["#000000","#414141","#faff69","#166534","#f4f692","#14572f","#4f5100","#161600"],"a":"#faff69","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Composio","c":"Infrastructure & Cloud","s":"Modern dark with colorful integration icons","f":"DM Sans","m":"JetBrains Mono","w":["#0f0f0f","#0007cd","#00ffff","#0089ff","#0096ff","#000000","#2c2c2c","#ffffff"],"a":"#0007cd","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"HashiCorp","c":"Infrastructure & Cloud","s":"Enterprise-clean, black and white","f":"Inter","m":"JetBrains Mono","w":["#15181e","#0d0e12","#7b42bc","#ffcf25","#14c6cb","#1868f2","#000000","#f1f2f3"],"a":"#7b42bc","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"MongoDB","c":"Infrastructure & Cloud","s":"Green leaf branding, developer documentation focus","f":"Inter","m":"Source Code Pro","w":["#001e2b","#00ed64","#b8c4c2","#00684a","#006cfa","#3860be","#1eaedb","#1c2d38"],"a":"#00ed64","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Sanity","c":"Infrastructure & Cloud","s":"Red accent, content-first editorial layout","f":"Space Grotesk","m":"IBM Plex Mono","w":["#0b0b0b","#212121","#353535","#797979","#b9b9b9","#ededed","#ffffff","#0052ef"],"a":"#0052ef","fs":"\"Space Grotesk\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Stripe","c":"Infrastructure & Cloud","s":"Signature purple gradients, weight-300 elegance","f":"Source Sans 3","m":"Source Code Pro","w":["#ffffff","#061b31","#533afd","#ea2261","#f96bee","#1c1e54","#0d253d","#ffd7ef"],"a":"#533afd","fs":"\"Source Sans 3\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Airtable","c":"Design & Productivity","s":"Colorful, friendly, structured data aesthetic","f":"Inter","m":"system monospace stack","w":["#181d26","#1b61c9","#ffffff","#006400","#333333","#254fad","#e0e2e6","#f8fafc"],"a":"#1b61c9","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Cal.com","c":"Design & Productivity","s":"Clean neutral UI, developer-oriented simplicity","f":"Inter","m":"Roboto Mono","w":["#242424","#898989","#111111","#ffffff","#0099ff","#3b82f6","#0000ee","#f5f5f5"],"a":"#0099ff","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"Roboto Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Clay","c":"Design & Productivity","s":"Organic shapes, soft gradients, art-directed layout","f":"DM Sans","m":"system monospace stack","w":["#faf9f7","#dad4c8","#eee9df","#000000","#ffffff","#84e7a5","#078a52","#02492a"],"a":"#84e7a5","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Figma","c":"Design & Productivity","s":"Vibrant multi-color, playful yet professional","f":"Inter","m":"JetBrains Mono","w":["#000000","#ffffff","#0acf83","#f24e1e","#a259ff","#1abcfe"],"a":"#0acf83","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Framer","c":"Design & Productivity","s":"Bold black and blue, motion-first, design-forward","f":"Inter","m":"Azeret Mono","w":["#000000","#0099ff","#ffffff","#a6a6a6","#090909","#0000ee","#1a1a1a","#2d2d2d"],"a":"#0099ff","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"\"Azeret Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Intercom","c":"Design & Productivity","s":"Friendly blue palette, conversational UI patterns","f":"Inter","m":"system monospace stack","w":["#faf9f6","#111111","#ff5600","#dedbd6","#ffffff","#fe4c02","#65b5ff","#0bdf50"],"a":"#ff5600","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Miro","c":"Design & Productivity","s":"Bright yellow accent, infinite canvas aesthetic","f":"Inter","m":"system monospace stack","w":["#1c1c1e","#5b76fe","#00b473","#ffffff","#2a41b6","#ffc6c6","#600000","#ffd8f4"],"a":"#5b76fe","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Notion","c":"Design & Productivity","s":"Warm minimalism, serif headings, soft surfaces","f":"Inter","m":"system monospace stack","w":["#ffffff","#f6f5f4","#31302e","#615d59","#a39e98","#0075de","#213183","#005bab"],"a":"#0075de","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Pinterest","c":"Design & Productivity","s":"Red accent, masonry grid, image-first","f":"DM Sans","m":"system monospace stack","w":["#e60023","#91918c","#62625b","#e5e5e0","#211922","#103c25","#0b2819","#000000"],"a":"#e60023","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Webflow","c":"Design & Productivity","s":"Blue-accented, polished marketing site aesthetic","f":"Inter","m":"system monospace stack","w":["#146ef5","#080808","#7a3dff","#ed52cb","#00d722","#ff6b00","#ffae13","#ee1d36"],"a":"#146ef5","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Coinbase","c":"Fintech & Crypto","s":"Clean blue identity, trust-focused, institutional feel","f":"DM Sans","m":"system monospace stack","w":["#0052ff","#578bfa","#0a0b0d","#282b31","#eef0f3","#ffffff","#0667d0","#5b616e"],"a":"#0052ff","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Kraken","c":"Fintech & Crypto","s":"Purple-accented dark UI, data-dense dashboards","f":"Inter","m":"system monospace stack","w":["#7132f5","#5741d8","#5b1ecf","#101114","#149e61","#686b82","#9497a9","#ffffff"],"a":"#7132f5","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Revolut","c":"Fintech & Crypto","s":"Sleek dark interface, gradient cards, fintech precision","f":"Inter","m":"system monospace stack","w":["#e23b4a","#ec7e00","#00a87e","#494fdf","#e61e49","#191c1f","#ffffff","#f4f4f4"],"a":"#e23b4a","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Wise","c":"Fintech & Crypto","s":"Bright green accent, friendly and clear","f":"Inter","m":"system monospace stack","w":["#0e0f0c","#9fe870","#163300","#e2f6d5","#cdffad","#054d28","#d03238","#ffd11a"],"a":"#9fe870","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Airbnb","c":"Enterprise & Consumer","s":"Warm coral accent, photography-driven, rounded UI","f":"DM Sans","m":"system monospace stack","w":["#ffffff","#ff385c","#222222","#460479","#92174d","#e00b41","#c13515","#b32505"],"a":"#ff385c","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Apple","c":"Enterprise & Consumer","s":"Premium white space, SF Pro, cinematic imagery","f":"system-ui","m":"SF Mono (system)","w":["#000000","#f5f5f7","#1d1d1f","#0071e3","#0066cc","#2997ff","#ffffff","#272729"],"a":"#0071e3","fs":"-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"BMW","c":"Enterprise & Consumer","s":"Dark premium surfaces, precise engineering aesthetic","f":"DM Sans","m":"system monospace stack","w":["#1c69d4","#0653b6","#757575","#ffffff","#262626","#bbbbbb"],"a":"#1c69d4","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"IBM","c":"Enterprise & Consumer","s":"Carbon design system, structured blue palette","f":"IBM Plex Sans","m":"IBM Plex Mono","w":["#ffffff","#161616","#0f62fe","#f4f4f4","#262626","#393939","#525252","#6f6f6f"],"a":"#0f62fe","fs":"\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif","ms":"\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"NVIDIA","c":"Enterprise & Consumer","s":"Green-black energy, technical power aesthetic","f":"Inter","m":"system monospace stack","w":["#000000","#ffffff","#76b900","#bff230","#df6500","#ef9100","#feeeb2","#e52020"],"a":"#76b900","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"SpaceX","c":"Enterprise & Consumer","s":"Stark black and white, full-bleed imagery, futuristic","f":"Inter","m":"system monospace stack","w":["#000000","#f0f0fa"],"a":"#f0f0fa","fs":"-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Spotify","c":"Enterprise & Consumer","s":"Vibrant green on dark, bold type, album-art-driven","f":"DM Sans","m":"system monospace stack","w":["#121212","#181818","#1f1f1f","#1ed760","#f3727f","#ffa42b","#539df5","#ffffff"],"a":"#1ed760","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"},{"n":"Uber","c":"Enterprise & Consumer","s":"Bold black and white, tight type, urban energy","f":"DM Sans","m":"system monospace stack","w":["#000000","#ffffff","#e2e2e2","#f3f3f3","#efefef","#4b4b4b","#afafaf","#0000ee"],"a":"#0000ee","fs":"\"DM Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif","ms":"ui-monospace, SFMono-Regular, Menlo, monospace"}];
+
+const CATS = [];
+DATA.forEach(function (s) { if (CATS.indexOf(s.c) === -1) CATS.push(s.c); });
+
+function relLum(hex) {
+  const h = hex.replace("#", "");
+  const c = [0, 2, 4].map(function (i) {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const l1 = relLum(a), l2 = relLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+// Pick the best-contrast foreground from white, near-black, and pure black.
+// Pure black is included because a few mid-tone accents (Replicate #ea2804,
+// Revolut #e23b4a) fall in the dead zone where neither white nor #111114
+// reaches WCAG AA 4.5:1.
+function on(bg) {
+  const candidates = ["#ffffff", "#111114", "#000000"];
+  let best = candidates[0], bestRatio = 0;
+  candidates.forEach(function (c) {
+    const r = contrast(bg, c);
+    if (r > bestRatio) { bestRatio = r; best = c; }
+  });
+  return best;
+}
+
+function esc(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function card(s) {
+  const bg = s.w[0];
+  const fg = on(bg);
+  const accFg = on(s.a);
+  const sw = s.w.map(function (h) {
+    return '<span class="sw" style="background:' + h + '" title="' + h + '"></span>';
+  }).join("");
+  const monoName = s.m && s.m.indexOf("system") !== 0 ? s.m : "";
+  const fontLine = esc(s.f) + (monoName ? " &middot; " + esc(monoName) : "");
+  return '<article class="sys" style="background:' + bg + ';color:' + fg + ';font-family:' + s.fs + '">'
+    + '<h3 class="name">' + esc(s.n) + '</h3>'
+    + '<p class="style">' + esc(s.s) + '</p>'
+    + '<div class="swatches">' + sw + '</div>'
+    + '<div class="specimen"><span class="aa">Aa</span><span class="fonts" style="font-family:' + s.ms + '">' + fontLine + '</span></div>'
+    + '<div class="btnrow">'
+      + '<span class="btn" style="background:' + s.a + ';color:' + accFg + '">Get started</span>'
+      + '<span class="btn ghost">Sign in</span>'
+    + '</div>'
+    + '<span class="accent-hex" style="font-family:' + s.ms + '">' + s.a + '</span>'
+    + '</article>';
+}
+
+let filter = "All";
+let query = "";
+const root = document.getElementById("root");
+const summary = document.getElementById("summary");
+
+function render() {
+  const q = query.trim().toLowerCase();
+  const visible = DATA.filter(function (s) {
+    const inCat = filter === "All" || s.c === filter;
+    const hit = !q || s.n.toLowerCase().indexOf(q) !== -1 || s.s.toLowerCase().indexOf(q) !== -1 || s.c.toLowerCase().indexOf(q) !== -1;
+    return inCat && hit;
+  });
+  const cats = filter === "All" ? CATS : [filter];
+  let html = "";
+  let shown = 0;
+  cats.forEach(function (cat) {
+    const rows = visible.filter(function (s) { return s.c === cat; });
+    if (!rows.length) return;
+    shown += rows.length;
+    html += '<section class="group"><div class="group-head"><h2>' + esc(cat) + '</h2><span class="n">' + rows.length + ' system' + (rows.length === 1 ? '' : 's') + '</span></div>'
+      + '<div class="grid">' + rows.map(card).join("") + '</div></section>';
+  });
+  if (!shown) html = '<p class="empty">No system matches that search.</p>';
+  root.innerHTML = html;
+  summary.textContent = shown + " of " + DATA.length + " systems shown"
+    + (filter === "All" ? " across " + CATS.length + " categories" : " in " + filter)
+    + ". Source: " + "popular-web-designs" + " template files.";
+}
+
+const chips = document.getElementById("chips");
+chips.innerHTML = [["All", DATA.length]].concat(CATS.map(function (c) {
+  return [c, DATA.filter(function (s) { return s.c === c; }).length];
+})).map(function (pair) {
+  const c = pair[0], n = pair[1];
+  return '<button type="button" class="chip" data-cat="' + esc(c) + '" aria-pressed="' + (c === "All") + '">'
+    + esc(c) + '<span class="count">' + n + '</span></button>';
+}).join("");
+
+chips.addEventListener("click", function (e) {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  filter = b.dataset.cat;
+  chips.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+  render();
+});
+document.getElementById("q").addEventListener("input", function (e) { query = e.target.value; render(); });
+
+render();
+</script>
+</body>
+</html>

@@ -46,6 +46,7 @@ final class LanguageClient: ObservableObject {
 
     @Published private(set) var status: Status = .stopped
     @Published private(set) var diagnostics: [Diagnostic] = []
+    @Published var pendingOverrideCommand: String?
 
     private var stream: SSHConnection.StreamHandle?
     private var buffer = Data()
@@ -60,7 +61,7 @@ final class LanguageClient: ObservableObject {
 
     // MARK: Lifecycle
 
-    func start(workspace: Workspace, relativePath: String) async {
+    func start(workspace: Workspace, relativePath: String, confirmedOverride: Bool = false) async {
         guard let ssh = workspace.ssh else {
             status = .failed("The language server needs an SSH workspace in v1.")
             return
@@ -73,6 +74,13 @@ final class LanguageClient: ObservableObject {
         }
         if case .ready = status, workspaceID == workspace.id { return }
 
+        let remoteCommand = "cd \(WorkspaceSync.quote(ssh.remotePath)) && \(command)"
+        if !confirmedOverride, Self.isOverrideActive() {
+            pendingOverrideCommand = remoteCommand
+            return
+        }
+        pendingOverrideCommand = nil
+
         status = .starting
         workspaceID = workspace.id
         rootPath = ssh.remotePath
@@ -80,7 +88,7 @@ final class LanguageClient: ObservableObject {
             let handle = try await WorkspaceSync.shared.sshStream(
                 workspaceID: workspace.id,
                 binding: ssh,
-                command: "cd \(WorkspaceSync.quote(ssh.remotePath)) && \(command)"
+                command: remoteCommand
             ) { [weak self] chunk, isError in
                 self?.ingest(chunk, isError: isError)
             }
@@ -298,6 +306,11 @@ final class LanguageClient: ObservableObject {
         case "java": return "java"
         default: return "plaintext"
         }
+    }
+
+    static func isOverrideActive() -> Bool {
+        !(UserDefaults.standard.string(forKey: commandKey) ?? "")
+            .trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     static func command(for languageID: String) -> String? {
