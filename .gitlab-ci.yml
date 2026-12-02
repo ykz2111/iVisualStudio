@@ -1,0 +1,18 @@
+stages:
+  - deploy
+
+deploy-pages:
+  image: python:3.13-alpine
+  stage: deploy
+  script:
+    - python scripts/build-pages.py
+    - test -s public/index.html
+    - test -s public/ide-mobile-studio.html
+  pages:
+    publish: public
+    expire_in: never
+  environment:
+    name: gitlab-pages
+    url: $CI_PAGES_URL
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

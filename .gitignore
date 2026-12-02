@@ -8,5 +8,5 @@
 ios/.build/
 ios/Harness/*/.build/
 
-# GitHub Pages build output
+<# Pages build output (GitHub Pages + GitLab Pages)
 /public/

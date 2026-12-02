@@ -8,11 +8,13 @@
   <br />
 
   <p>
-    <a href="https://ykz2111.github.io/iVisualStudio/"><strong>Visit the website</strong></a> ·
+    <a href="https://ykz2111.github.io/iVisualStudio/"><strong>Website (GitHub)</strong></a> ·
+    <a href="https://groovelabzzz.gitlab.io/iVisual-Studio/"><strong>Website (GitLab)</strong></a> ·
     <a href="https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html">Try the interactive studio</a> ·
     <a href="./docs/IOS-PORT-PLAN.md">Read the iOS roadmap</a>
   </p>
   <a href="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml"><img src="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment" /></a>
+  <a href="https://gitlab.com/groovelabzzz/iVisual-Studio/-/pipelines"><img src="https://gitlab.com/groovelabzzz/iVisual-Studio/badges/main/pipeline.svg" alt="GitLab Pages pipeline status" /></a>
   <p>A native workspace for code, Git, and remote development on iPhone and iPad.</p>
 </div>
 
@@ -31,9 +33,9 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 ## Interactive Playground & Brand Studio
 
-[![Open the GitHub Pages site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
+<[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
-Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html).
+Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), or [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html).
 
 Use the [interactive studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html) in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
@@ -125,6 +127,13 @@ The single live HTML studio, `ide-mobile-studio.html`, is an interactive design/
 For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory. App Review notes are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md).
 
 
-## Website
+<## Website
 
-The repository includes a responsive product site and interactive studio, published with GitHub Pages from the `main` branch. The [Pages workflow](.github/workflows/pages.yml) builds the site without installing third-party packages.
+The repository includes a responsive product site and interactive studio, published from the `main` branch to both GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Either deploy builds the site without installing third-party packages.
+
+```sh
+python3 scripts/build-pages.py
+python3 -m http.server 8000 --directory public
+```
+
+Open `http://localhost:8000` to preview. The build uses Python's standard library and reads `SITE_URL` (GitHub Actions) or `CI_PAGES_URL` (GitLab CI) for the canonical URL and social preview metadata.
