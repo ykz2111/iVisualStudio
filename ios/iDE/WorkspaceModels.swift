@@ -116,6 +116,7 @@ enum NavigationRoute: Hashable {
     case workspace(Workspace)
     case directory(Workspace, String)
     case file(CodeFile)
+    case definition(CodeFile, line: Int, column: Int)
     case web(String)
 }
 

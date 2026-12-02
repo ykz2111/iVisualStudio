@@ -5,8 +5,7 @@ import NIOPosix
 import NIOSSH
 
 /// A live SSH session. swift-nio-ssh provides the transport; this type exposes
-/// the small command surface the app needs: one-shot `exec` (collected), a
-/// streaming variant for the terminal sheet, and the host-key fingerprint.
+/// command execution, persistent streams, interactive shells, and host identity.
 final class SSHConnection: @unchecked Sendable {
     struct CommandResult: Sendable {
         let exitStatus: Int
@@ -30,7 +29,6 @@ final class SSHConnection: @unchecked Sendable {
 
     private let group: MultiThreadedEventLoopGroup
     private let channel: Channel
-    private let handler: NIOSSHHandler
 
     private init(
         host: String,
@@ -38,8 +36,7 @@ final class SSHConnection: @unchecked Sendable {
         username: String,
         fingerprint: String,
         group: MultiThreadedEventLoopGroup,
-        channel: Channel,
-        handler: NIOSSHHandler
+        channel: Channel
     ) {
         self.host = host
         self.port = port
@@ -47,14 +44,18 @@ final class SSHConnection: @unchecked Sendable {
         self.fingerprint = fingerprint
         self.group = group
         self.channel = channel
-        self.handler = handler
     }
 
     // MARK: Lifecycle
 
-    /// Opens and authenticates a session. `knownFingerprint` pins the host key:
-    /// pass nil on first use (the fingerprint is then reported so the caller can
-    /// store it) and the stored value afterwards, so a changed key fails loudly.
+    var isActive: Bool { channel.isActive }
+
+    // The local forward shares this event loop so TCP and SSH writability can
+    // gate each other without buffering across concurrency domains.
+    var forwardingChannel: Channel { channel }
+
+    /// Opens and authenticates a session. An unpinned or changed host key is
+    /// reported to the caller for verification before authentication continues.
     static func open(
         host: String,
         port: Int,
@@ -65,6 +66,7 @@ final class SSHConnection: @unchecked Sendable {
         let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
         let validator = HostKeyValidator(expected: knownFingerprint)
         let userAuth = UserAuthDelegate(username: username, auth: auth)
+        let connectionErrors = ConnectionErrorHandler()
 
         let bootstrap = ClientBootstrap(group: group)
             .channelInitializer { channel in
@@ -75,33 +77,55 @@ final class SSHConnection: @unchecked Sendable {
                         inboundChildChannelInitializer: nil
                     )
                     try channel.pipeline.syncOperations.addHandler(ssh)
+                    try channel.pipeline.syncOperations.addHandler(connectionErrors)
                 }
             }
             .channelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_REUSEADDR), value: 1)
             .channelOption(ChannelOptions.socket(IPPROTO_TCP, TCP_NODELAY), value: 1)
 
+        let channel: Channel
         do {
-            let channel = try await bootstrap.connect(host: host, port: port).get()
-            let sshHandler = try channel.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
-            let connection = SSHConnection(
-                host: host,
-                port: port,
-                username: username,
-                fingerprint: validator.observed ?? "unknown",
-                group: group,
-                channel: channel,
-                handler: sshHandler
-            )
-            // Child channels buffer until auth completes, so a ping both proves
-            // the credentials and gives the pill something to time.
-            let probe = try await connection.run("true")
-            guard probe.succeeded else {
-                throw SSHError.commandFailed(probe.combined)
-            }
-            return connection
+            channel = try await bootstrap.connect(host: host, port: port).get()
         } catch {
             try? await group.shutdownGracefully()
             throw SSHError.wrap(error, host: host)
+        }
+
+        do {
+            // Opening a session channel waits for user authentication. The
+            // fingerprint is read on the same loop that ran host validation.
+            let timeout = channel.eventLoop.scheduleTask(in: .seconds(20)) {
+                connectionErrors.record(SSHError.transport("The SSH authentication probe timed out."))
+                channel.close(promise: nil)
+            }
+            defer { timeout.cancel() }
+            let probe = try await runCommand(on: channel, command: "true", stdin: nil) { _, _ in }
+            guard probe.succeeded else {
+                throw SSHError.commandFailed(probe.combined)
+            }
+            let fingerprint = try await channel.eventLoop.submit {
+                guard let fingerprint = validator.acceptedFingerprint else {
+                    throw SSHError.transport("SSH authentication completed without a verified host key.")
+                }
+                return fingerprint
+            }.get()
+            return SSHConnection(
+                host: host,
+                port: port,
+                username: username,
+                fingerprint: fingerprint,
+                group: group,
+                channel: channel
+            )
+        } catch {
+            let connectionError = try? await channel.eventLoop.submit { () -> Error? in
+                if let rejection = validator.rejection { return rejection }
+                return connectionErrors.failure
+            }.get()
+            try? await channel.close().get()
+            try? await group.shutdownGracefully()
+            try Task.checkCancellation()
+            throw SSHError.wrap(connectionError ?? error, host: host)
         }
     }
 
@@ -113,7 +137,7 @@ final class SSHConnection: @unchecked Sendable {
     // MARK: Commands
 
     func run(_ command: String, stdin: String? = nil) async throws -> CommandResult {
-        try await runStreaming(command, stdin: stdin) { _, _ in }
+        try await Self.runCommand(on: channel, command: command, stdin: stdin) { _, _ in }
     }
 
     /// Runs `command` through the remote shell and reports output as it arrives.
@@ -123,28 +147,83 @@ final class SSHConnection: @unchecked Sendable {
         stdin: String? = nil,
         onChunk: @MainActor @escaping (_ chunk: String, _ isStdErr: Bool) -> Void
     ) async throws -> CommandResult {
-        let childPromise = channel.eventLoop.makePromise(of: Channel.self)
-        self.handler.createChannel(childPromise) { childChannel, _ in
-            childChannel.eventLoop.makeCompletedFuture {
-                let exec = ExecHandler(
-                    command: command,
-                    stdin: stdin,
-                    promise: childChannel.eventLoop.makePromise(of: CommandResult.self)
-                ) { chunk, isError in
-                    Task { @MainActor in onChunk(chunk, isError) }
-                }
-                try childChannel.pipeline.syncOperations.addHandler(exec)
+        let output = AsyncStream<OutputChunk>.makeStream()
+        let delivery = Task { @MainActor in
+            var stdout = UTF8Chunks()
+            var stderr = UTF8Chunks()
+            for await chunk in output.stream {
+                let text = chunk.isStdErr ? stderr.decode(chunk.bytes) : stdout.decode(chunk.bytes)
+                if !text.isEmpty { onChunk(text, chunk.isStdErr) }
             }
+            let finalOutput = stdout.finish()
+            let finalError = stderr.finish()
+            if !finalOutput.isEmpty { onChunk(finalOutput, false) }
+            if !finalError.isEmpty { onChunk(finalError, true) }
         }
+        do {
+            let result = try await Self.runCommand(on: channel, command: command, stdin: stdin) { bytes, isStdErr in
+                output.continuation.yield(OutputChunk(bytes: bytes, isStdErr: isStdErr))
+            }
+            output.continuation.finish()
+            await delivery.value
+            return result
+        } catch {
+            output.continuation.finish()
+            await delivery.value
+            throw error
+        }
+    }
 
-        let child = try await childPromise.futureResult.get()
-        let exec = try child.pipeline.syncOperations.handler(type: ExecHandler.self)
-        let outcome = try await withTaskCancellationHandler(
-            operation: { try await exec.result.get() },
-            onCancel: { child.close(promise: nil) }
-        )
-        try? await child.close().get()
-        return outcome
+    private static func runCommand(
+        on parent: Channel,
+        command: String,
+        stdin: String?,
+        onChunk: @escaping @Sendable (Data, Bool) -> Void
+    ) async throws -> CommandResult {
+        let result = parent.eventLoop.makePromise(of: CommandResult.self)
+        let child: Channel
+        do {
+            child = try await openChild(on: parent) { childChannel in
+                childChannel.eventLoop.makeCompletedFuture {
+                    try childChannel.pipeline.syncOperations.addHandler(
+                        ExecHandler(command: command, stdin: stdin, promise: result, onChunk: onChunk)
+                    )
+                }
+            }
+        } catch {
+            result.fail(error)
+            throw error
+        }
+        return try await withTaskCancellationHandler {
+            let outcome = try await result.futureResult.get()
+            try Task.checkCancellation()
+            return outcome
+        } onCancel: {
+            result.fail(CancellationError())
+            child.close(promise: nil)
+        }
+    }
+
+    private static func openChild(
+        on parent: Channel,
+        initializer: @escaping @Sendable (Channel) -> EventLoopFuture<Void>
+    ) async throws -> Channel {
+        try Task.checkCancellation()
+        let child = parent.eventLoop.makePromise(of: Channel.self)
+        let open = parent.eventLoop.makePromise(of: Channel.self)
+        child.futureResult.cascade(to: open)
+        parent.eventLoop.submit {
+            let handler = try parent.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
+            handler.createChannel(child) { channel, _ in initializer(channel) }
+        }.whenFailure { child.fail($0) }
+        return try await withTaskCancellationHandler {
+            let channel = try await open.futureResult.get()
+            try Task.checkCancellation()
+            return channel
+        } onCancel: {
+            open.fail(CancellationError())
+            child.futureResult.whenSuccess { $0.close(promise: nil) }
+        }
     }
 
     /// One cheap round trip, for the connection pill.
@@ -156,110 +235,259 @@ final class SSHConnection: @unchecked Sendable {
     }
 
     /// Opens a long-lived `exec` channel that keeps stdin open, which is how a
-    /// language server is spoken to. Returns once the channel is active; the
-    /// handle closes when the child channel does.
+    /// language server is spoken to. Output contains the original SSH bytes.
     func openStream(
         _ command: String,
-        onOutput: @MainActor @escaping (String, Bool) -> Void
+        onBytes: @MainActor @escaping (Data, Bool) -> Void
     ) async throws -> StreamHandle {
-        let childPromise = channel.eventLoop.makePromise(of: Channel.self)
-        self.handler.createChannel(childPromise) { childChannel, _ in
-            childChannel.eventLoop.makeCompletedFuture {
-                try childChannel.pipeline.syncOperations.addHandler(
-                    StreamHandler(command: command, promise: childChannel.eventLoop.makePromise(of: Int.self)) { chunk, isError in
-                        Task { @MainActor in onOutput(chunk, isError) }
-                    }
-                )
+        try await openStream(request: .exec(command), onBytes: onBytes)
+    }
+
+    /// Opens a persistent shell after the server acknowledges both PTY
+    /// allocation and shell startup. Bytes preserve terminal control sequences.
+    func openShell(
+        columns: Int,
+        rows: Int,
+        onBytes: @MainActor @escaping (Data, Bool) -> Void
+    ) async throws -> StreamHandle {
+        try Self.validateTerminalSize(columns: columns, rows: rows)
+        return try await openStream(request: .shell(columns: columns, rows: rows), onBytes: onBytes)
+    }
+
+    private func openStream(
+        request: StreamHandler.Request,
+        onBytes: @MainActor @escaping (Data, Bool) -> Void
+    ) async throws -> StreamHandle {
+        let output = AsyncStream<OutputChunk>.makeStream()
+        let ready = channel.eventLoop.makePromise(of: Void.self)
+        let delivery = Task { @MainActor in
+            for await chunk in output.stream {
+                onBytes(chunk.bytes, chunk.isStdErr)
             }
         }
-        let child = try await childPromise.futureResult.get()
-        let handler = try child.pipeline.syncOperations.handler(type: StreamHandler.self)
-        return StreamHandle(channel: child, handler: handler)
+        do {
+            let child = try await Self.openChild(on: channel) { childChannel in
+                childChannel.eventLoop.makeCompletedFuture {
+                    try childChannel.pipeline.syncOperations.addHandler(
+                        StreamHandler(request: request, ready: ready, output: output.continuation)
+                    )
+                }
+            }
+            do {
+                try await withTaskCancellationHandler {
+                    try await ready.futureResult.get()
+                    try Task.checkCancellation()
+                } onCancel: {
+                    ready.fail(CancellationError())
+                    child.close(promise: nil)
+                }
+            } catch {
+                try? await child.close().get()
+                throw error
+            }
+            return StreamHandle(channel: child, delivery: delivery)
+        } catch {
+            ready.fail(error)
+            output.continuation.finish()
+            delivery.cancel()
+            throw error
+        }
     }
 
     final class StreamHandle: @unchecked Sendable {
         private let channel: Channel
-        private let handler: StreamHandler
+        private let delivery: Task<Void, Never>
 
-        init(channel: Channel, handler: StreamHandler) {
+        fileprivate init(channel: Channel, delivery: Task<Void, Never>) {
             self.channel = channel
-            self.handler = handler
+            self.delivery = delivery
         }
 
-        func write(_ text: String) async {
-            _ = handler.write(text)
+        func writeBytes(_ bytes: Data) async throws {
+            var buffer = channel.allocator.buffer(capacity: bytes.count)
+            buffer.writeBytes(bytes)
+            try await channel.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(buffer))).get()
+        }
+
+        func resize(columns: Int, rows: Int) async throws {
+            try SSHConnection.validateTerminalSize(columns: columns, rows: rows)
+            let resize = SSHChannelRequestEvent.WindowChangeRequest(
+                terminalCharacterWidth: columns,
+                terminalRowHeight: rows,
+                terminalPixelWidth: 0,
+                terminalPixelHeight: 0
+            )
+            try await channel.triggerUserOutboundEvent(resize).get()
+        }
+
+        func waitUntilClosed() async {
+            _ = try? await channel.closeFuture.get()
+            await delivery.value
         }
 
         func close() async {
-            _ = handler.closeInput()
             try? await channel.close().get()
+            await delivery.value
         }
     }
 
-    final class StreamHandler: ChannelDuplexHandler, @unchecked Sendable {
+    private static func validateTerminalSize(columns: Int, rows: Int) throws {
+        guard columns > 0, rows > 0, UInt32(exactly: columns) != nil, UInt32(exactly: rows) != nil else {
+            throw SSHError.transport("The terminal dimensions must be positive.")
+        }
+    }
+
+    private struct OutputChunk: Sendable {
+        let bytes: Data
+        let isStdErr: Bool
+    }
+
+    private struct UTF8Chunks {
+        private var pending = Data()
+
+        mutating func decode(_ bytes: Data) -> String {
+            pending.append(bytes)
+            // A packet boundary can fall inside the last UTF-8 scalar.
+            // Withhold only an incomplete suffix and replace malformed bytes
+            // in the prefix so arbitrary process output cannot grow this buffer.
+            var trailing = 0
+            for byte in pending.suffix(4).reversed() {
+                trailing += 1
+                if byte & 0xC0 == 0x80 { continue }
+                let expected: Int
+                switch byte {
+                case 0xC2...0xDF: expected = 2
+                case 0xE0...0xEF: expected = 3
+                case 0xF0...0xF4: expected = 4
+                default: expected = 1
+                }
+                if trailing < expected {
+                    let text = String(decoding: pending.dropLast(trailing), as: UTF8.self)
+                    pending = Data(pending.suffix(trailing))
+                    return text
+                }
+                break
+            }
+            return finish()
+        }
+
+        mutating func finish() -> String {
+            let text = String(decoding: pending, as: UTF8.self)
+            pending.removeAll(keepingCapacity: true)
+            return text
+        }
+    }
+
+    private final class StreamHandler: ChannelInboundHandler, @unchecked Sendable {
         typealias InboundIn = SSHChannelData
-        typealias InboundOut = ByteBuffer
-        typealias OutboundIn = ByteBuffer
-        typealias OutboundOut = SSHChannelData
 
-        private let command: String
-        private let onChunk: @Sendable (String, Bool) -> Void
-        private let exitPromise: EventLoopPromise<Int>
+        enum Request: Sendable {
+            case exec(String)
+            case shell(columns: Int, rows: Int)
+        }
 
-        init(command: String, promise: EventLoopPromise<Int>, onChunk: @escaping @Sendable (String, Bool) -> Void) {
-            self.command = command
-            self.exitPromise = promise
-            self.onChunk = onChunk
+        private enum State: Equatable {
+            case waitingForPTY
+            case waitingForProcess
+            case running
+        }
+
+        private let request: Request
+        private let ready: EventLoopPromise<Void>
+        private let output: AsyncStream<OutputChunk>.Continuation
+        private var state: State = .waitingForProcess
+
+        init(request: Request, ready: EventLoopPromise<Void>, output: AsyncStream<OutputChunk>.Continuation) {
+            self.request = request
+            self.ready = ready
+            self.output = output
         }
 
         func channelActive(context: ChannelHandlerContext) {
-            let request = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: false)
-            context.triggerUserOutboundEvent(request).whenFailure { _ in }
+            switch request {
+            case .exec(let command):
+                send(SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true), context: context)
+            case .shell(let columns, let rows):
+                state = .waitingForPTY
+                let pty = SSHChannelRequestEvent.PseudoTerminalRequest(
+                    wantReply: true,
+                    term: "xterm-256color",
+                    terminalCharacterWidth: columns,
+                    terminalRowHeight: rows,
+                    terminalPixelWidth: 0,
+                    terminalPixelHeight: 0,
+                    terminalModes: .init([.VINTR: 3, .ISIG: 1])
+                )
+                send(pty, context: context)
+            }
+            context.fireChannelActive()
         }
 
         func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-            let channelData = self.unwrapInboundIn(data)
-            guard case .byteBuffer(let buffer) = channelData.data,
-                  let text = buffer.getString(at: buffer.readerIndex, length: buffer.readableBytes),
-                  !text.isEmpty else { return }
-            onChunk(text, channelData.type == .stdErr)
+            let channelData = unwrapInboundIn(data)
+            guard case .byteBuffer(let buffer) = channelData.data, buffer.readableBytes > 0 else { return }
+            output.yield(OutputChunk(bytes: Data(buffer.readableBytesView), isStdErr: channelData.type == .stdErr))
         }
 
         func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
-            if let status = event as? SSHChannelRequestEvent.ExitStatus {
-                exitPromise.succeed(status.exitStatus)
+            if event is ChannelSuccessEvent {
+                switch state {
+                case .waitingForPTY:
+                    state = .waitingForProcess
+                    send(SSHChannelRequestEvent.ShellRequest(wantReply: true), context: context)
+                case .waitingForProcess:
+                    state = .running
+                    ready.succeed(())
+                case .running:
+                    break
+                }
+            } else if event is ChannelFailureEvent, state != .running {
+                let message = state == .waitingForPTY
+                    ? "The SSH server declined to allocate a terminal."
+                    : "The SSH server declined to start the process."
+                errorCaught(context: context, error: SSHError.transport(message))
             }
             context.fireUserInboundEventTriggered(event)
         }
 
         func channelInactive(context: ChannelHandlerContext) {
-            exitPromise.succeed(0)
+            ready.fail(SSHError.transport("The SSH channel closed before the process was ready."))
+            output.finish()
             context.fireChannelInactive()
         }
 
-        @discardableResult
-        func write(_ text: String) -> Bool {
-            guard let context else { return false }
-            var buffer = context.channel.allocator.buffer(capacity: text.utf8.count)
-            buffer.writeString(text)
-            context.write(self.wrapOutboundOut(SSHChannelData(type: .channel, data: .byteBuffer(buffer))), promise: nil)
-            context.flush()
-            return true
+        func errorCaught(context: ChannelHandlerContext, error: Error) {
+            ready.fail(error)
+            output.finish()
+            context.close(promise: nil)
         }
 
-        @discardableResult
-        func closeInput() -> Bool {
-            guard let context else { return false }
-            context.triggerUserOutboundEvent(ChannelEvent.inputClosed).whenFailure { _ in }
-            return true
+        private func send(_ event: any Sendable, context: ChannelHandlerContext) {
+            context.triggerUserOutboundEvent(event).whenFailure { [ready, channel = context.channel] error in
+                ready.fail(error)
+                channel.close(promise: nil)
+            }
         }
-
-        private var context: ChannelHandlerContext?
-        func handlerAdded(context: ChannelHandlerContext) { self.context = context }
-        func handlerRemoved(context: ChannelHandlerContext) { self.context = nil }
     }
 
     // MARK: Delegates
+
+    private final class ConnectionErrorHandler: ChannelInboundHandler, @unchecked Sendable {
+        typealias InboundIn = ByteBuffer
+
+        private(set) var failure: Error?
+
+        func record(_ error: Error) {
+            if failure == nil { failure = error }
+        }
+
+        func errorCaught(context: ChannelHandlerContext, error: Error) {
+            // NIOSSH reports fatal handshake and protocol errors to the
+            // pipeline and leaves closing the parent channel to the caller.
+            record(error)
+            context.close(promise: nil)
+        }
+    }
 
     private final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
         typealias InboundIn = SSHChannelData
@@ -269,20 +497,19 @@ final class SSHConnection: @unchecked Sendable {
 
         private let command: String
         private let stdin: String?
-        private let onChunk: @Sendable (String, Bool) -> Void
+        private let onChunk: @Sendable (Data, Bool) -> Void
         private let promise: EventLoopPromise<CommandResult>
-        private var stdout = ""
-        private var stderr = ""
+        private var stdout = Data()
+        private var stderr = Data()
         private var exitStatus: Int?
+        private var accepted = false
         private var finished = false
-
-        var result: EventLoopFuture<CommandResult> { promise.futureResult }
 
         init(
             command: String,
             stdin: String?,
             promise: EventLoopPromise<CommandResult>,
-            onChunk: @escaping @Sendable (String, Bool) -> Void
+            onChunk: @escaping @Sendable (Data, Bool) -> Void
         ) {
             self.command = command
             self.stdin = stdin
@@ -295,39 +522,51 @@ final class SSHConnection: @unchecked Sendable {
         }
 
         func channelActive(context: ChannelHandlerContext) {
-            let request = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: false)
-            context.triggerUserOutboundEvent(request).whenFailure { error in
+            let request = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)
+            context.triggerUserOutboundEvent(request).whenFailure { [channel = context.channel] error in
                 self.finish(error: error)
+                channel.close(promise: nil)
             }
+            context.fireChannelActive()
+        }
 
-            if let stdin, !stdin.isEmpty {
+        private func writeInput(context: ChannelHandlerContext) {
+            guard let stdin else { return }
+            if !stdin.isEmpty {
                 var buffer = context.channel.allocator.buffer(capacity: stdin.utf8.count)
                 buffer.writeString(stdin)
-                context.write(
+                context.writeAndFlush(
                     self.wrapOutboundOut(SSHChannelData(type: .channel, data: .byteBuffer(buffer))),
                     promise: nil
                 )
-                context.flush()
             }
-            if stdin != nil {
-                // Half-close, so the remote command sees EOF on stdin.
-                context.triggerUserOutboundEvent(ChannelEvent.inputClosed).whenFailure { _ in }
+            // Closing the child channel's output sends SSH_MSG_CHANNEL_EOF
+            // while keeping stdout, stderr, and exit status available.
+            let eof = context.eventLoop.makePromise(of: Void.self)
+            context.close(mode: .output, promise: eof)
+            eof.futureResult.whenFailure { [channel = context.channel] error in
+                self.finish(error: error)
+                channel.close(promise: nil)
             }
         }
 
         func channelRead(context: ChannelHandlerContext, data: NIOAny) {
             let channelData = self.unwrapInboundIn(data)
-            guard case .byteBuffer(let buffer) = channelData.data,
-                  let text = buffer.getString(at: buffer.readerIndex, length: buffer.readableBytes),
-                  !text.isEmpty else { return }
+            guard case .byteBuffer(let buffer) = channelData.data, buffer.readableBytes > 0 else { return }
+            let bytes = Data(buffer.readableBytesView)
             let isError = channelData.type == .stdErr
-            if isError { stderr += text } else { stdout += text }
-            onChunk(text, isError)
+            if isError { stderr.append(bytes) } else { stdout.append(bytes) }
+            onChunk(bytes, isError)
         }
 
         func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
             if let status = event as? SSHChannelRequestEvent.ExitStatus {
                 exitStatus = status.exitStatus
+            } else if event is ChannelSuccessEvent, !accepted {
+                accepted = true
+                writeInput(context: context)
+            } else if event is ChannelFailureEvent, !accepted {
+                errorCaught(context: context, error: SSHError.transport("The SSH server declined to run the command."))
             }
             context.fireUserInboundEventTriggered(event)
         }
@@ -348,7 +587,11 @@ final class SSHConnection: @unchecked Sendable {
             if let error {
                 promise.fail(error)
             } else if let exitStatus {
-                promise.succeed(CommandResult(exitStatus: exitStatus, stdout: stdout, stderr: stderr))
+                promise.succeed(CommandResult(
+                    exitStatus: exitStatus,
+                    stdout: String(decoding: stdout, as: UTF8.self),
+                    stderr: String(decoding: stderr, as: UTF8.self)
+                ))
             } else {
                 promise.fail(SSHError.transport("The SSH command ended without an exit status."))
             }
@@ -401,7 +644,8 @@ final class SSHConnection: @unchecked Sendable {
 
     private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, @unchecked Sendable {
         private let expected: String?
-        private(set) var observed: String?
+        private(set) var acceptedFingerprint: String?
+        private(set) var rejection: SSHError?
 
         init(expected: String?) {
             self.expected = expected
@@ -411,7 +655,7 @@ final class SSHConnection: @unchecked Sendable {
             let publicKeyParts = String(openSSHPublicKey: hostKey).split(separator: " ")
             guard publicKeyParts.count >= 2,
                   let keyBlob = Data(base64Encoded: String(publicKeyParts[1])) else {
-                validationCompletePromise.fail(SSHError.transport("The SSH server presented an unreadable host key."))
+                reject(.transport("The SSH server presented an unreadable host key."), promise: validationCompletePromise)
                 return
             }
 
@@ -419,17 +663,21 @@ final class SSHConnection: @unchecked Sendable {
                 .trimmingCharacters(in: CharacterSet(charactersIn: "="))
             let fingerprint = "SHA256:\(digest)"
             let legacyFingerprint = "SHA256:\(publicKeyParts[1])"
-            observed = fingerprint
-
-            if let expected {
-                if expected != fingerprint && expected != legacyFingerprint {
-                    validationCompletePromise.fail(SSHError.hostKeyChanged(expected: expected, observed: fingerprint))
-                } else {
-                    validationCompletePromise.succeed(())
-                }
-            } else {
-                validationCompletePromise.fail(SSHError.untrustedHostKey(observed: fingerprint))
+            guard let expected else {
+                reject(.untrustedHostKey(observed: fingerprint), promise: validationCompletePromise)
+                return
             }
+            guard expected == fingerprint || expected == legacyFingerprint else {
+                reject(.hostKeyChanged(expected: expected, observed: fingerprint), promise: validationCompletePromise)
+                return
+            }
+            acceptedFingerprint = fingerprint
+            validationCompletePromise.succeed(())
+        }
+
+        private func reject(_ error: SSHError, promise: EventLoopPromise<Void>) {
+            rejection = error
+            promise.fail(error)
         }
     }
 }

@@ -1,8 +1,7 @@
 import Foundation
 import Security
 
-/// Minimal Keychain wrapper for the only two secrets the app keeps on device:
-/// the GitHub token and SSH key material. Nothing else is persisted.
+/// Keychain storage for credentials scoped to this app.
 enum KeychainStore {
     private static let service = "com.groovelabs.ide.credentials"
 
@@ -46,6 +45,17 @@ enum KeychainStore {
             kSecAttrAccount as String: account
         ]
         SecItemDelete(query as CFDictionary)
+    }
+
+    static func removeAll() throws {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeychainError.status(status)
+        }
     }
 
     static let githubTokenAccount = "github.token"

@@ -18,7 +18,7 @@ struct WebWorkspaceView: View {
 
     var body: some View {
         ZStack {
-            IDETheme.oledBlack.ignoresSafeArea()
+            IDETheme.editorSurface.ignoresSafeArea()
             WebView(
                 urlString: urlString,
                 reloadToken: reloadToken,
@@ -103,8 +103,8 @@ private struct WebView: UIViewRepresentable {
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false
-        view.backgroundColor = UIColor(IDETheme.oledBlack)
-        view.scrollView.backgroundColor = UIColor(IDETheme.oledBlack)
+        view.backgroundColor = UIColor(IDETheme.editorSurface)
+        view.scrollView.backgroundColor = UIColor(IDETheme.editorSurface)
         if let url = URL(string: normalized) {
             view.load(URLRequest(url: url))
         }
@@ -217,7 +217,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            IDETheme.oledBlack.ignoresSafeArea()
+            IDETheme.editorSurface.ignoresSafeArea()
             VStack(alignment: .leading, spacing: IDETheme.minimumGap * 3) {
                 HStack {
                     Text("iVisualStudio")
@@ -275,7 +275,7 @@ struct OnboardingView: View {
                             .background(IDETheme.emerald, in: RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(IDETheme.oledBlack)
+                    .foregroundStyle(IDETheme.onAccent)
                 }
             }
             .padding(IDETheme.pageGutter)

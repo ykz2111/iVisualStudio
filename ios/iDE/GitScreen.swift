@@ -19,6 +19,7 @@ struct GitScreen: View {
     enum Banner {
         case error(String)
         case pushRejected(String)
+        case sshPushFailed(WorkspaceSync.SSHPushFailure)
         case info(String)
     }
 
@@ -143,6 +144,13 @@ struct GitScreen: View {
                     .foregroundStyle(IDETheme.amber)
                     .disabled(isBusy)
                 }
+                if case .sshPushFailed(let failure) = banner {
+                    Button("Retry push") {
+                        Task { await retrySSHPush(failure) }
+                    }
+                    .frame(minHeight: IDETheme.recommendedHitTarget)
+                    .disabled(isBusy)
+                }
             }
         }
         .padding(.vertical, 6)
@@ -200,7 +208,7 @@ struct GitScreen: View {
                     .background(canCommit ? IDETheme.emerald : IDETheme.elevated, in: RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(canCommit ? IDETheme.oledBlack : IDETheme.muted)
+            .foregroundStyle(canCommit ? IDETheme.onAccent : IDETheme.muted)
             .disabled(!canCommit)
             .accessibilityHint("Commits the selected changes and pushes to the branch")
         }
@@ -216,7 +224,8 @@ struct GitScreen: View {
     // MARK: State helpers
 
     private var canCommit: Bool {
-        !isBusy && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !selected.isEmpty
+        if case .sshPushFailed? = banner { return false }
+        return !isLoading && !isBusy && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !selected.isEmpty
     }
 
     private func toggleSelection(for change: PendingChange) {
@@ -245,7 +254,7 @@ struct GitScreen: View {
 
     private func bannerIcon(_ banner: Banner) -> String {
         switch banner {
-        case .error, .pushRejected: return "exclamationmark.triangle.fill"
+        case .error, .pushRejected, .sshPushFailed: return "exclamationmark.triangle.fill"
         case .info: return "checkmark.circle.fill"
         }
     }
@@ -253,7 +262,7 @@ struct GitScreen: View {
     private func bannerColor(_ banner: Banner) -> Color {
         switch banner {
         case .error: return IDETheme.coral
-        case .pushRejected: return IDETheme.amber
+        case .pushRejected, .sshPushFailed: return IDETheme.amber
         case .info: return IDETheme.emerald
         }
     }
@@ -261,18 +270,22 @@ struct GitScreen: View {
     private func bannerText(_ banner: Banner) -> String {
         switch banner {
         case .error(let text), .info(let text), .pushRejected(let text): return text
+        case .sshPushFailed(let failure): return failure.localizedDescription
         }
     }
 
     // MARK: Actions
 
-    private func load() async {
+    private func load(showing notice: Banner? = nil) async {
         isLoading = true
-        banner = nil
+        banner = notice
         changes = []
         selected = []
         baseCache = [:]
         do {
+            if workspace.isGitHub, let latest = WorkspaceLibrary.load().githubBinding(id: workspace.id) {
+                liveGitHub = latest
+            }
             if let github {
                 let pending = try await WorkspaceSync.shared.changes(binding: github)
                 for change in pending where change.baseSHA != nil && change.status != .added {
@@ -331,9 +344,31 @@ struct GitScreen: View {
             Haptics.error()
             if let githubError = error as? GitHubError, case .http(let status, _) = githubError, status == 409 || status == 422 {
                 banner = .pushRejected(error.localizedDescription)
+            } else if let failure = error as? WorkspaceSync.SSHPushFailure {
+                message = ""
+                banner = .sshPushFailed(failure)
             } else {
                 banner = .error(error.localizedDescription)
             }
+        }
+    }
+
+    private func retrySSHPush(_ failure: WorkspaceSync.SSHPushFailure) async {
+        guard let ssh else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let output = try await WorkspaceSync.shared.retrySSHPush(
+                binding: ssh, workspaceID: workspace.id, failure: failure
+            )
+            statusLine = output.isEmpty ? "Pushed the existing host commit." : output
+            Haptics.success()
+            await load()
+        } catch let failure as WorkspaceSync.SSHPushFailure {
+            banner = .sshPushFailed(failure)
+        } catch {
+            banner = .error(error.localizedDescription)
+            Haptics.error()
         }
     }
 
@@ -349,11 +384,10 @@ struct GitScreen: View {
             onBindingsChanged(next)
             await storeIntoLibrary(next)
             if conflicts.isEmpty {
-                banner = .info("Pulled. Review the changes, then commit again.")
+                await load(showing: .info("Pulled. Review the changes, then commit again."))
             } else {
-                banner = .error("Pulled, but these files were edited on both sides and kept as-is: \(conflicts.joined(separator: ", "))")
+                await load(showing: .error("Pulled. Local edits were kept for files changed on both sides: \(conflicts.joined(separator: ", "))"))
             }
-            await load()
         } catch {
             Haptics.error()
             banner = .error(error.localizedDescription)
@@ -414,7 +448,7 @@ struct DiffScreen: View {
                 }
             }
         }
-        .background(IDETheme.oledBlack)
+        .background(IDETheme.editorSurface)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: title + current.hashValue.description) { load() }

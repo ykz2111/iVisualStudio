@@ -51,6 +51,16 @@ enum SSHWorkspaceUpgradeTests {
         assertions += 1
 
         let existing = library.ssh[0]
+        precondition(!library.isArchived(id: existing.id))
+        library.archiveRemote(id: existing.id)
+        var restored = try JSONDecoder().decode(WorkspaceLibrary.self, from: JSONEncoder().encode(library))
+        precondition(restored.isArchived(id: existing.id) && restored.ssh.first?.id == existing.id)
+        restored.restoreRemote(id: existing.id)
+        precondition(!restored.isArchived(id: existing.id) && restored.ssh.first?.id == existing.id)
+        failedLibrary.clearLegacyHostTrust()
+        precondition(failedLibrary.ssh[0].fingerprint == nil)
+        assertions += 4
+
         precondition(WorkspaceLibrary.canReenroll(existing: existing, folderExists: true))
         assertions += 1
         precondition(!WorkspaceLibrary.canReenroll(existing: existing, folderExists: false))

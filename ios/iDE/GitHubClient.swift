@@ -124,7 +124,7 @@ actor GitHubClient {
     func tree(owner: String, repo: String, sha: String) async throws -> [TreeEntry] {
         let path = try repositoryPath(owner: owner, repo: repo)
         let reply: TreeReply = try await decode(TreeReply.self, from: "\(path)/git/trees/\(try encodePathComponent(sha))?recursive=1")
-        return reply.tree
+        return try reply.completeEntries()
     }
 
     /// Blob contents, base64-decoded. GitHub wraps encoded text at 60 columns,
@@ -243,8 +243,16 @@ actor GitHubClient {
         let size: Int?
     }
 
-    private struct TreeReply: Decodable {
+    struct TreeReply: Decodable {
         let tree: [TreeEntry]
+        let truncated: Bool
+
+        func completeEntries() throws -> [TreeEntry] {
+            guard !truncated else {
+                throw GitHubError.transport("GitHub returned an incomplete file tree. This repository is too large to sync safely.")
+            }
+            return tree
+        }
     }
 
     private struct BlobReply: Decodable {

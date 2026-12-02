@@ -37,7 +37,8 @@ in the repository.
 
 | Item | Placeholder | What to show |
 |---|---|---|
-| Demo Codespace | `<DEMO-CODESPACE-URL>` | Open a public repo from the Connect screen; edit, diff, commit and push in the native editor. |
+| Codespaces OAuth App client ID | `<DEMO-CODESPACES-CLIENT-ID>` | Enter the public client ID of an OAuth App with device flow enabled. |
+| Demo Codespace | `<DEMO-CODESPACE-URL>` | Use GitHub device verification to list Codespaces, then open the demo in the Web IDE. Use the separate REST Git demo to edit, diff, commit and push in the native editor. |
 | Demo SSH host | `<DEMO-SSH-HOST>` | First-contact SHA-256 fingerprint verification, the mirrored file tree, then an explicit sync or commit. |
 | Demo GitHub token | `<DEMO-GITHUB-PAT>` | Fine-grained token with Contents read and write on the demo repo only. |
 
@@ -50,9 +51,9 @@ round-trip time or speed figure to either demo.
       APIs the app uses.
 - [ ] Purpose strings cover Keychain-backed credentials and any Files access
       used for imported folders.
-- [ ] `ios/iDE/SettingsScreen.swift` clears the GitHub token and the SSH key or
-      password from the Keychain on request. Workspaces stay on device. The app
-      has no account, so there is nothing else to delete under 5.1.1(v).
+- [ ] Erase stored credentials clears the REST Git token, the Codespaces OAuth
+      token, SSH credentials and trust, and the optional model key. It closes
+      SSH sessions and leaves the workspace files on device.
 - [ ] Secrets are read through `ios/iDE/KeychainStore.swift` only. No token or
       key is bundled, logged or committed.
 - [ ] Onboarding says "your code runs on your server" and Skip is always
@@ -63,18 +64,30 @@ round-trip time or speed figure to either demo.
 
 ## No code runs on the device
 
-Nothing compiles or executes on the iPhone. The terminal is a streamed remote
-`exec` surface, not a local shell or an interpreter. Under guideline 2.5.2 the
-app does not download, install or run code on device. Language assistance is a
-small LSP client that talks to a server the user configures. lpBOT sends only a
-selected snippet to an endpoint the user names and stays off until configured.
+The terminal displays an SSH shell or streamed task output from the user's
+server. Compilation and task execution run on that server. Language assistance
+uses the configured remote language server. lpBOT sends the selected snippet
+and the user's instruction to the configured endpoint.
+
+## Signed build and TestFlight checks
+
+- [ ] Use the shared `iDE` scheme on Xcode 26 and record the commit, version,
+      build number, and resolved package revisions.
+- [ ] Set the distribution team for the app, task activity widget, and share
+      extension. Assign `group.com.groovelabs.ide.shared` to the app and share
+      extension identifiers in the signing configuration.
+- [ ] Inspect the signed archive for both extensions and the app privacy
+      manifest. Verify the Share action, task activity, and credential erasure
+      on a physical device.
+- [ ] Complete App Store Connect export compliance for the shipped SSH and
+      cryptography dependencies.
+- [ ] Validate an internal TestFlight build on iPhone and iPad and verify the
+      reviewer walkthroughs against disposable demo workspaces.
 
 ## Out of scope for this submission
 
-- Native Codespaces tunnel and device-flow OAuth.
+- Native Codespaces transport. Device-flow sign-in supports discovery and opens the Web IDE.
 - GitLab API client or native workspace provider.
-- Port forwarding. The ports sheet lists listening sockets and offers a URL
-  to copy or open.
-- Full terminal emulation or a language-aware parser.
+- A language-aware parser.
 
 Sources: `README.md`, `docs/IOS-PORT-PLAN.md`, `docs/DESIGN-PLAN.md`.

@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigationPath: [NavigationRoute] = []
     @State private var library = WorkspaceLibrary.load()
     @State private var showFolderImporter = false
@@ -9,12 +10,19 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var quickOpenWorkspace: Workspace?
     @State private var importError: String?
-    @State private var activeFolderAccess: [URL] = []
+    @State private var activeFolderAccess: [String: URL] = [:]
+    @State private var showArchivedWorkspaces = false
+    @State private var showShareInbox = false
+    @State private var shareInboxItems: [ShareInbox.Item] = []
     @AppStorage("ide.advanced.webview") private var advancedWeb = false
     @AppStorage("ide.advanced.webURL") private var advancedWebURL = ""
 
     private var workspaces: [Workspace] {
-        [.sample] + library.workspaces()
+        [.sample] + library.workspaces().filter { !library.isArchived(id: $0.id) }
+    }
+
+    private var archivedWorkspaces: [Workspace] {
+        library.workspaces().filter { library.isArchived(id: $0.id) }
     }
 
     /// The webview workspace exists only when Settings enables it, and it is
@@ -39,6 +47,8 @@ struct ContentView: View {
                 onOpenFolder: { showFolderImporter = true },
                 onConnect: { showConnections = true },
                 onSettings: { showSettings = true },
+                onShowArchive: archivedWorkspaces.isEmpty ? nil : { showArchivedWorkspaces = true },
+                onShowInbox: shareInboxItems.isEmpty ? nil : { showShareInbox = true },
                 onRemove: remove
             )
             .toolbar(.hidden, for: .navigationBar)
@@ -48,17 +58,21 @@ struct ContentView: View {
                     WorkspaceBrowserView(
                         workspace: workspace,
                         onQuickOpen: { quickOpenWorkspace = workspace },
-                        onOpenWebIDE: { navigationPath.append(.web($0)) }
+                        onOpenWebIDE: { navigationPath.append(.web($0)) },
+                        onOpenDefinition: openDefinition
                     )
                 case .directory(let workspace, let path):
                     WorkspaceBrowserView(
                         workspace: workspace,
                         directoryPath: path,
                         onQuickOpen: { quickOpenWorkspace = workspace },
-                        onOpenWebIDE: { navigationPath.append(.web($0)) }
+                        onOpenWebIDE: { navigationPath.append(.web($0)) },
+                        onOpenDefinition: openDefinition
                     )
                 case .file(let file):
-                    EditorScreenView(file: file)
+                    EditorScreenView(file: file, onOpenDefinition: openDefinition)
+                case .definition(let file, let line, let column):
+                    EditorScreenView(file: file, initialPosition: (line, column), onOpenDefinition: openDefinition)
                 case .web(let url):
                     WebWorkspaceView(urlString: url)
                 }
@@ -77,13 +91,15 @@ struct ContentView: View {
                 quickOpenWorkspace = nil
                 navigationPath.append(.file(file))
             }
-            .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showConnections) {
             NavigationStack {
                 ConnectScreen(
                     onWorkspace: { workspace in
                         library = WorkspaceLibrary.load()
+                        if library.isArchived(id: workspace.id) {
+                            restore(workspace)
+                        }
                         navigationPath.append(.workspace(workspace))
                     },
                     onOpenWebIDE: { url in
@@ -91,13 +107,45 @@ struct ContentView: View {
                     }
                 )
             }
-            .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
                 SettingsScreen()
             }
-            .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showArchivedWorkspaces) {
+            NavigationStack {
+                List(archivedWorkspaces) { workspace in
+                    Button {
+                        restore(workspace)
+                        showArchivedWorkspaces = false
+                    } label: {
+                        Label(workspace.name, systemImage: "arrow.uturn.backward")
+                            .frame(minHeight: IDETheme.minimumHitTarget)
+                    }
+                    .accessibilityHint("Restore this workspace to the list")
+                }
+                .navigationTitle("Archived Workspaces")
+                .toolbar {
+                    Button("Done") { showArchivedWorkspaces = false }
+                }
+            }
+        }
+        .sheet(isPresented: $showShareInbox) { shareInbox }
+        .task {
+            for workspace in library.workspaces() where !workspace.isGitHub && !workspace.isSSH {
+                guard activeFolderAccess[workspace.id] == nil,
+                      let url = workspace.rootURL, url.startAccessingSecurityScopedResource() else { continue }
+                activeFolderAccess[workspace.id] = url
+            }
+            refreshShareInbox()
+        }
+        .onDisappear {
+            for url in activeFolderAccess.values { url.stopAccessingSecurityScopedResource() }
+            activeFolderAccess.removeAll()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshShareInbox() }
         }
         .alert("Couldn't open folder", isPresented: Binding(
             get: { importError != nil },
@@ -109,20 +157,101 @@ struct ContentView: View {
         }
     }
 
+    private var shareInbox: some View {
+        NavigationStack {
+            List(shareInboxItems) { item in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.fileName)
+                        .font(.headline)
+                    let destinations = workspaces.filter { $0.rootURL != nil }
+                    if destinations.isEmpty {
+                        Text("Open a folder or connect a workspace to import this file.")
+                            .font(.footnote)
+                            .foregroundStyle(IDETheme.secondary)
+                    } else {
+                        Menu("Import into workspace", systemImage: "square.and.arrow.down") {
+                            ForEach(destinations) { workspace in
+                                Button(workspace.name) { importSharedFile(item, into: workspace) }
+                            }
+                        }
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                    }
+                }
+                .swipeActions {
+                    Button("Discard", systemImage: "trash", role: .destructive) {
+                        discardSharedFile(item)
+                    }
+                }
+            }
+            .overlay {
+                if shareInboxItems.isEmpty {
+                    ContentUnavailableView("No shared files", systemImage: "tray")
+                }
+            }
+            .navigationTitle("Shared Files")
+            .toolbar { Button("Done") { showShareInbox = false } }
+        }
+        .alert("Couldn't process shared file", isPresented: Binding(
+            get: { shareInboxError != nil },
+            set: { if !$0 { shareInboxError = nil } }
+        )) {
+            Button("OK", role: .cancel) { shareInboxError = nil }
+        } message: {
+            Text(shareInboxError ?? "")
+        }
+    }
+
+    @State private var shareInboxError: String?
+
+    private func refreshShareInbox() {
+        shareInboxItems = (try? ShareInbox.items()) ?? []
+    }
+
+    private func importSharedFile(_ item: ShareInbox.Item, into workspace: Workspace) {
+        guard let directory = workspace.rootURL else { return }
+        do {
+            _ = try ShareInbox.write(item, into: directory)
+        } catch {
+            shareInboxError = error.localizedDescription
+            return
+        }
+        do {
+            try ShareInbox.remove(item)
+            refreshShareInbox()
+            Haptics.success()
+        } catch {
+            shareInboxError = "The file was imported, but its inbox copy could not be removed. \(error.localizedDescription)"
+        }
+    }
+
+    private func discardSharedFile(_ item: ShareInbox.Item) {
+        do {
+            try ShareInbox.remove(item)
+            refreshShareInbox()
+        } catch {
+            shareInboxError = error.localizedDescription
+        }
+    }
+
     private func handleFolderImport(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-            guard url.startAccessingSecurityScopedResource() else {
+            let id = "local:" + url.standardizedFileURL.path
+            let needsAccess = activeFolderAccess[id] == nil
+            guard !needsAccess || url.startAccessingSecurityScopedResource() else {
                 importError = "iOS did not grant access to that folder. Try one from On My iPhone or iCloud Drive."
                 return
             }
-            activeFolderAccess.append(url)
             do {
-                try library.upsert(local: url, name: url.lastPathComponent)
-                library.save()
+                var updated = WorkspaceLibrary.load()
+                try updated.upsert(local: url, name: url.lastPathComponent)
+                try updated.persist()
+                library = updated
+                if needsAccess { activeFolderAccess[id] = url }
                 Haptics.success()
             } catch {
+                if needsAccess { url.stopAccessingSecurityScopedResource() }
                 importError = error.localizedDescription
             }
         case .failure(let error):
@@ -131,9 +260,28 @@ struct ContentView: View {
     }
 
     private func remove(_ workspace: Workspace) {
-        library.remove(id: workspace.id)
+        library = WorkspaceLibrary.load()
+        if workspace.isGitHub || workspace.isSSH {
+            library.archiveRemote(id: workspace.id)
+            if workspace.isSSH {
+                Task { await WorkspaceSync.shared.disconnectSSH(workspaceID: workspace.id) }
+            }
+        } else {
+            library.remove(id: workspace.id)
+            activeFolderAccess.removeValue(forKey: workspace.id)?.stopAccessingSecurityScopedResource()
+        }
         library.save()
         Haptics.medium()
+    }
+
+    private func restore(_ workspace: Workspace) {
+        library = WorkspaceLibrary.load()
+        library.restoreRemote(id: workspace.id)
+        library.save()
+    }
+
+    private func openDefinition(_ file: CodeFile, line: Int, column: Int) {
+        navigationPath.append(.definition(file, line: line, column: column))
     }
 }
 
@@ -143,6 +291,8 @@ private struct HomeScreen: View {
     let onOpenFolder: () -> Void
     let onConnect: () -> Void
     let onSettings: () -> Void
+    let onShowArchive: (() -> Void)?
+    let onShowInbox: (() -> Void)?
     let onRemove: (Workspace) -> Void
 
     var body: some View {
@@ -173,12 +323,31 @@ private struct HomeScreen: View {
                     .buttonStyle(.plain)
                     .contextMenu {
                         if !workspace.isSample {
-                            Button("Remove from list", systemImage: "trash", role: .destructive) {
+                            Button(
+                                workspace.isGitHub || workspace.isSSH ? "Archive workspace" : "Remove from list",
+                                systemImage: workspace.isGitHub || workspace.isSSH ? "archivebox" : "trash"
+                            ) {
                                 onRemove(workspace)
                             }
                         }
                     }
                     rowDivider
+                }
+
+                if let onShowArchive {
+                    Button(action: onShowArchive) {
+                        Label("Archived workspaces", systemImage: "archivebox")
+                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
+                    }
+                    .padding(.top, 8)
+                }
+
+                if let onShowInbox {
+                    Button(action: onShowInbox) {
+                        Label("Shared files", systemImage: "tray")
+                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
+                    }
+                    .padding(.top, 8)
                 }
 
                 if let webURL {
@@ -244,7 +413,7 @@ private struct HomeScreen: View {
                 }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isPrimary ? IDETheme.oledBlack : IDETheme.secondary)
+        .foregroundStyle(isPrimary ? IDETheme.onAccent : IDETheme.secondary)
     }
 }
 
@@ -324,25 +493,31 @@ private struct WorkspaceBrowserView: View {
     var directoryPath: String
     let onQuickOpen: () -> Void
     let onOpenWebIDE: (String) -> Void
+    let onOpenDefinition: (CodeFile, Int, Int) -> Void
 
     init(
         workspace: Workspace,
         directoryPath: String = "",
         onQuickOpen: @escaping () -> Void,
-        onOpenWebIDE: @escaping (String) -> Void
+        onOpenWebIDE: @escaping (String) -> Void,
+        onOpenDefinition: @escaping (CodeFile, Int, Int) -> Void
     ) {
         _workspace = State(initialValue: workspace)
         self.directoryPath = directoryPath
         self.onQuickOpen = onQuickOpen
         self.onOpenWebIDE = onOpenWebIDE
+        self.onOpenDefinition = onOpenDefinition
     }
 
     @State private var showGit = false
     @State private var showTerminal = false
     @State private var showPorts = false
+    @State private var showSideEditor = false
+    @State private var sideFile: CodeFile?
     @State private var isSyncing = false
     @State private var syncNote: String?
     @StateObject private var status = ConnectionStatus()
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var entries: [WorkspaceEntry] {
         WorkspaceContent.entries(in: workspace, at: directoryPath)
@@ -378,6 +553,14 @@ private struct WorkspaceBrowserView: View {
                         }
                         .listRowBackground(IDETheme.chassis)
                         .listRowSeparatorTint(IDETheme.elevated)
+                        .contextMenu {
+                            if horizontalSizeClass == .regular && !entry.isDirectory {
+                                Button("Edit beside files", systemImage: "sidebar.right") {
+                                    sideFile = entry.file
+                                    showSideEditor = true
+                                }
+                            }
+                        }
                     }
                 } header: {
                     Text(directoryPath.isEmpty ? "Files" : directoryPath)
@@ -441,7 +624,6 @@ private struct WorkspaceBrowserView: View {
             NavigationStack {
                 GitScreen(workspace: workspace) { workspace = $0 }
             }
-            .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showTerminal) {
             TerminalSheet(workspace: workspace)
@@ -449,7 +631,29 @@ private struct WorkspaceBrowserView: View {
         .sheet(isPresented: $showPorts) {
             PortsSheet(workspace: workspace)
         }
-        .task(id: workspace.id) { await describeConnection() }
+        .inspector(isPresented: $showSideEditor) {
+            if let sideFile {
+                NavigationStack {
+                    EditorScreenView(file: sideFile, onOpenDefinition: { file, line, column in
+                        showSideEditor = false
+                        onOpenDefinition(file, line, column)
+                    })
+                        .id(sideFile.id)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Close pane", systemImage: "sidebar.right") { showSideEditor = false }
+                            }
+                        }
+                }
+                .inspectorColumnWidth(min: 340, ideal: 500, max: 760)
+            }
+        }
+        .onAppear {
+            if let latest = WorkspaceLibrary.load().githubBinding(id: workspace.id) {
+                workspace.github = latest
+            }
+            describeConnection()
+        }
         .onDisappear { status.reset() }
     }
 
@@ -457,9 +661,9 @@ private struct WorkspaceBrowserView: View {
     /// into a live latency readout while the workspace is on screen.
     private func describeConnection() {
         if let github = workspace.github {
-            status.update(.online(host: github.fullName, protocolName: "GITHUB", latency: 0))
+            status.update(.unmeasured(host: github.fullName, protocolName: "GITHUB"))
         } else if let ssh = workspace.ssh {
-            status.update(.online(host: ssh.label, protocolName: "SSH", latency: 0))
+            status.update(.unmeasured(host: ssh.label, protocolName: "SSH"))
         } else {
             status.update(.local)
         }

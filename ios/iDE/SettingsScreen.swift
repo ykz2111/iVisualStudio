@@ -5,6 +5,7 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("ide.haptics.enabled") private var haptics = true
+    @AppStorage("ide.appearance") private var appearance: IDEAppearance = .dark
     @AppStorage("ide.editor.codeSize") private var codeSize = 13.5
     @AppStorage("ide.advanced.webview") private var advancedWeb = false
     @AppStorage("ide.advanced.webURL") private var webURL = ""
@@ -12,10 +13,19 @@ struct SettingsScreen: View {
     @AppStorage("ide.assist.endpoint") private var assistEndpoint = ""
     @AppStorage("ide.assist.model") private var assistModel = ""
     @State private var assistKey = KeychainStore.read(KeychainStore.assistKeyAccount) ?? ""
+    @State private var credentialError: String?
+    @State private var isErasingCredentials = false
 
     var body: some View {
         Form {
             Section("Editor") {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(IDEAppearance.allCases, id: \.self) { mode in
+                        Text(mode.rawValue.capitalized).tag(mode)
+                    }
+                }
+                .listRowBackground(IDETheme.chassis)
+
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Code size")
@@ -104,27 +114,20 @@ struct SettingsScreen: View {
 
             Section {
                 Button(role: .destructive) {
-                    KeychainStore.remove(KeychainStore.githubTokenAccount)
-                    KeychainStore.remove(KeychainStore.sshKeyAccount)
-                    KeychainStore.remove(KeychainStore.sshPasswordAccount)
-                    KeychainStore.remove(KeychainStore.assistKeyAccount)
-                    for entry in WorkspaceLibrary.load().ssh {
-                        KeychainStore.remove(KeychainStore.sshWorkspaceKeyAccount(for: entry.id))
-                        KeychainStore.remove(KeychainStore.sshWorkspacePasswordAccount(for: entry.id))
-                        KeychainStore.remove(KeychainStore.sshFingerprintAccount(for: entry.id))
-                    }
-                    Haptics.medium()
+                    isErasingCredentials = true
+                    Task { await eraseCredentials() }
                 } label: {
                     Text("Erase stored credentials")
                         .frame(minHeight: IDETheme.recommendedHitTarget)
                 }
+                .disabled(isErasingCredentials)
                 .listRowBackground(IDETheme.chassis)
             } header: {
                 Text("CREDENTIALS")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(IDETheme.secondary)
             } footer: {
-                Text("Removes the GitHub token and the SSH key or password from the Keychain. Workspaces stay on device. No account exists, so there is nothing else to delete (5.1.1(v)).")
+                Text("Clears provider credentials, SSH host trust, and the model key. Disconnects active SSH sessions.")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(IDETheme.muted)
             }
@@ -141,11 +144,34 @@ struct SettingsScreen: View {
         .background(IDETheme.canvas)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Couldn't erase credentials", isPresented: Binding(
+            get: { credentialError != nil },
+            set: { if !$0 { credentialError = nil } }
+        )) {
+            Button("OK", role: .cancel) { credentialError = nil }
+        } message: {
+            Text(credentialError ?? "")
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") { dismiss() }
                     .frame(minHeight: IDETheme.minimumHitTarget)
             }
+        }
+    }
+
+    private func eraseCredentials() async {
+        defer { isErasingCredentials = false }
+        do {
+            var library = WorkspaceLibrary.load()
+            library.clearLegacyHostTrust()
+            try library.persist()
+            try KeychainStore.removeAll()
+            assistKey = ""
+            await WorkspaceSync.shared.disconnectAllSSH()
+            Haptics.medium()
+        } catch {
+            credentialError = error.localizedDescription
         }
     }
 }

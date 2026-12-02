@@ -1,17 +1,22 @@
+import SafariServices
 import SwiftUI
 
-/// S10 · Ports. Reads the host's listening sockets and offers a copyable URL,
-/// which is the whole point of forwarding on a phone: the app is where the URL
-/// comes from, Safari is where it opens.
+/// Lists host sockets and opens a temporary loopback HTTP preview on demand.
 struct PortsSheet: View {
     let workspace: Workspace
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var ports: [ListeningPort] = []
     @State private var isLoading = true
     @State private var error: String?
+    @State private var forwardingPort: Int?
+    @State private var forward: SSHLocalForward?
+    @State private var preview: PortPreview?
+    @State private var previewTask: Task<Void, Never>?
+    @State private var previewGeneration = UUID()
 
     var body: some View {
         NavigationStack {
@@ -80,6 +85,18 @@ struct PortsSheet: View {
                                 .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(IDETheme.secondary)
                                 .lineLimit(1)
+                            Button {
+                                startPreview(port.port)
+                            } label: {
+                                Label(
+                                    forwardingPort == port.port ? "Starting preview…" : "Preview HTTP over SSH",
+                                    systemImage: "lock"
+                                )
+                                .font(.system(size: 13, weight: .semibold))
+                                .frame(minHeight: IDETheme.minimumHitTarget)
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(forwardingPort != nil)
                         }
                         .padding(.vertical, 4)
                         .listRowBackground(IDETheme.chassis)
@@ -116,9 +133,61 @@ struct PortsSheet: View {
             }
             .task { await load() }
         }
-        .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .sheet(item: $preview, onDismiss: stopPreview) { item in
+            SafariPortPreview(url: item.url, onDone: stopPreview)
+                .ignoresSafeArea()
+        }
+        .onDisappear { stopPreview() }
+        .onChange(of: scenePhase) { _, value in
+            if value == .background { stopPreview() }
+        }
+    }
+
+    private func startPreview(_ port: Int) {
+        guard let binding = workspace.ssh, forwardingPort == nil else { return }
+        error = nil
+        forwardingPort = port
+        let generation = previewGeneration
+        previewTask = Task { @MainActor in
+            do {
+                try await WorkspaceSync.shared.ensureSSHSession(workspaceID: workspace.id, binding: binding)
+                try Task.checkCancellation()
+                guard let session = await WorkspaceSync.shared.sshConnection(workspaceID: workspace.id) else {
+                    throw SSHError.transport("The SSH session closed. Reconnect and try again.")
+                }
+                let active = try await SSHLocalForward.start(session: session, remotePort: port) { message in
+                    guard generation == previewGeneration else { return }
+                    stopPreview()
+                    error = message
+                }
+                guard generation == previewGeneration, !Task.isCancelled else {
+                    active.stop()
+                    return
+                }
+                forward = active
+                preview = PortPreview(url: active.url)
+                await active.waitUntilClosed()
+                guard generation == previewGeneration, !Task.isCancelled else { return }
+                stopPreview()
+                error = "The SSH preview session closed."
+            } catch {
+                guard generation == previewGeneration, !Task.isCancelled else { return }
+                stopPreview()
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    private func stopPreview() {
+        previewGeneration = UUID()
+        previewTask?.cancel()
+        previewTask = nil
+        forward?.stop()
+        forward = nil
+        preview = nil
+        forwardingPort = nil
     }
 
     private func load() async {
@@ -136,9 +205,45 @@ struct PortsSheet: View {
                 workspaceID: workspace.id,
                 command: "ss -ltnH 2>/dev/null || netstat -ltn 2>/dev/null"
             ) { _, _ in }
+            guard result.succeeded else { throw SSHError.commandFailed(result.combined) }
             ports = ListeningPort.parse(result.stdout, host: binding.host)
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+}
+
+private struct PortPreview: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+private struct SafariPortPreview: UIViewControllerRepresentable {
+    let url: URL
+    let onDone: @MainActor () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onDone: onDone)
+    }
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let controller = SFSafariViewController(url: url)
+        controller.delegate = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+        let onDone: @MainActor () -> Void
+
+        init(onDone: @escaping @MainActor () -> Void) {
+            self.onDone = onDone
+        }
+
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            onDone()
         }
     }
 }
