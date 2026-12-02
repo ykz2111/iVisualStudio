@@ -7,3 +7,6 @@
 # SwiftPM build products for the ios test harness
 ios/.build/
 ios/Harness/*/.build/
+
+# Generated GitLab Pages site
+/public/

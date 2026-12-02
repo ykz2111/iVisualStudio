@@ -7,10 +7,13 @@
 
   <br />
 
-  <img src="./brand/badges/alternatives/B2a.svg" alt="TestFlight" height="26" />
-  <img src="./brand/badges/alternatives/B1a.svg" alt="Codespaces" height="26" />
-  <img src="./brand/badges/alternatives/B4a.svg" alt="Thumb zone" height="26" />
-  <img src="./brand/badges/alternatives/B3a.svg" alt="OLED" height="26" />
+  <p>
+    <a href="https://groovelabzzz.gitlab.io/iVisual-Studio/"><strong>Visit the website</strong></a> ·
+    <a href="https://groovelabzzz.gitlab.io/iVisual-Studio/ide-mobile-studio.html">Try the studio</a> ·
+    <a href="./docs/IOS-PORT-PLAN.md">Read the roadmap</a>
+  </p>
+  <a href="https://gitlab.com/groovelabzzz/iVisual-Studio/-/pipelines"><img src="https://gitlab.com/groovelabzzz/iVisual-Studio/badges/main/pipeline.svg" alt="GitLab Pages pipeline status" /></a>
+  <p>A native iOS workspace for code, Git, and remote development. Currently in development.</p>
 </div>
 
 ---
@@ -28,7 +31,7 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 ## Interactive Playground & Brand Studio
 
-Open the single live interactive studio, **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)**, in any browser to:
+Visit the **[GitLab Pages website](https://groovelabzzz.gitlab.io/iVisual-Studio/)** or open the **[interactive studio](https://groovelabzzz.gitlab.io/iVisual-Studio/ide-mobile-studio.html)** in your browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
    - Tap the **Dynamic Island Tunnel Pill** (demo label `codespace-main · 14ms`, not a measurement) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
    - Tap the **48pt Ergonomic Thumb-Zone Coding Bar** (`{ }`, `=>`, `⌘P`, `RUN ▶`, `lpBOT`, `3000`, `GIT`, `SSH`) to insert snippets, open the iOS Bottom-Sheet Command Palette, run builds in the pull-up terminal sheet, or invoke `lpBOT` AI refactoring.
@@ -116,3 +119,15 @@ This section describes what is present in `ios/iDE/` now, rather than treating t
 The single live HTML studio, `ide-mobile-studio.html`, is an interactive design/playground prototype separate from the native SwiftUI implementation. The previous v1 is preserved at `archive/ide-mobile-studio-v1-2026-11-30.html`, not as a second entrypoint. `docs/IOS-PORT-PLAN.md` and `docs/DESIGN-PLAN.md` describe intended scope and acceptance gates, so planned items should not be read as implemented unless listed above.
 
 For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory. App Review notes are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md).
+
+
+## GitLab Pages
+
+The product website lives in `site/`. GitLab CI builds and publishes it automatically on changes to the default branch. The deployment includes the interactive studio, its linked documents, and the brand assets used by both pages.
+
+```sh
+python3 scripts/build-pages.py
+python3 -m http.server 8000 --directory public
+```
+
+Open `http://localhost:8000` to preview. The build uses Python’s standard library. GitLab supplies `CI_PAGES_URL` for the canonical URL and social preview metadata, including projects with unique Pages domains. The deployed URL appears in **Deploy → Pages** and the `gitlab-pages` environment.
