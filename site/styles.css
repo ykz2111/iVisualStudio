@@ -125,10 +125,10 @@ h3 { font-weight: 600; font-size: 18px; letter-spacing: -.3px; margin: 0 0 10px;
 }
 @media (max-width: 390px) {
   .wrap { padding-inline: 20px; }
-  .phone { padding-inline: 8px; border-radius: 28px; }
+  .phone { padding-inline: 7px; border-radius: 28px; }
   .line-numbers, pre { font-size: 10px; }
   .code-surface { gap: 9px; padding-inline: 9px; }
-  .coding-bar { gap: 6px; }
+  .coding-bar { grid-template-columns: repeat(4, minmax(44px, 1fr)) minmax(56px, 1.3fr); }
   .feature-list article { gap: 14px; }
   .hero-actions { align-items: flex-start; flex-direction: column; }
   .studio-details > div { font-size: 12px; }
