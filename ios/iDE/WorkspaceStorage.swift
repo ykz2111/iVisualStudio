@@ -145,6 +145,38 @@ struct WorkspaceLibrary: Codable {
     var local: [LocalEntry] = []
     var github: [GitHubEntry] = []
     var ssh: [SSHEntry] = []
+    private var archivedRemoteIDs: Set<String>?
+
+    func isArchived(id: String) -> Bool {
+        archivedRemoteIDs?.contains(id) == true
+    }
+
+    func githubBinding(id: String) -> GitHubBinding? {
+        github.first { $0.id == id }.map { binding(for: $0) }
+    }
+
+    private func binding(for entry: GitHubEntry) -> GitHubBinding {
+        GitHubBinding(
+            owner: entry.owner,
+            repo: entry.repo,
+            branch: entry.branch,
+            baseCommit: entry.baseCommit,
+            baseTree: entry.baseTree,
+            blobs: entry.mirror
+        )
+    }
+
+    mutating func archiveRemote(id: String) {
+        archivedRemoteIDs = (archivedRemoteIDs ?? []).union([id])
+    }
+
+    mutating func restoreRemote(id: String) {
+        archivedRemoteIDs?.remove(id)
+    }
+
+    mutating func clearLegacyHostTrust() {
+        for index in ssh.indices { ssh[index].fingerprint = nil }
+    }
 
     static func load() -> WorkspaceLibrary {
         guard let data = try? Data(contentsOf: WorkspaceStorage.libraryFile),
@@ -162,13 +194,16 @@ struct WorkspaceLibrary: Codable {
 
     func save() {
         do {
-            try WorkspaceStorage.ensureDirectory(WorkspaceStorage.root)
-            let encoder = JSONEncoder()
-            let data = try encoder.encode(self)
-            try data.write(to: WorkspaceStorage.libraryFile, options: .atomic)
+            try persist()
         } catch {
             // Losing the library is recoverable; a crash mid-edit is not.
         }
+    }
+
+    func persist() throws {
+        try WorkspaceStorage.ensureDirectory(WorkspaceStorage.root)
+        let data = try JSONEncoder().encode(self)
+        try data.write(to: WorkspaceStorage.libraryFile, options: .atomic)
     }
 
     @discardableResult
@@ -214,21 +249,12 @@ struct WorkspaceLibrary: Codable {
                 relativeTo: nil,
                 bookmarkDataIsStale: &stale
             ) else { continue }
-            _ = url.startAccessingSecurityScopedResource()
             result.append(Workspace(id: entry.id, name: entry.name, rootURL: url))
         }
 
         for entry in github {
             let root = WorkspaceStorage.workspaceDirectory(for: entry.id)
-            let binding = GitHubBinding(
-                owner: entry.owner,
-                repo: entry.repo,
-                branch: entry.branch,
-                baseCommit: entry.baseCommit,
-                baseTree: entry.baseTree,
-                blobs: entry.mirror
-            )
-            result.append(Workspace(id: entry.id, name: entry.name, rootURL: root, github: binding))
+            result.append(Workspace(id: entry.id, name: entry.name, rootURL: root, github: binding(for: entry)))
         }
 
         for entry in ssh {
@@ -256,6 +282,7 @@ struct WorkspaceLibrary: Codable {
         local.removeAll { $0.id == id }
         github.removeAll { $0.id == id }
         ssh.removeAll { $0.id == id }
+        restoreRemote(id: id)
     }
 
     mutating func storeGithub(id: String, name: String, binding: GitHubBinding) {
@@ -310,7 +337,11 @@ struct WorkspaceLibrary: Codable {
     }
 
     static func saveMirror(_ mirror: Mirror, id: String) {
-        try? WorkspaceStorage.ensureDirectory(WorkspaceStorage.root)
-        try? JSONEncoder().encode(mirror).write(to: WorkspaceStorage.mirrorFile(for: id), options: .atomic)
+        try? writeMirror(mirror, id: id)
+    }
+
+    static func writeMirror(_ mirror: Mirror, id: String) throws {
+        try WorkspaceStorage.ensureDirectory(WorkspaceStorage.root)
+        try JSONEncoder().encode(mirror).write(to: WorkspaceStorage.mirrorFile(for: id), options: .atomic)
     }
 }

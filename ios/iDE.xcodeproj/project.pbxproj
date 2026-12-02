@@ -6,8 +6,59 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		3BBA785BC4E7492A802936A1 /* NIOPosix in Frameworks */ = {isa = PBXBuildFile; productRef = 7E4812DC6DCE47ABA7A3CFE0 /* NIOPosix */; };
+		F51F8994D95245039AF1C30C /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = ABAF20256E5747B0AFAD2D04 /* SwiftTerm */; };
+		AC7100000000000000000008 /* TaskActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7100000000000000000002 /* TaskActivityWidget.swift */; };
+		AC7100000000000000000009 /* TaskLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7100000000000000000003 /* TaskLiveActivityAttributes.swift */; };
+		AC7100000000000000000010 /* TaskLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7100000000000000000003 /* TaskLiveActivityAttributes.swift */; };
+		AC7100000000000000000011 /* TaskActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AC7100000000000000000005 /* TaskActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AC7200000000000000000008 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7200000000000000000002 /* ShareViewController.swift */; };
+		AC7200000000000000000009 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7200000000000000000003 /* ShareInbox.swift */; };
+		AC7200000000000000000011 /* iDEShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AC7200000000000000000005 /* iDEShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AC7100000000000000000014 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC7100000000000000000006;
+			remoteInfo = TaskActivity;
+		};
+		AC7200000000000000000014 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC7200000000000000000006;
+			remoteInfo = iDEShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AC7100000000000000000012 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AC7100000000000000000011 /* TaskActivity.appex in Embed App Extensions */,
+				AC7200000000000000000011 /* iDEShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		AA0000000000000000000006 /* iDE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iDE.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC7100000000000000000002 /* TaskActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskActivityWidget.swift; sourceTree = "<group>"; };
+		AC7100000000000000000003 /* TaskLiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLiveActivityAttributes.swift; sourceTree = "<group>"; };
+		AC7100000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC7100000000000000000005 /* TaskActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TaskActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC7200000000000000000002 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		AC7200000000000000000003 /* ShareInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareInbox.swift; path = iDE/ShareInbox.swift; sourceTree = SOURCE_ROOT; };
+		AC7200000000000000000005 /* iDEShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = iDEShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +74,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3BBA785BC4E7492A802936A1 /* NIOPosix in Frameworks */,
+				F51F8994D95245039AF1C30C /* SwiftTerm in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -33,6 +86,8 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000004 /* iDE */,
+				AC7100000000000000000001 /* TaskActivity */,
+				AC7200000000000000000001 /* iDEShare */,
 				AA0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,8 +96,29 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000006 /* iDE.app */,
+				AC7100000000000000000005 /* TaskActivity.appex */,
+				AC7200000000000000000005 /* iDEShare.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AC7100000000000000000001 /* TaskActivity */ = {
+			isa = PBXGroup;
+			children = (
+				AC7100000000000000000002 /* TaskActivityWidget.swift */,
+				AC7100000000000000000003 /* TaskLiveActivityAttributes.swift */,
+				AC7100000000000000000004 /* Info.plist */,
+			);
+			path = TaskActivity;
+			sourceTree = "<group>";
+		};
+		AC7200000000000000000001 /* iDEShare */ = {
+			isa = PBXGroup;
+			children = (
+				AC7200000000000000000002 /* ShareViewController.swift */,
+				AC7200000000000000000003 /* ShareInbox.swift */,
+			);
+			path = iDEShare;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -55,10 +131,13 @@
 				AA0000000000000000000007 /* Sources */,
 				AA0000000000000000000008 /* Frameworks */,
 				AA0000000000000000000009 /* Resources */,
+				AC7100000000000000000012 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AC7100000000000000000013 /* PBXTargetDependency */,
+				AC7200000000000000000013 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000004 /* iDE */,
@@ -67,11 +146,43 @@
 			packageProductDependencies = (
 				2FC4200DDB345BA5129318C6 /* NIOSSH */,
 				FDCDE01900C7351232043BA0 /* NIOCore */,
+				7E4812DC6DCE47ABA7A3CFE0 /* NIOPosix */,
 				C54F7794F61E4504A122B37E /* Crypto */,
+				ABAF20256E5747B0AFAD2D04 /* SwiftTerm */,
 			);
 			productName = iDE;
 			productReference = AA0000000000000000000006 /* iDE.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AC7100000000000000000006 /* TaskActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC7100000000000000000015 /* Build configuration list for PBXNativeTarget "TaskActivity" */;
+			buildPhases = (
+				AC7100000000000000000007 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TaskActivity;
+			productName = TaskActivity;
+			productReference = AC7100000000000000000005 /* TaskActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		AC7200000000000000000006 /* iDEShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC7200000000000000000015 /* Build configuration list for PBXNativeTarget "iDEShare" */;
+			buildPhases = (
+				AC7200000000000000000007 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = iDEShare;
+			productName = iDEShare;
+			productReference = AC7200000000000000000005 /* iDEShare.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -101,12 +212,15 @@
 				619BD4FFB9D5CB613E55797F /* XCRemoteSwiftPackageReference "swift-nio-ssh" */,
 				2B0A53F972E1DFEF24DA946E /* XCRemoteSwiftPackageReference "swift-nio" */,
 				D77D3E26B61D517D4E22E1D5 /* XCRemoteSwiftPackageReference "swift-crypto" */,
+				F94B14614FA24550B20A799A /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 			);
 			productRefGroup = AA0000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				AA0000000000000000000005 /* iDE */,
+				AC7100000000000000000006 /* TaskActivity */,
+				AC7200000000000000000006 /* iDEShare */,
 			);
 		};
 /* End PBXProject section */
@@ -126,10 +240,42 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AC7100000000000000000010 /* TaskLiveActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC7100000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC7100000000000000000008 /* TaskActivityWidget.swift in Sources */,
+				AC7100000000000000000009 /* TaskLiveActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC7200000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC7200000000000000000008 /* ShareViewController.swift in Sources */,
+				AC7200000000000000000009 /* ShareInbox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AC7100000000000000000013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AC7100000000000000000006 /* TaskActivity */;
+			targetProxy = AC7100000000000000000014 /* PBXContainerItemProxy */;
+		};
+		AC7200000000000000000013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AC7200000000000000000006 /* iDEShare */;
+			targetProxy = AC7200000000000000000014 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA000000000000000000000C /* Debug */ = {
@@ -153,6 +299,7 @@
 				CLANG_WARN_INT_CONVERSION = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -170,6 +317,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -201,6 +349,7 @@
 				CLANG_WARN_INT_CONVERSION = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -212,6 +361,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -225,23 +375,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/iDE.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = iVisualStudio;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -254,27 +402,87 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/iDE.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = iVisualStudio;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AC7100000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TaskActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "iVisualStudio Tasks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide.taskactivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AC7100000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TaskActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "iVisualStudio Tasks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide.taskactivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AC7200000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/iDEShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Share-Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = iVisualStudio;
+				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AC7200000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/iDEShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Share-Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = iVisualStudio;
+				PRODUCT_BUNDLE_IDENTIFIER = com.groovelabs.ide.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -296,6 +504,24 @@
 			buildConfigurations = (
 				AA000000000000000000000E /* Debug */,
 				AA000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC7100000000000000000015 /* Build configuration list for PBXNativeTarget "TaskActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC7100000000000000000016 /* Debug */,
+				AC7100000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC7200000000000000000015 /* Build configuration list for PBXNativeTarget "iDEShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC7200000000000000000016 /* Debug */,
+				AC7200000000000000000017 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -327,6 +553,14 @@
 				minimumVersion = 4.0.0;
 			};
 		};
+		F94B14614FA24550B20A799A /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.17.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -344,6 +578,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2B0A53F972E1DFEF24DA946E /* XCRemoteSwiftPackageReference "swift-nio" */;
 			productName = NIOCore;
+		};
+		7E4812DC6DCE47ABA7A3CFE0 /* NIOPosix */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2B0A53F972E1DFEF24DA946E /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOPosix;
+		};
+		ABAF20256E5747B0AFAD2D04 /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F94B14614FA24550B20A799A /* XCRemoteSwiftPackageReference "SwiftTerm" */;
+			productName = SwiftTerm;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

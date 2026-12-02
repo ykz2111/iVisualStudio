@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// S2 · Connect — the one form that adds a transport. GitHub first (REST git, no
 /// helper binary), then SSH, then the local folder import the home screen owns.
@@ -31,6 +32,15 @@ struct ConnectScreen: View {
     @State private var cloning = false
     @State private var tokenClearTask: Task<Void, Never>?
 
+    // Codespaces access is separate from the GitHub REST Git token.
+    @AppStorage("ide.codespaces.clientID") private var codespacesClientID = ""
+    @State private var codespacesSignedIn = false
+    @State private var codespacesLogin: String?
+    @State private var codespaces: [CodespacesClient.Codespace] = []
+    @State private var codespacesCode: CodespacesClient.DeviceCode?
+    @State private var codespacesTask: Task<Void, Never>?
+    @State private var codespacesError: String?
+
     // GitLab Web IDE
     @State private var gitlabProject = ""
     @State private var gitlabBranch = ""
@@ -54,6 +64,7 @@ struct ConnectScreen: View {
     var body: some View {
         Form {
             githubSection
+            codespacesSection
             webIDESection
             sshSection
             advancedSection
@@ -76,6 +87,11 @@ struct ConnectScreen: View {
                 privateKey = stored
             }
         }
+        .task {
+            codespacesSignedIn = KeychainStore.read(CodespacesClient.tokenAccount) != nil
+            if codespacesSignedIn { startCodespacesRequest() }
+        }
+        .onDisappear { codespacesTask?.cancel() }
         .alert("Verify SSH host key", isPresented: Binding(
             get: { sshTrustPrompt != nil },
             set: { if !$0 { sshTrustPrompt = nil } }
@@ -104,26 +120,139 @@ struct ConnectScreen: View {
         }
     }
 
+    private var codespacesSection: some View {
+        Section {
+            if codespacesSignedIn {
+                if let codespacesLogin {
+                    LabeledContent("Signed in as", value: codespacesLogin)
+                        .listRowBackground(IDETheme.chassis)
+                }
+                if codespaces.isEmpty, codespacesTask == nil, codespacesError == nil {
+                    Text("No Codespaces found for this account.")
+                        .foregroundStyle(IDETheme.secondary)
+                        .listRowBackground(IDETheme.chassis)
+                }
+                ForEach(codespaces) { codespace in
+                    if let url = codespace.editorURL {
+                        Button {
+                            onOpenWebIDE(url.absoluteString)
+                            dismiss()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(codespace.title)
+                                Text("\(codespace.state) · Web IDE")
+                                    .font(.footnote)
+                                    .foregroundStyle(IDETheme.secondary)
+                            }
+                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
+                        }
+                        .listRowBackground(IDETheme.chassis)
+                    }
+                }
+                secondaryActionButton("Refresh Codespaces") { startCodespacesRequest() }
+                    .disabled(codespacesTask != nil)
+                secondaryActionButton("Sign out of Codespaces", action: signOutOfCodespaces)
+                    .disabled(codespacesTask != nil)
+            } else {
+                TextField("GitHub OAuth App client ID", text: $codespacesClientID)
+                    .font(.system(size: 14, design: .monospaced))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .disabled(codespacesTask != nil)
+                    .listRowBackground(IDETheme.chassis)
+                if let codespacesCode {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Enter this code on GitHub")
+                        Text(codespacesCode.userCode)
+                            .font(.title2.monospaced())
+                            .textSelection(.enabled)
+                        Link("Open GitHub verification", destination: codespacesCode.verificationUri)
+                            .frame(minHeight: IDETheme.minimumHitTarget)
+                    }
+                    .listRowBackground(IDETheme.chassis)
+                }
+                if codespacesTask == nil {
+                    secondaryActionButton("Sign in to Codespaces") {
+                        startCodespacesRequest(clientID: normalizedCodespacesClientID)
+                    }
+                    .disabled(normalizedCodespacesClientID.isEmpty)
+                }
+            }
+            if codespacesTask != nil {
+                ProgressView(codespacesCode == nil ? "Connecting to GitHub…" : "Waiting for GitHub approval…")
+                    .listRowBackground(IDETheme.chassis)
+                secondaryActionButton("Cancel") { codespacesTask?.cancel() }
+            }
+            if let codespacesError { errorRow(codespacesError) }
+            secondaryActionButton("Open Codespaces Web IDE", action: openCodespaces)
+        } header: {
+            header("GitHub Codespaces")
+        } footer: {
+            Text("Discovery requires an OAuth App with device flow enabled. Opening a Codespace uses the browser session and may incur GitHub usage charges.")
+                .font(.system(size: 12))
+                .foregroundStyle(IDETheme.muted)
+        }
+    }
+
+    private var normalizedCodespacesClientID: String {
+        codespacesClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func startCodespacesRequest(clientID: String? = nil) {
+        guard codespacesTask == nil else { return }
+        codespacesError = nil
+        codespacesTask = Task {
+            defer {
+                codespacesTask = nil
+                codespacesCode = nil
+            }
+            let client = CodespacesClient()
+            do {
+                let token: String
+                if let clientID {
+                    let code = try await client.beginSignIn(clientID: clientID)
+                    try Task.checkCancellation()
+                    codespacesCode = code
+                    token = try await client.accessToken(clientID: clientID, code: code)
+                    codespacesCode = nil
+                } else {
+                    guard let saved = KeychainStore.read(CodespacesClient.tokenAccount) else {
+                        signOutOfCodespaces()
+                        return
+                    }
+                    token = saved
+                }
+                let login = try await client.login(token: token)
+                try Task.checkCancellation()
+                if clientID != nil { try KeychainStore.save(token, for: CodespacesClient.tokenAccount) }
+                codespacesSignedIn = true
+                codespacesLogin = login
+                let discovered = try await client.list(token: token)
+                try Task.checkCancellation()
+                codespaces = discovered.filter { $0.editorURL != nil }
+            } catch {
+                guard !Task.isCancelled else { return }
+                if let failure = error as? CodespacesClient.Failure, case .unauthorized = failure {
+                    signOutOfCodespaces()
+                }
+                codespacesError = error.localizedDescription
+            }
+        }
+    }
+
+    private func signOutOfCodespaces() {
+        KeychainStore.remove(CodespacesClient.tokenAccount)
+        codespacesSignedIn = false
+        codespacesLogin = nil
+        codespaces = []
+        codespacesError = nil
+    }
+
     private var webIDESection: some View {
         Section {
             Text("Open a remote editor in the embedded browser. Sign in with the provider if asked.")
                 .font(.system(size: 13))
                 .foregroundStyle(IDETheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .listRowBackground(IDETheme.chassis)
-
-            Text("Use the GitHub repository and branch above to start or resume a Codespace, or open your Codespaces list.")
-                .font(.system(size: 12))
-                .foregroundStyle(IDETheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .listRowBackground(IDETheme.chassis)
-
-            secondaryActionButton("Open GitHub Codespaces", action: openCodespaces)
-                .listRowBackground(IDETheme.chassis)
-
-            Text("Creating or resuming a Codespace may incur GitHub usage charges.")
-                .font(.system(size: 12))
-                .foregroundStyle(IDETheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowBackground(IDETheme.chassis)
 
@@ -178,7 +307,7 @@ struct ConnectScreen: View {
     }
 
     private func openCodespaces() {
-        webIDEError = nil
+        codespacesError = nil
         let input = repository.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else {
             onOpenWebIDE("https://github.com/codespaces")
@@ -193,13 +322,13 @@ struct ConnectScreen: View {
                 repo: parsed.repo,
                 branch: branch.trimmingCharacters(in: .whitespacesAndNewlines)
             ) else {
-                webIDEError = "Enter a GitHub repository as owner/repository."
+                codespacesError = "Enter a GitHub repository as owner/repository."
                 return
             }
             onOpenWebIDE(url.absoluteString)
             dismiss()
         } catch {
-            webIDEError = error.localizedDescription
+            codespacesError = error.localizedDescription
         }
     }
 
@@ -454,7 +583,7 @@ struct ConnectScreen: View {
                     .background(canConnect ? IDETheme.emerald : IDETheme.elevated, in: RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(canConnect ? IDETheme.oledBlack : IDETheme.muted)
+            .foregroundStyle(canConnect ? IDETheme.onAccent : IDETheme.muted)
             .disabled(!canConnect || sshBusy)
             .listRowBackground(IDETheme.chassis)
 

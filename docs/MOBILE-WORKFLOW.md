@@ -25,26 +25,23 @@ This document covers the Working Copy flow that replaces it.
 
 > [App Store — Working Copy](https://apps.apple.com/app/working-copy-git-client/id896694807)
 
-Working Copy is the only iPad/iPhone Git client that does private cloning,
-in-place editing, and authenticated push without a desktop relay. The Pro
-add-on is required to push to private repos; this repo is **public**, so the
-free tier is sufficient.
+Working Copy supports cloning, in-place editing, and authenticated push
+without a desktop relay. Publishing commits requires unlocking push in the app.
+See the [Working Copy user guide](https://workingcopyapp.com/users-guide).
 
 ### One-time install
 
 1. Install **Working Copy** from the App Store.
 2. Open it. It registers itself as a Files-provider location (you will see
    "Working Copy" inside the iOS Files app under Locations).
-3. Create a **Personal Access Token** on whichever remote you want to push
-   to. (You only need one; the other remote will be added as a second
-   fetch/push URL after the first clone.)
+3. Configure credentials for each host you plan to push to. Create a
+   **Personal Access Token** for each host when using HTTPS.
 
    - **GitHub**: Settings → Developer settings → Personal access tokens →
-     Fine-grained tokens → generate. Scope: `Contents: Read and write` on
-     this repository. Expiration: pick whatever feels right; I rotate mine
-     annually.
+     Fine-grained tokens → generate. Grant `Contents: Read and write` on
+     this repository.
    - **GitLab**: User Settings → Access Tokens → generate. Scope:
-     `api`, `read_repository`, `write_repository`. Expiration: annual.
+     `write_repository` for Git over HTTPS.
 
    Treat the token like a password. It will only display once. Paste it
    into Working Copy when prompted for the remote URL — Working Copy stores
@@ -72,33 +69,59 @@ After making changes and committing in Working Copy:
 - **Pull** before you push, if you have not pulled in a while.
 - **Push** to the remote you authenticated with.
 
-To also land the commit on the second remote, add it as a remote in
-Working Copy's repository settings and push there too — or wait until you
-are back at the Mac, where `bin/double-push` handles both remotes in one
-shot (see below).
+To publish to the second host from your iPad, add it as a separate remote in
+Working Copy, configure its credentials, and push there too. You can also
+publish to both from a Mac after bringing the commit into that checkout.
 
 ## On the Mac
 
-The day-to-day commit workflow in the local checkout:
+Use one checkout with the GitHub remote named `origin` and the GitLab
+remote named `gitlab`. In a GitHub clone with only `origin` configured, add
+GitLab once.
 
 ```bash
-git add <paths>
-git commit -m "feat: ..."
-# post-commit hook fires bin/double-push → both remotes
+git remote add gitlab https://gitlab.com/groovelabzzz/iVisual-Studio.git
 ```
 
-Or run it explicitly:
+Fetch both histories and reconcile any differences before publishing.
 
 ```bash
+git fetch --multiple origin gitlab
+git log --oneline --left-right origin/main...gitlab/main
+```
+
+Commit locally, then run the publishing helper when you intend to update
+both hosts.
+
+```bash
+bin/double-push --dry-run
 bin/double-push
 ```
 
-### What `bin/double-push` does
+The helper checks both destinations before publishing the current commit
+to the current branch name on each host. Each push includes the branch and
+eligible annotated tags in one update on that host. If a push fails after
+the other succeeded, the output reports the completed destination. Check
+the remote refs, fix the failure, and rerun. Git rejects non-fast-forward
+branch updates.
 
-Pushes the current branch to `origin` (GitHub), then `gitlab` (GitLab). If
-either push fails, the local commit is preserved and the script tells you
-exactly which remote rejected it — the commit does **not** silently land on
-only one host. Re-run after fixing.
+### Validate the iOS app
+
+The GitHub workflow builds the `iDE` scheme for the iOS Simulator and runs
+all five SwiftPM regression executables on pushes and pull requests
+targeting `main`. On a Mac with Xcode 26 or newer, run the same checks from
+the repository root.
+
+```bash
+xcodebuild -project ios/iDE.xcodeproj -scheme iDE -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
+swift build --package-path ios --force-resolved-versions
+products_directory="$(swift build --package-path ios --show-bin-path)"
+for suite in GitHubPullResolverTests PullCallerTests SSHWorkspaceUpgradeTests TrackedFileLookupTests WorkspacePullTests; do
+  "$products_directory/$suite" || exit 1
+done
+```
 
 ### Optional: mirror into Dropbox
 
@@ -120,15 +143,12 @@ that is the only acceptable behavior on this filesystem.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `git push` failed: 403 / PAT scope missing | Token scope wrong | Regenerate token with Contents Read+Write |
-| `bin/double-push` stops after first push | Network blip / GitLab unreachable | Re-run after connectivity returns; local commit preserved |
+| `bin/double-push` reports a failed destination | Connectivity, permission or branch update rejected | Check both remote refs, fix the reported error, then rerun |
 | Dropbox mirror files missing | Mid-flight rsync + Dropbox sync collision | Re-run `bin/refresh-dropbox` |
 | Packfile errors in Dropbox-side `.git` | The filesystem refused a rename | Move `.git` to APFS; only mirror files via `bin/refresh-dropbox` |
-| iPad cannot push | Working Copy not configured with PAT, or repo is private | Generate PAT as above; this repo is public so free Working Copy is fine |
+| iPad cannot push | Push is locked, or the host rejected the credentials | Verify the Working Copy purchase and the host's write permissions |
 
 ## Why two remotes?
 
-The README describes one repository pushed to two hosts. The two-host
-mirror is a free disaster-recovery move — losing GitHub or GitLab in
-isolation won't lose the work — and it gives two independent CI/event-stream
-surfaces if you ever wire either up. `bin/double-push` keeps the two in
-lockstep on a per-commit basis.
+Publishing to both hosts gives the code and history two independent copies.
+The mirror reflects the last successful push to each host.

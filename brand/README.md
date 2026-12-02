@@ -31,3 +31,16 @@ The connection pill in the announcement artwork reads `codespace · demo`. It is
 ```bash
 node brand/scripts/build-ide-brandkit.mjs
 ```
+
+## Testing the Studio
+
+From the repository root with Node.js 20 or later, install the browser test dependencies and run the smoke suite.
+
+```bash
+cd brand
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Set `STUDIO_CHROMIUM_PATH` to an existing Chromium executable to use that browser. The suite checks the simulator at 320, 390, and 1280 px, including terminal feedback, the studio sheets, browser persistence, and asset downloads.

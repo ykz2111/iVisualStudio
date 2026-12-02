@@ -169,33 +169,44 @@ string for network/keychain use.
 Durations assume one developer plus agent assistance, part-time. Acceptance
 criteria are binary — do not advance on "looks fine".
 
-**Implementation status (2026-11).** Phases 1–3 are built in `ios/iDE/`. Phase 4
-and 5 landed in a deliberately thinner shape: the terminal is a streamed `exec`
-surface rather than a `SwiftTerm` emulator, and the language server is a
-four-request LSP client (`initialize`, `didOpen`, `completion`, `definition`,
-`publishDiagnostics`) rather than a full protocol surface. Phase 6 shipped its
-static requirements (privacy manifest, onboarding, haptics off switch,
-credential erasure) but not the submission work. Deviations and their reasons:
+**Source status (2026-12).** The native editor, GitHub and SSH workspaces, and
+the studio enter device validation with the changes below. The GitHub CI
+workflow pins Xcode 26.6 and builds the simulator app and five offline SwiftPM
+suites. Live provider round trips, accessibility sign-off, and signed release
+remain separate gates.
 
-- **Codespaces** is not connected over its tunnel. The app can open GitHub's
-  documented repository/branch Codespaces links (or the account list) in WebKit;
-  this is an explicit browser escape hatch, not a native provider. A tunnel still
-  needs a device-flow OAuth app registered before it can be shipped.
+- **Codespaces** discovery uses GitHub's device flow with the public client ID
+  of a GitHub OAuth App configured to allow it. The authenticated list and
+  repository/branch links open in WebKit using the provider's browser session.
+  The native transport remains pending a supported connection path and
+  on-device verification.
 - **GitLab Web IDE** opens from a project URL or namespace path using GitLab's
   Web IDE route in WebKit. It uses the user's browser session and adds neither a
   GitLab API client nor a native workspace provider.
 - **SSH** uses one credential at a time (the last key or password saved). On first
   contact, the app shows the SHA-256 host-key fingerprint and asks for explicit
   verification before sending credentials; later key changes require re-trust.
-  Workspace files are mirrored into Application Support and pushed per-file over
-  `base64`, not SFTP.
+  Workspace files are mirrored into Application Support and updated per file
+  with checked remote baselines. SSH commits target the selected paths, and the
+  Git sheet offers a push-only retry after a host commit.
 - **GitHub git** goes through blobs → tree → commit → ref with `force: false`,
   so a moved branch produces the "pull, then push" state instead of a silent
   overwrite.
 - **lpBOT** has no bundled endpoint; it is off until a model endpoint and name are
   set in Settings, and it only ever sends the selection.
-- **Live Activities** are not built: a task's duration lives in the terminal
-  sheet header, and a widget extension is the missing piece.
+- **Terminal and tasks** use a SwiftTerm SSH PTY and a separate cancellable
+  streamed task view. The embedded widget supports task status and elapsed time
+  as a Live Activity. Shell, interruption and lifecycle need device verification.
+- **SSH port previews** open an HTTP view over the authenticated SSH session,
+  using temporary loopback endpoints on both devices. A deployed native
+  Codespaces transport and its end-to-end run gate are still pending.
+- **Language tools** send versioned edits for the active document and expose
+  hover, definitions, and same-file quick fixes from the configured SSH LSP.
+- **Files and sharing** support explicit export and Share extension import into
+  the app inbox. A Files provider that exposes workspaces directly is still open.
+- **Release** still requires a signed archive, App Group provisioning, verified
+  reviewer demos, and physical-device tests. Settings offers system, light,
+  and dark appearance.
 - **Pull behaviour is regression-tested offline.** `ios/Package.swift` builds the
   suites in `ios/Tests` against the real `WorkspaceSync` code, using an
   injectable transport (`ios/iDE/WorkspaceTransports.swift`) for the remote side
@@ -208,7 +219,7 @@ credential erasure) but not the submission work. Deviations and their reasons:
 
 Build a Throwaway app, two screens, hardcoded local bundle. Answer only:
 
-- Does Runestone accept paste, IME, dictation, and undo on iOS 18 without
+- Does the native UITextView accept paste, IME, dictation, and undo on iOS 18 without
   fighting? Does a 48 pt accessory row with `← ↓ ↑ → Tab` feel right at
   `--ide-type-code` (13.5 pt)?
 - Can `swift-nio-ssh` open a session and round-trip `cat` on a real host?
@@ -237,7 +248,7 @@ mode at 200% Dynamic Type with no clipping. Internal TestFlight build exists.
 
 ### Phase 2 — The editor you can actually use (3–4 weeks) ← the make-or-break
 
-- Runestone integration, line numbers, `--ide-type-code`, horizontal scroll off
+- Native UITextView integration, line numbers, `--ide-type-code`, horizontal scroll off
   in portrait / on in landscape.
 - **Thumb bar v1:** cursor cluster, Tab, bracket pairs, `;`, `=`, undo, escape.
 - Indent engine (spaces/tabs detected per file, `Tab` in selection indents block).

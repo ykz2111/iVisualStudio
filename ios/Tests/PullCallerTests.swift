@@ -109,15 +109,14 @@ private struct FakeSSH: SSHTransport {
             let listing = files.keys.sorted().joined(separator: "\n")
             return SSHConnection.CommandResult(exitStatus: 0, stdout: listing, stderr: "")
         }
-        // The read path asks for `base64 < 'path'` for each file, separated by
-        // `; echo;`.
+        // The read path asks for `base64 < 'path'` for each file.
         let wanted = Self.paths(in: command)
         var encoded: [String] = []
         for path in wanted {
             if let text = files[path] {
                 encoded.append(Data(text.utf8).base64EncodedString())
             } else {
-                encoded.append("")
+                encoded.append("!")
             }
         }
         return SSHConnection.CommandResult(exitStatus: 0, stdout: encoded.joined(separator: "\n"), stderr: "")
@@ -531,13 +530,13 @@ enum WorkspaceSyncTests {
                 "remote edit",
                 "the conflict carries the host's text"
             )
-            // The mirror records the host's version, so a second pull does not
-            // report the same conflict again.
+            // Unresolved conflicts keep their common baseline, so a send
+            // cannot treat reading the host version as approving an overwrite.
             let mirror = WorkspaceLibrary.mirror(id: workspaceID)
             checkEqual(
                 mirror["both.txt"],
-                WorkspaceStorage.digest("remote edit"),
-                "the mirror moved to the host's version"
+                WorkspaceStorage.digest("base"),
+                "the mirror kept the last common version"
             )
         }
 
@@ -578,13 +577,8 @@ enum WorkspaceSyncTests {
             )
             checkEqual(
                 conflicts.map(\.path),
-                ["mine.txt"],
-                "the device-only edit was reported as a conflict"
-            )
-            checkEqual(
-                conflicts.first?.current,
-                "local edit",
-                "the conflict carries the device's text"
+                [],
+                "the host did not change, so the device-only edit did not conflict"
             )
         }
 

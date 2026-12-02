@@ -40,8 +40,8 @@ Open the single live interactive studio, **[`./ide-mobile-studio.html`](./ide-mo
 
 ## Native iOS app (`./ios/`)
 
-A SwiftUI shell with a native editor — built against `docs/IOS-PORT-PLAN.md`
-(phases 1–3 shipped, 4–6 partial) and `docs/DESIGN-PLAN.md`.
+A SwiftUI shell with a native editor. The [iOS roadmap](./docs/IOS-PORT-PLAN.md)
+records the remaining device, provider, and release gates.
 
 ```sh
 open ios/iDE.xcodeproj    # Xcode 26+, iOS 18+
@@ -86,30 +86,31 @@ See [`./brand/README.md`](./brand/README.md) for the full inventory:
 
 ## Current Implementation Status (Source Review)
 
-This section describes what is present in `ios/iDE/` now, rather than treating the plans or browser playgrounds as proof that a feature ships in the native app. The native target is a SwiftUI iOS application (iVisualStudio), configured for iOS 18 and iPhone/iPad. The project is currently version 1.0 (build 1), uses Swift 5 mode, and has one application target. Its remote Swift packages are SwiftNIO, swift-nio-ssh, and swift-crypto.
+The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses Swift 5 language mode. The Xcode project resolves SwiftNIO, swift-nio-ssh, swift-crypto, and SwiftTerm from its package lock.
 
 ### Implemented native app
 
-- **Workspace library:** bundled sample project, imported local folders using security-scoped bookmarks, GitHub repository workspaces, and SSH workspaces. The library and remote workspace files are stored under Application Support; local folder edits write back to the imported folder.
-- **Code editor:** native `UITextView` wrapped for SwiftUI, with line-number gutter, basic regex-based syntax colouring, cursor movement, indentation/newline helpers, undo/redo, find and replace (including regex), configurable code size, and a 48 pt coding bar. Edits autosave after a 0.9 second debounce. Sample workspace edits last only for the current app process; imported local files are written to their folder; GitHub and SSH edits are made in a local mirror until explicitly synced or committed.
+- **Workspace library:** bundled sample project, imported folders, GitHub repositories, and SSH workspaces. Remote workspaces can be archived and restored with their local mirrors. The archive keeps connection metadata and edits together.
+- **Share into a workspace:** the Share extension queues a UTF-8 file in the app inbox. Open Shared Files in the app and choose a destination. Import keeps any existing file with the same name.
+- **Code editor:** native `UITextView` with syntax colouring, line numbers, find and replace, jump to line, save shortcuts, crash-recovery drafts, and a 48 pt coding bar. The iPad file list can open an editor in a side pane. Export to Files writes a snapshot of the editor contents.
 - **GitHub transport:** a personal access token is stored in Keychain. The app can list repositories, clone a selected repository/branch, pull text-file changes, show unified diffs, and commit/push selected changes using GitHub's REST Git Data API. Branch updates are non-forced; a rejected update asks the user to pull and retry. The current Connect screen also offers clipboard token paste and a repository picker.
 - **SSH transport:** SwiftNIO SSH supports password authentication and unencrypted OpenSSH Ed25519 private keys. On first contact, the app shows the SHA-256 host-key fingerprint and asks the user to verify it before sending credentials; later key changes require explicit re-trust. Workspace files are mirrored through remote shell commands and base64; SSH Git status is read-only, while local changes are sent only by an explicit sync or commit action.
-- **Remote terminal and tasks:** a native sheet streams output from remote `exec` commands, reads named tasks from `.ide/tasks.json` or `.vscode/tasks.json`, and keeps a capped transcript. This is not a full interactive terminal emulator or PTY. The ports sheet parses listening sockets and offers a URL to copy/open; it does not implement a port-forwarding tunnel.
-- **Language assistance:** a small Language Server Protocol client can start a configured server over SSH and handle initialization, document-open, completion, definition responses, and published diagnostics. Completions and diagnostics are presented in a sheet. During this review, the editor opens a document with the LSP but does not send subsequent edits to it, so server results may become stale; definition handling is implemented in the client but is not exposed as an editor action.
+- **Remote terminal and tasks:** the Shell tab opens an SSH PTY in SwiftTerm with resize and interrupt support. The Tasks tab streams cancellable remote commands, loads named tasks from `.ide/tasks.json` or `.vscode/tasks.json`, and can show task status in a Live Activity.
+- **SSH port preview:** Ports can open an HTTP preview for a selected service on the SSH host's loopback interface. The temporary listener binds to this device's loopback interface and closes with the preview or SSH session.
+- **Language assistance:** a configured SSH language server receives versioned document updates. The language sheet shows diagnostics, completions, hover, definitions, and quick fixes that edit the current file.
 - **Selection-scoped AI:** lpBOT can call a manually configured OpenAI-compatible endpoint/model and optional Keychain-held key. It sends only the selected text plus the instruction, and the user applies the proposed replacement. No endpoint or model is bundled, so this feature is inactive until configured.
-- **Web IDE access:** the Connect sheet opens GitHub Codespaces for a chosen repository/branch (or the account's Codespaces list) and GitLab Web IDE for a pasted project URL or namespace path. These explicit launches use the provider's browser session in `WKWebView`; custom remote URLs remain configurable in Settings. This adds no native Codespaces tunnel or GitLab API provider.
-- **App setup and privacy:** a three-page onboarding flow, settings for haptics/editor size/advanced web/LSP/AI configuration, credential erasure, and a privacy manifest are present. The app is dark-mode-only in the current Xcode build settings.
+- **Codespaces discovery and Web IDE access:** in Connect → GitHub Codespaces, enter the public client ID of a GitHub OAuth App with device flow enabled. Complete verification at GitHub to list the signed-in account's Codespaces. The OAuth token is stored separately from the REST Git token. Opening a listed Codespace, a repository/branch Codespaces link, or GitLab Web IDE uses the provider's browser session in `WKWebView`. Custom remote URLs remain configurable in Settings.
+- **App setup and privacy:** onboarding, system/light/dark appearance, and a privacy manifest. Erasing credentials clears the app's Keychain items and closes active SSH sessions.
 
 ### Current boundaries and important constraints
 
-- GitHub authentication for REST Git is by manually supplied personal access token; OAuth device flow and a native Codespaces tunnel/provider are not implemented. Codespaces links open the browser-based experience only. GitLab Web IDE uses its own browser session; there is no GitLab API or native workspace provider.
+- GitHub REST Git requires a manually supplied personal access token. Codespaces device-flow sign-in covers discovery, with editing and execution in the Web IDE. The native Codespaces transport remains pending. GitLab Web IDE uses its own browser session.
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
 - Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
-- SSH push-back uses remote shell commands rather than SFTP. The terminal is command-at-a-time remote execution, not a persistent shell with full terminal control sequences. Ports are discovered, not forwarded.
+- SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.
 - The local-folder workspace path does not expose Git actions in the app; Git UI is available for GitHub and SSH workspaces.
 - Syntax colouring is a lightweight token/regex pass, not Tree-sitter or a language-aware parser. The editor is not Runestone-based.
-- The [offline tracked-file regression check](./ios/Tests/TrackedFileLookupTests.swift) runs without a simulator or credentials; there is no XCTest target. The earlier source review recorded a successful simulator build, not a live provider round trip.
-- Pull behaviour is covered by [four offline suites](./ios/Package.swift) that run against the real `WorkspaceSync` code with a controlled remote and a temporary workspace: [pull callers](./ios/Tests/PullCallerTests.swift), [pull outcomes in one pull](./ios/Tests/WorkspacePullTests.swift), [the pull resolver](./ios/Tests/GitHubPullResolverTests.swift) and tracked-file deletion. Build and run them with `swift build --package-path ios` then `swift run --package-path ios PullCallerTests`; no simulator, network, credential or host key is needed. The pull paths take an injectable transport ([`WorkspaceTransports.swift`](./ios/iDE/WorkspaceTransports.swift)) so the remote side can be driven from a test.
+- The [macOS CI workflow](./.github/workflows/ios.yml) builds the simulator app and runs the five [SwiftPM suites](./ios/Package.swift) against controlled transports and temporary workspaces. Device editing, live GitHub and SSH round trips, and signed distribution are separate acceptance gates.
 
 ### Repository state and source of truth
 

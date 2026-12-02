@@ -98,7 +98,6 @@ struct FindReplaceSheet: View {
             .onChange(of: isRegex) { _, _ in runFind() }
             .onChange(of: isCaseSensitive) { _, _ in runFind() }
         }
-        .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
