@@ -7,10 +7,13 @@
 
   <br />
 
-  <img src="./brand/badges/alternatives/B2a.svg" alt="TestFlight" height="26" />
-  <img src="./brand/badges/alternatives/B1a.svg" alt="Codespaces" height="26" />
-  <img src="./brand/badges/alternatives/B4a.svg" alt="Thumb zone" height="26" />
-  <img src="./brand/badges/alternatives/B3a.svg" alt="OLED" height="26" />
+  <p>
+    <a href="https://ykz2111.github.io/iVisualStudio/"><strong>Visit the website</strong></a> ·
+    <a href="https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html">Try the interactive studio</a> ·
+    <a href="./docs/IOS-PORT-PLAN.md">Read the iOS roadmap</a>
+  </p>
+  <a href="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml"><img src="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment" /></a>
+  <p>A native workspace for code, Git, and remote development on iPhone and iPad.</p>
 </div>
 
 ---
@@ -28,7 +31,11 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 ## Interactive Playground & Brand Studio
 
-Open the single live interactive studio, **[`./ide-mobile-studio.html`](./ide-mobile-studio.html)**, in any browser to:
+[![Open the GitHub Pages site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
+
+Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html).
+
+Use the [interactive studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html) in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:
    - Tap the **Dynamic Island Tunnel Pill** (demo label `codespace-main · 14ms`, not a measurement) to switch live between GitHub Codespaces, OpenVSCode Server, SSH DevContainers, and JetBrains Gateway.
    - Tap the **48pt Ergonomic Thumb-Zone Coding Bar** (`{ }`, `=>`, `⌘P`, `RUN ▶`, `lpBOT`, `3000`, `GIT`, `SSH`) to insert snippets, open the iOS Bottom-Sheet Command Palette, run builds in the pull-up terminal sheet, or invoke `lpBOT` AI refactoring.
@@ -116,3 +123,8 @@ This section describes what is present in `ios/iDE/` now, rather than treating t
 The single live HTML studio, `ide-mobile-studio.html`, is an interactive design/playground prototype separate from the native SwiftUI implementation. The previous v1 is preserved at `archive/ide-mobile-studio-v1-2026-11-30.html`, not as a second entrypoint. `docs/IOS-PORT-PLAN.md` and `docs/DESIGN-PLAN.md` describe intended scope and acceptance gates, so planned items should not be read as implemented unless listed above.
 
 For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.md), [`docs/DESIGN-PLAN.md`](./docs/DESIGN-PLAN.md), and the [`ios/iDE/`](./ios/iDE/) source directory. App Review notes are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md).
+
+
+## Website
+
+The repository includes a responsive product site and interactive studio, published with GitHub Pages from the `main` branch. The [Pages workflow](.github/workflows/pages.yml) builds the site without installing third-party packages.
