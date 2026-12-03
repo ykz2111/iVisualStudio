@@ -1,1 +1,72 @@
-{"goal": "iVisualStudio — Pocket iOS IDE — native SwiftUI shell, token-driven design, studio prototype, secure transports, dual-remote docs","orchestrator": {"effort": "xhigh", "model": "opencode-go/muse-spark-1.3-contributor", "provider": "opencode", "workspace": "orchestrator-2"}, "roles": [{"folders": [], "instructions": "Own execution order from docs/IOS-PORT-PLAN.md phases 0-6 and docs/DESIGN-PLAN.md phase gates. Enforce doc-first rule (update md before ide-mobile-studio.html BUILD_PLAN/RESEARCH arrays), zero-drift tokens, App Store posture (native default, WebView behind Advanced). Track README Current Implementation Status as truth. Use iVisualStudio as the canonical product name in docs and brand prose. Coordinate dev/designer/pen-tester/marketer; sequence any overlapping file writes.", "model": "opencode-go/muse-spark-1.3-contributor", "name": "leader", "provider": "opencode"}, {"folders": ["ios"], "instructions": "Own ios/iDE/* SwiftUI native app: WorkspaceModels/Storage/Sync, EditorTextView autosave 0.9s, ThumbBar 48pt, FindReplaceSheet, GitScreen diff+commit via GitHubClient blobs-tree-commit-ref, SSHConnection swift-nio-ssh with host-key pin + base64 mirror + exec terminal sheet, LanguageClient 4-request LSP, PortsSheet discovery only, lpBOT selection-only off by default, Settings/Keychain/privacy manifest. No on-device exec. Follow IOS-PORT-PLAN phases 1-5 scope.", "model": "opencode-go/kimi-k3.1-pro", "name": "dev", "provider": "opencode"}, {"folders": ["brand", "DESIGN.md", "ide-mobile-studio.html", "archive"], "instructions": "Own DESIGN.md + brand/tokens.css + brand/design-tokens.json + docs/DESIGN-PLAN.md + ios/iDE/IDETheme.swift + ide-mobile-studio.html. Enforce: no new hex, #000000 editor-only / #05080E chrome, 6x48pt grid 8pt gaps 12pt gutters, 44pt min / 48pt bar targets, bottom 35% thumb arc, SF Pro + mono (JetBrains Mono web), 16 screens S1-S16, motion 80/120ms + haptics, anti-patterns. Keep BUILD_PLAN/RESEARCH arrays in sync with docs.", "model": "opencode-go/glm-5.3", "name": "designer", "provider": "opencode"}, {"folders": [], "instructions": "Read-only security reviewer. Audit KeychainStore (PAT/key storage + erasure), SSHConnection (SHA-256 host-key verify + re-trust on change, one credential at a time), GitHub PAT scopes, GitLab Web IDE browser session, WKWebView Advanced toggle, PrivacyInfo.xcprivacy + purpose strings, no on-device compile/interpreter, no secrets committed. Map to App Store 2.5.2/4.2/4.2.7e + 4.7. Report severity-ranked findings with file:line + concrete fix. Do not exploit, exfiltrate, or modify files.", "model": "gpt-6.2-astra", "name": "pen-tester", "provider": "codex"}, {"folders": ["docs", "README.md", "brand"], "instructions": "Own README.md status + brand/README.md asset inventory + docs/MOBILE-WORKFLOW.md Working Copy flow + bin/double-push dual-remote (origin=GitHub ykz2111/iVisualStudio, gitlab=GitLab groovelabzzz/iVisual-Studio) + onboarding S15 + App Review notes (docs/APP-REVIEW-NOTES.md). Verify OG/repo-banner/social assets, wordmark variants, AppIcon set, wallpaper exports. Plain verbs, real names only, no invented metrics. Report gaps + launch checklist.", "model": "opencode-go/hy4-flash", "name": "marketer", "provider": "opencode"}, {"folders": [], "instructions": "Read-only QA for the iOS VS Code interface/port. Audit ios/iDE + ide-mobile-studio.html against docs/IOS-PORT-PLAN.md and docs/DESIGN-PLAN.md: editor, thumb bar, command palette, file tree, Git diff/commit, terminal sheet, LSP, ports, web fallback. Verify no on-device exec, no new hex, 44/48pt targets, bottom 35% thumb arc, and current uncommitted changes. Run static checks that do not need Xcode. Report pass/fail per surface with file:line evidence. Do not edit files.", "model": "opencode-go/qwen3.8-max", "name": "qa", "provider": "opencode"}, {"folders": [], "instructions": "Read-only iOS build and device QA. Inspect ios/iDE.xcodeproj, scheme, build settings, and the current uncommitted Swift changes. Attempt a Debug simulator build with CODE_SIGNING_ALLOWED=NO and report the exact blocker if Xcode or the iOS SDK is missing. Verify the app still targets iOS 18+, iPhone/iPad, Swift 5 mode, and no on-device exec. Do not edit files.", "model": "opencode-go/kimi-k3.1-pro", "name": "ios-build", "provider": "opencode"}], "version": 1}
+{
+  "version": 1,
+  "goal": "iVisualStudio — Pocket iOS IDE — native SwiftUI shell, token-driven design, studio prototype, secure transports, dual-remote docs",
+  "orchestrator": {
+    "workspace": "main",
+    "provider": "opencode",
+    "model": "opencode-go/muse-spark-1.3-contributor",
+    "effort": "xhigh"
+  },
+  "roles": [
+    {
+      "name": "leader",
+      "provider": "opencode",
+      "model": "opencode-go/muse-spark-1.3-contributor",
+      "folders": [],
+      "instructions": "Own execution order from docs/IOS-PORT-PLAN.md phases 0-6 and docs/DESIGN-PLAN.md phase gates. Enforce doc-first rule (update md before ide-mobile-studio.html BUILD_PLAN/RESEARCH arrays), zero-drift tokens, App Store posture (native default, WebView behind Advanced). Track README Current Implementation Status as truth. Use iVisualStudio as the canonical product name in docs and brand prose. Coordinate dev/designer/pen-tester/marketer; sequence any overlapping file writes."
+    },
+    {
+      "name": "dev",
+      "provider": "opencode",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "folders": [
+        "ios"
+      ],
+      "instructions": "Own ios/iDE/* SwiftUI native app: WorkspaceModels/Storage/Sync, EditorTextView autosave 0.9s, ThumbBar 48pt, FindReplaceSheet, GitScreen diff+commit via GitHubClient blobs-tree-commit-ref, SSHConnection swift-nio-ssh with host-key pin + base64 mirror + exec terminal sheet, LanguageClient 4-request LSP, PortsSheet discovery only, lpBOT selection-only off by default, Settings/Keychain/privacy manifest. No on-device exec. Follow IOS-PORT-PLAN phases 1-5 scope."
+    },
+    {
+      "name": "designer",
+      "provider": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "folders": [
+        "brand",
+        "DESIGN.md",
+        "ide-mobile-studio.html",
+        "archive"
+      ],
+      "instructions": "Own DESIGN.md + brand/tokens.css + brand/design-tokens.json + docs/DESIGN-PLAN.md + ios/iDE/IDETheme.swift + ide-mobile-studio.html. Enforce: no new hex, #000000 editor-only / #05080E chrome, 6x48pt grid 8pt gaps 12pt gutters, 44pt min / 48pt bar targets, bottom 35% thumb arc, SF Pro + mono (JetBrains Mono web), 16 screens S1-S16, motion 80/120ms + haptics, anti-patterns. Keep BUILD_PLAN/RESEARCH arrays in sync with docs."
+    },
+    {
+      "name": "pen-tester",
+      "provider": "codex",
+      "model": "gpt-6.2-astra",
+      "folders": [],
+      "instructions": "Read-only security reviewer. Audit KeychainStore (PAT/key storage + erasure), SSHConnection (SHA-256 host-key verify + re-trust on change, one credential at a time), GitHub PAT scopes, GitLab Web IDE browser session, WKWebView Advanced toggle, PrivacyInfo.xcprivacy + purpose strings, no on-device compile/interpreter, no secrets committed. Map to App Store 2.5.2/4.2/4.2.7e + 4.7. Report severity-ranked findings with file:line + concrete fix. Do not exploit, exfiltrate, or modify files."
+    },
+    {
+      "name": "marketer",
+      "provider": "opencode",
+      "model": "opencode-go/hy4-flash",
+      "folders": [
+        "docs",
+        "README.md",
+        "brand"
+      ],
+      "instructions": "Own README.md status + brand/README.md asset inventory + docs/MOBILE-WORKFLOW.md Working Copy flow + bin/double-push dual-remote (origin=GitHub ykz2111/iVisualStudio, gitlab=GitLab groovelabzzz/iVisual-Studio) + onboarding S15 + App Review notes (docs/APP-REVIEW-NOTES.md). Verify OG/repo-banner/social assets, wordmark variants, AppIcon set, wallpaper exports. Plain verbs, real names only, no invented metrics. Report gaps + launch checklist."
+    },
+    {
+      "name": "qa",
+      "provider": "opencode",
+      "model": "opencode-go/qwen3.8-max",
+      "folders": [],
+      "instructions": "Read-only QA for the iOS VS Code interface/port. Audit ios/iDE + ide-mobile-studio.html against docs/IOS-PORT-PLAN.md and docs/DESIGN-PLAN.md: editor, thumb bar, command palette, file tree, Git diff/commit, terminal sheet, LSP, ports, web fallback. Verify no on-device exec, no new hex, 44/48pt targets, bottom 35% thumb arc, and current uncommitted changes. Run static checks that do not need Xcode. Report pass/fail per surface with file:line evidence. Do not edit files."
+    },
+    {
+      "name": "ios-build",
+      "provider": "opencode",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "folders": [],
+      "instructions": "Read-only iOS build and device QA. Inspect ios/iDE.xcodeproj, scheme, build settings, and the current uncommitted Swift changes. Attempt a Debug simulator build with CODE_SIGNING_ALLOWED=NO and report the exact blocker if Xcode or the iOS SDK is missing. Verify the app still targets iOS 18+, iPhone/iPad, Swift 5 mode, and no on-device exec. Do not edit files."
+    }
+  ]
+}

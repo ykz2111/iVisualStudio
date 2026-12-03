@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "goal": "/login",
+  "mode": "auto",
+  "orchestrator": {
+    "workspace": "main",
+    "provider": "pi",
+    "model": "openai/gpt-6-astra"
+  },
+  "roles": [],
+  "candidates": [
+    {
+      "name": "role",
+      "provider": "hermes",
+      "model": "opencode-go:deepseek-v4-flash",
+      "notes": "Leader"
+    },
+    {
+      "name": "role#C044",
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "notes": "Lead dev"
+    }
+  ],
+  "preset": {
+    "id": "p-ab687623",
+    "name": "orchestrator"
+  },
+  "language": "en"
+}
