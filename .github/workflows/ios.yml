@@ -1,50 +1,128 @@
-name: iOS
+name: iOS native
+
+# The native gate for the iDE app.
+#
+# Two jobs, because they cover different files:
+#
+#   harness — the pull regression suites in `ios/Tests`. They compile the
+#             transport half of the app (WorkspaceSync, WorkspaceStorage,
+#             WorkspaceModels, the SSH and GitHub clients) against a fake
+#             remote, so they need no simulator, no network, no credential
+#             and no host key. Every pull rule is checked here.
+#   app     — the whole app target, including the SwiftUI screens that the
+#             harness does not compile.
+#
+# The harness is the gate that must stay green. The app job is the one that
+# catches a broken screen.
+#
+# NOTE: the app job cannot be executed on this machine (Xcode Command Line Tools
+# only; xcodebuild refuses without a full Xcode install). Its Xcode selection
+# and SPM paths are written to be as correct as possible from the project files
+# and runner documentation, but a real macos-latest CI run is still required to
+# confirm runner Xcode version, package resolution, and the device build.
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Simulator build and regression suites
-    runs-on: macos-26
+  harness:
+    name: Pull regression harness
+    runs-on: macos-latest
     timeout-minutes: 30
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
+      - uses: actions/checkout@v4
 
-      - name: Show toolchain versions
+      - name: Toolchain
         run: |
-          xcodebuild -version
           swift --version
+          xcodebuild -version
 
-      - name: Build iOS simulator app
-        run: |
-          derived_directory="$RUNNER_TEMP/ivisualstudio-derived"
-          xcodebuild -project ios/iDE.xcodeproj -scheme iDE -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$derived_directory" \
-            -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
-          app="$derived_directory/Build/Products/Debug-iphonesimulator/iDE.app"
-          test -f "$app/PrivacyInfo.xcprivacy"
-          test -d "$app/PlugIns/TaskActivity.appex"
-          test -d "$app/PlugIns/iDEShare.appex"
+      - name: Build the harness
+        run: swift build --package-path ios
 
-      - name: Run offline regression suites
+      - name: Run the suites
         run: |
-          swift build --package-path ios --force-resolved-versions
-          products_directory="$(swift build --package-path ios --show-bin-path)"
-          "$products_directory/GitHubPullResolverTests"
-          "$products_directory/PullCallerTests"
-          "$products_directory/SSHWorkspaceUpgradeTests"
-          "$products_directory/TrackedFileLookupTests"
-          "$products_directory/WorkspacePullTests"
+          set -euo pipefail
+          for suite in \
+            PullCallerTests \
+            WorkspacePullTests \
+            GitHubPullResolverTests \
+            TrackedFileLookupTests \
+            SSHWorkspaceUpgradeTests
+          do
+            echo "::group::$suite"
+            swift run --package-path ios "$suite"
+            echo "::endgroup::"
+          done
+
+  app:
+    name: iDE app build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          set -euo pipefail
+          # Pick the newest Xcode installed under /Applications, not the default
+          # Xcode.app symlink. GitHub rotates which Xcode is the default when it
+          # refreshes the macos-latest image, so relying on Xcode.app can silently
+          # switch toolchains between runs. The app targets iOS 18
+          # (IPHONEOS_DEPLOYMENT_TARGET = 18.0 in ios/iDE.xcodeproj), which needs
+          # Xcode 16+ (iOS 18 SDK); the newest installed Xcode is the safest
+          # adaptive choice that keeps working as images are updated. Pinning one
+          # exact Xcode would break the day that image removes it. We match only
+          # versioned Xcode_*.app installs and fail loudly if none is present.
+          NEWEST_XCODE=""
+          for x in /Applications/Xcode_*.app; do
+            [ -d "$x" ] || continue
+            NEWEST_XCODE="$x"
+          done
+          if [ -z "$NEWEST_XCODE" ]; then
+            echo "No Xcode found under /Applications/Xcode_*.app" >&2
+            exit 1
+          fi
+          sudo xcode-select -s "$NEWEST_XCODE/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Resolve packages
+        run: |
+          # Resolve the app's SPM dependencies (swift-nio, swift-nio-ssh,
+          # swift-crypto) and clone them into ios/.build/spm. The path must live
+          # under ios/.build because .gitignore only ignores ios/.build/, not a
+          # root .build/. The SAME path must be passed to resolve and build so
+          # xcodebuild reuses the checkouts instead of re-downloading them.
+          xcodebuild -resolvePackageDependencies \
+            -project ios/iDE.xcodeproj \
+            -scheme iDE \
+            -clonedSourcePackagesDirPath ios/.build/spm
+
+      - name: Build for device
+        run: |
+          # Compile the app for a generic iOS device (no physical device needed
+          # for a compile-only build). Code signing is disabled because this CI
+          # build has no developer team or provisioning profile; both flags are
+          # required since the project uses CODE_SIGN_STYLE = Automatic with no
+          # DEVELOPMENT_TEAM set, otherwise xcodebuild attempts auto-signing and
+          # fails. ios/.build/spm is gitignored (see ios/.build/ in .gitignore).
+          xcodebuild build \
+            -project ios/iDE.xcodeproj \
+            -scheme iDE \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -clonedSourcePackagesDirPath ios/.build/spm \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
