@@ -320,7 +320,7 @@ struct EditorScreenView: View {
         languageTask?.cancel()
         showLanguageSheet = true
         await language.start(workspace: workspace, relativePath: file.relativePath, confirmedOverride: confirmedOverride)
-        guard language.pendingOverrideCommand == nil else { return }
+        guard !Task.isCancelled, language.pendingOverrideCommand == nil else { return }
         await language.openDocument(path: file.relativePath, text: text)
     }
 
