@@ -3,6 +3,38 @@
   "default_agent": "ide-coordinator",
   "formatter": true,
   "instructions": [".opencode/learned-skills.md"],
+  "mcp": {
+    "servers": {
+      "microsoft-learn": {
+        "type": "remote",
+        "url": "https://learn.microsoft.com/api/mcp"
+      },
+      "globestudio": {
+        "type": "remote",
+        "url": "https://globestudio.app/mcp"
+      },
+      "context-matic": {
+        "type": "remote",
+        "url": "https://chatbotapi.apimatic.io/mcp/plugins",
+        "oauth": false,
+        "headers": {
+          "X-Apimatic-Mcp-Client": "VsCode"
+        }
+      },
+      "gitlab-duo": {
+        "type": "remote",
+        "url": "https://gitlab.com/api/v4/mcp",
+        "headers": {
+          "X-Gitlab-Enabled-Mcp-Server-Toolsets": "core,merge_requests,work_items,repository,ci,duo_agent_platform"
+        }
+      },
+      "foundry": {
+        "type": "remote",
+        "url": "https://mcp.ai.azure.com",
+        "disabled": true
+      }
+    }
+  },
   "permissions": [
     { "action": "skill", "resource": "*", "effect": "allow" },
     { "action": "skill", "resource": "godmode", "effect": "deny" },

@@ -1,60 +1,67 @@
 #!/usr/bin/env bash
-# Atomic double-push: send the current branch to origin (GitHub) AND gitlab
-# (GitLab). If the first push fails, hold back and surface the error so the
-# commit does not silently land on only one remote.
-#
-# Configure the two remotes in the repo before relying on this:
-#   origin = https://github.com/ykz2111/iVisualStudio.git
-#   gitlab = <your GitLab URL, SSH or HTTPS>
-#
-# Designed to be called from the post-commit hook in .git/hooks/post-commit
-# and from the command line:
-
-#   bin/double-push
-#   bin/double-push --no-verify   # skip remote gate, still push both
+# Explicitly publish the current commit to the same branch on two hosts.
+# Usage: bin/double-push [--dry-run]
 
 set -euo pipefail
 
 REMOTES=(origin gitlab)
-BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 
-if [[ "${BRANCH}" == "HEAD" ]]; then
-  echo "double-push: detached HEAD — refusing to guess a remote ref." >&2
-  echo "  checkout a branch first, e.g.: git checkout -B <name> <sha>" >&2
-  exit 1
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--dry-run" ) ]]; then
+  echo "Usage: bin/double-push [--dry-run]" >&2
+  exit 2
 fi
 
-# Cheap preflight: refuse if the working tree has uncommitted changes.
-if ! git diff --quiet --exit-code HEAD 2>/dev/null; then
+if ! branch="$(git symbolic-ref --quiet --short HEAD)"; then
+  echo "double-push: check out the branch you intend to publish." >&2
+  exit 1
+fi
+commit="$(git rev-parse --verify 'HEAD^{commit}')"
+refspec="$commit:refs/heads/$branch"
+
+if ! git diff --quiet HEAD --; then
   echo "double-push: working tree dirty — commit or stash first." >&2
   exit 1
 fi
 
-PUSHED=()
-FAILED=()
-
+destinations=()
 for remote in "${REMOTES[@]}"; do
-  if ! git remote get-url "$remote" >/dev/null 2>&1; then
+  if ! destination="$(git remote get-url --push --all "$remote" 2>/dev/null)"; then
     echo "double-push: remote '$remote' not configured in this repo." >&2
-    echo "  add it: git remote add $remote <url>" >&2
     exit 1
   fi
+  if [[ -z "$destination" || "$destination" == *$'\n'* ]]; then
+    echo "double-push: configure one push URL for '$remote'." >&2
+    exit 1
+  fi
+  destinations+=("$destination")
+done
 
-  echo "→ pushing ${BRANCH} → ${remote} ..."
-  if git push "$remote" "$BRANCH" --follow-tags; then
-    PUSHED+=("$remote")
-  else
-    FAILED+=("$remote")
-    echo "double-push: ${remote} push failed." >&2
+if [[ "${destinations[0]}" == "${destinations[1]}" ]]; then
+  echo "double-push: origin and gitlab resolve to the same push URL." >&2
+  exit 1
+fi
+
+for remote in "${REMOTES[@]}"; do
+  echo "Checking $remote/$branch..."
+  if ! git push --dry-run --atomic --follow-tags -- "$remote" "$refspec"; then
+    echo "double-push: preflight failed on '$remote'. No pushes attempted." >&2
+    exit 1
   fi
 done
 
-if [[ ${#FAILED[@]} -gt 0 ]]; then
-  echo "" >&2
-  echo "double-push: pushed to ${PUSHED[*]:-none}; FAILED on ${FAILED[*]}" >&2
-  echo "  The commit is local. Re-run bin/double-push after fixing the failed remote." >&2
-  exit 297
+if [[ "${1:-}" == "--dry-run" ]]; then
+  exit 0
 fi
 
-echo ""
-echo "double-push: ${BRANCH} landed on ${PUSHED[*]}."
+published=()
+for remote in "${REMOTES[@]}"; do
+  echo "Publishing $remote/$branch..."
+  if ! git push --atomic --follow-tags -- "$remote" "$refspec"; then
+    echo "double-push: confirmed on ${published[*]:-neither remote}. Git reported failure on '$remote'." >&2
+    echo "Check the remote branch, then rerun after resolving the reported failure." >&2
+    exit 1
+  fi
+  published+=("$remote")
+done
+
+echo "double-push: $branch published to ${published[*]}."

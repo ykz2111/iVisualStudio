@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct iDEApp: App {
     @AppStorage("ide.onboarding.complete") private var onboardingComplete = false
+    @AppStorage("ide.appearance") private var appearance: IDEAppearance = .dark
 
     var body: some Scene {
         WindowGroup {
@@ -15,7 +16,7 @@ struct iDEApp: App {
                     }
                 }
             }
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(appearance.colorScheme)
         }
     }
 }

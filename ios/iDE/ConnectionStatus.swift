@@ -6,6 +6,7 @@ import SwiftUI
 final class ConnectionStatus: ObservableObject {
     enum State: Equatable {
         case local
+        case unmeasured(host: String, protocolName: String)
         case connecting(host: String)
         case online(host: String, protocolName: String, latency: Int)
         case offline(host: String, reason: String)
@@ -13,6 +14,7 @@ final class ConnectionStatus: ObservableObject {
         var host: String {
             switch self {
             case .local: return "LOCAL"
+            case .unmeasured(let host, _): return host
             case .connecting(let host): return host
             case .online(let host, _, _): return host
             case .offline(let host, _): return host
@@ -22,6 +24,7 @@ final class ConnectionStatus: ObservableObject {
         var protocolName: String {
             switch self {
             case .local: return "Files"
+            case .unmeasured(_, let name): return name
             case .connecting: return "Connecting"
             case .online(_, let name, _): return name
             case .offline: return "Offline"
@@ -46,6 +49,7 @@ final class ConnectionStatus: ObservableObject {
         var color: Color {
             switch self {
             case .local: return IDETheme.emerald
+            case .unmeasured: return IDETheme.secondary
             case .connecting: return IDETheme.azure
             case .online: return IDETheme.cyan
             case .offline: return IDETheme.coral

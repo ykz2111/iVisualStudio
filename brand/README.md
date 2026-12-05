@@ -35,3 +35,16 @@ The sample sheet shows *other products'* colours on purpose, as reference. Those
 node brand/scripts/build-ide-brandkit.mjs
 python3 brand/scripts/build-design-system-samples.py
 ```
+
+## Testing the Studio
+
+From the repository root with Node.js 20 or later, install the browser test dependencies and run the smoke suite.
+
+```bash
+cd brand
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Set `STUDIO_CHROMIUM_PATH` to an existing Chromium executable to use that browser. The suite checks the simulator at 320, 390, and 1280 px, including terminal feedback, the studio sheets, browser persistence, and asset downloads.

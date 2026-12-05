@@ -13,6 +13,12 @@ enum CursorDirection {
 /// drive the UIKit text view and read its live state.
 @MainActor
 final class EditorHandle: ObservableObject {
+    struct Selection {
+        let source: String
+        let range: NSRange
+        let text: String
+    }
+
     @Published var cursorLine = 1
     @Published var cursorColumn = 1
     @Published var lineCount = 1
@@ -40,17 +46,11 @@ final class EditorHandle: ObservableObject {
         textView?.insertText(text)
     }
 
-    /// Replaces the current selection (or inserts at the caret when there is
-    /// none) through the text view's undo stack, so an applied proposal is one
-    /// undo away from being rejected.
-    func replaceSelection(with text: String) {
-        guard let textView else { return }
-        let range = textView.selectedRange
-        if range.length > 0 {
-            textView.performReplace(range, with: text)
-        } else {
-            textView.insertText(text)
-        }
+    func replace(_ selection: Selection, with text: String) -> Bool {
+        guard let textView, textView.markedTextRange == nil,
+              textView.textStorage.string.utf16.elementsEqual(selection.source.utf16) else { return false }
+        textView.performReplace(selection.range, with: text)
+        return true
     }
 
     func tabKey() {
@@ -81,20 +81,13 @@ final class EditorHandle: ObservableObject {
         gutter?.setNeedsDisplay()
     }
 
-    /// The current selection as plain text, trimmed. Empty when nothing is
-    /// selected, which is what keeps the assist selection-scoped.
-    func selectedText() -> String {
-        guard let textView else { return "" }
+    /// Captures the exact source range before opening the selection-only assist.
+    func captureSelection() -> Selection? {
+        guard let textView, textView.markedTextRange == nil else { return nil }
         let range = textView.selectedRange
-        guard range.length > 0 else { return "" }
-        let source = textView.text ?? ""
-        let nsSource = source as NSString
-        let clamped = NSRange(
-            location: min(range.location, nsSource.length),
-            length: max(min(range.length, nsSource.length - min(range.location, nsSource.length)), 0)
-        )
-        guard clamped.length > 0 else { return "" }
-        return nsSource.substring(with: clamped).trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = textView.textStorage.string
+        guard range.length > 0, let validRange = Range(range, in: source) else { return nil }
+        return Selection(source: source, range: range, text: String(source[validRange]))
     }
 
     // MARK: Find & replace
@@ -167,25 +160,50 @@ final class EditorHandle: ObservableObject {
         performFind(query: findQuery, isRegex: findIsRegex, caseSensitive: findIsCaseSensitive)
     }
 
-    func jump(toLine line: Int) {        guard let textView else { return }
-        let source = textView.text ?? ""
-        let nsSource = source as NSString
-        let total = max(source.components(separatedBy: .newlines).count, 1)
-        let target = min(max(line, 1), total)
-        var offset = 0
-        var line = 1
-        while line < target {
-            let found = nsSource.range(
-                of: "\n",
-                options: .literal,
-                range: NSRange(location: offset, length: max(nsSource.length - offset, 0))
-            )
-            guard found.location != NSNotFound else { break }
-            offset = found.location + 1
-            line += 1
+    func jump(toLine line: Int, column: Int = 1) {
+        guard let textView else { return }
+        let source = textView.textStorage.string as NSString
+        let lines = EditorLineRanges(source)
+        let row = min(max(line, 1), lines.ranges.count) - 1
+        let position = lines.ranges[row]
+        var offset = position.location + min(max(column, 1) - 1, position.length)
+        if offset < source.length, offset > 0,
+           (0xDC00...0xDFFF).contains(source.character(at: offset)),
+           (0xD800...0xDBFF).contains(source.character(at: offset - 1)) {
+            offset -= 1
         }
-        textView.selectedRange = NSRange(location: min(offset, nsSource.length), length: 0)
+        textView.selectedRange = NSRange(location: offset, length: 0)
         textView.scrollRangeToVisible(textView.selectedRange)
+    }
+
+    func apply(_ edits: [LanguageClient.TextEdit], to version: String) -> Bool {
+        guard let textView, textView.markedTextRange == nil,
+              textView.textStorage.string.utf16.elementsEqual(version.utf16) else { return false }
+        let source = version as NSString
+        let lines = EditorLineRanges(source)
+        var replacements: [(NSRange, String)] = []
+        for edit in edits {
+            guard let start = lines.offset(line: edit.start.line, character: edit.start.character),
+                  let end = lines.offset(line: edit.end.line, character: edit.end.character),
+                  start <= end else { return false }
+            let range = NSRange(location: start, length: end - start)
+            guard Range(range, in: version) != nil else { return false }
+            replacements.append((range, edit.newText))
+        }
+
+        replacements.sort { $0.0.location > $1.0.location }
+        var previousStart = source.length + 1
+        for (range, _) in replacements {
+            guard range.location < previousStart, NSMaxRange(range) <= previousStart else { return false }
+            previousStart = range.location
+        }
+
+        textView.undoManager?.beginUndoGrouping()
+        defer { textView.undoManager?.endUndoGrouping() }
+        for (range, replacement) in replacements {
+            textView.performReplace(range, with: replacement)
+        }
+        return true
     }
 
     private func selectCurrentMatch() {
@@ -224,6 +242,33 @@ final class EditorHandle: ObservableObject {
             search.length = nsText.length - search.location
         }
         return results
+    }
+}
+
+/// LSP positions and UITextView selections use UTF-16 offsets. Treat CRLF as
+/// one line break and keep the empty line after a trailing terminator.
+struct EditorLineRanges {
+    let ranges: [NSRange]
+
+    init(_ text: NSString) {
+        var ranges: [NSRange] = []
+        var start = 0
+        while start < text.length {
+            var end = 0
+            var contentEnd = 0
+            text.getLineStart(nil, end: &end, contentsEnd: &contentEnd, for: NSRange(location: start, length: 0))
+            ranges.append(NSRange(location: start, length: contentEnd - start))
+            start = end
+        }
+        if ranges.last.map({ NSMaxRange($0) < text.length }) ?? true {
+            ranges.append(NSRange(location: text.length, length: 0))
+        }
+        self.ranges = ranges
+    }
+
+    func offset(line: Int, character: Int) -> Int? {
+        guard ranges.indices.contains(line), character >= 0, character <= ranges[line].length else { return nil }
+        return ranges[line].location + character
     }
 }
 
@@ -279,6 +324,7 @@ final class CodeTextView: UITextView {
     private(set) var wrapLines = true
     private var isHighlighting = false
     private var cachedIndentUnit: String?
+    private var cachedLines: EditorLineRanges?
     private var gutterWidthValue: CGFloat = 36
     private var offsetObservation: NSKeyValueObservation?
 
@@ -302,7 +348,7 @@ final class CodeTextView: UITextView {
         smartDashesType = .no
         smartInsertDeleteType = .no
         spellCheckingType = .no
-        keyboardAppearance = .dark
+        keyboardAppearance = .default
         allowsEditingTextAttributes = false
         alwaysBounceVertical = true
         textContainerInset = UIEdgeInsets(top: 12, left: gutterWidthValue + 10, bottom: 24, right: 16)
@@ -332,7 +378,7 @@ final class CodeTextView: UITextView {
             alwaysBounceHorizontal = false
             showsHorizontalScrollIndicator = false
         } else {
-            textContainer.maximumNumberOfLines = 1
+            textContainer.maximumNumberOfLines = 0
             textContainer.widthTracksTextView = false
             textContainer.size = CGSize(width: 1_000_000, height: 0)
             alwaysBounceHorizontal = true
@@ -348,8 +394,7 @@ final class CodeTextView: UITextView {
 
     /// Line count drives the gutter width; the text inset follows it.
     func updateGutterMetrics() {
-        let source = text ?? ""
-        let count = max(source.components(separatedBy: .newlines).count, 1)
+        let count = lines.ranges.count
         let digits = String(count).count
         let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         let charWidth = ("0" as NSString).size(withAttributes: [.font: numberFont]).width
@@ -359,6 +404,13 @@ final class CodeTextView: UITextView {
             textContainerInset.left = width + 10
         }
         onMetricsChanged?(count, width)
+    }
+
+    var lines: EditorLineRanges {
+        if let cachedLines { return cachedLines }
+        let lines = EditorLineRanges(textStorage.string as NSString)
+        cachedLines = lines
+        return lines
     }
 
     // MARK: Undoable programmatic edits
@@ -626,12 +678,13 @@ extension CodeTextView: NSTextStorageDelegate {
     ) {
         if editedMask.contains(.editedCharacters), !isHighlighting {
             cachedIndentUnit = nil
+            cachedLines = nil
             onTextChanged?()
             onCaretMoved?()
             updateGutterMetrics()
             onScroll?()
         }
-        guard !isHighlighting else { return }
+        guard !isHighlighting, markedTextRange == nil else { return }
         highlightLines(containing: editedRange, in: textStorage)
     }
 }
@@ -737,6 +790,7 @@ struct EditorTextView: UIViewRepresentable {
     let handle: EditorHandle
     let codeSize: CGFloat
     let wrapLines: Bool
+    var initialPosition: (line: Int, column: Int)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -758,28 +812,38 @@ struct EditorTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: CodeTextView, context: Context) {
-        if uiView.text != text {
-            uiView.text = text
+        context.coordinator.parent = self
+        if uiView.markedTextRange == nil {
+            if !uiView.textStorage.string.utf16.elementsEqual(text.utf16) {
+                uiView.text = text
+            }
+            let desiredFont = UIFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+            if uiView.font != desiredFont {
+                uiView.font = desiredFont
+            }
+            let desiredColor = UIColor(IDETheme.primary)
+            if uiView.textColor != desiredColor {
+                uiView.textColor = desiredColor
+            }
+            uiView.typingAttributes = [
+                .font: desiredFont,
+                .foregroundColor: desiredColor
+            ]
         }
-        let desiredFont = UIFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
-        if uiView.font != desiredFont {
-            uiView.font = desiredFont
-        }
-        let desiredColor = UIColor(IDETheme.primary)
-        if uiView.textColor != desiredColor {
-            uiView.textColor = desiredColor
-        }
-        uiView.typingAttributes = [
-            .font: desiredFont,
-            .foregroundColor: desiredColor
-        ]
         uiView.setWrapLines(wrapLines)
+        if let position = initialPosition, !context.coordinator.didJumpToInitialPosition {
+            context.coordinator.didJumpToInitialPosition = true
+            DispatchQueue.main.async { [weak handle] in
+                handle?.jump(toLine: position.line, column: position.column)
+            }
+        }
     }
 
     @MainActor
     final class Coordinator: NSObject, UITextViewDelegate {
         private let handle: EditorHandle
-        private var parent: EditorTextView
+        fileprivate var parent: EditorTextView
+        fileprivate var didJumpToInitialPosition = false
         weak var textView: CodeTextView?
 
         init(_ parent: EditorTextView) {
@@ -791,17 +855,26 @@ struct EditorTextView: UIViewRepresentable {
             caretDidChange()
         }
 
+        func textViewDidChange(_ textView: UITextView) {
+            textDidChange()
+        }
+
+        func textViewDidEndEditing(_ textView: UITextView) {
+            textDidChange()
+        }
+
         /// Intercepts Return so the newline goes through the indent engine.
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard text == "\n", let codeTextView = textView as? CodeTextView else { return true }
+            guard text == "\n", textView.markedTextRange == nil,
+                  let codeTextView = textView as? CodeTextView else { return true }
             codeTextView.insertSmartNewline()
             return false
         }
 
         func textDidChange() {
-            guard let textView else { return }
+            guard let textView, textView.markedTextRange == nil else { return }
             let value = textView.text ?? ""
-            if parent.text != value {
+            if !parent.text.utf16.elementsEqual(value.utf16) {
                 parent.text = value
             }
             caretDidChange()
@@ -812,10 +885,10 @@ struct EditorTextView: UIViewRepresentable {
             let source = textView.text ?? ""
             let nsSource = source as NSString
             let location = min(textView.selectedRange.location, nsSource.length)
-            let before = nsSource.substring(with: NSRange(location: 0, length: location))
-            let parts = before.components(separatedBy: .newlines)
-            let line = max(parts.count, 1)
-            let column = (parts.last?.count ?? 0) + 1
+            let ranges = textView.lines.ranges
+            let index = ranges.lastIndex { $0.location <= location } ?? 0
+            let line = index + 1
+            let column = min(location - ranges[index].location, ranges[index].length) + 1
             if handle.cursorLine != line || handle.cursorColumn != column {
                 handle.cursorLine = line
                 handle.cursorColumn = column
