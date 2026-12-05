@@ -530,7 +530,7 @@ private struct LSPOverrideConfirmSheet: View {
                 Spacer()
             }
             .padding(20)
-            .background(IDETheme.oledBlack.ignoresSafeArea())
+            .background(IDETheme.editorSurface.ignoresSafeArea())
             .navigationTitle("Confirm LSP Command")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
