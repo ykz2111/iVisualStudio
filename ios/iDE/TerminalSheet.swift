@@ -1,9 +1,13 @@
+import ActivityKit
 import SwiftUI
+import SwiftTerm
+import UIKit
 
-/// S8 · Terminal. Streams `exec` output from an SSH session into a native sheet —
-/// no embedded terminal emulator, no on-device shell (build plan §8).
+/// S8 · An interactive remote shell and separately cancellable remote tasks.
 struct TerminalSheet: View {
     let workspace: Workspace
+
+    private enum Mode: Hashable { case tasks, shell }
 
     @Environment(\.dismiss) private var dismiss
     @State private var output: [String] = []
@@ -12,6 +16,9 @@ struct TerminalSheet: View {
     @State private var exitNote: String?
     @State private var tasks: [RemoteTask] = []
     @State private var runTask: Task<Void, Never>?
+    @State private var mode: Mode = .tasks
+    @State private var runStartedAt: Date?
+    @StateObject private var shell = RemoteTerminalSession()
 
     private var remoteDirectory: String? {
         workspace.ssh?.remotePath
@@ -27,22 +34,34 @@ struct TerminalSheet: View {
                         description: Text("The terminal needs an SSH workspace. Open one from Connections, then come back.")
                     )
                 } else {
-                    transcript
-                    accessoryRow
-                    inputRow
+                    Picker("Terminal mode", selection: $mode) {
+                        Text("Tasks").tag(Mode.tasks)
+                        Text("Shell").tag(Mode.shell)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(IDETheme.minimumGap)
+                    if mode == .shell {
+                        terminal
+                    } else {
+                        transcript
+                        accessoryRow
+                        inputRow
+                    }
                 }
             }
-            .background(IDETheme.oledBlack)
+            .background(IDETheme.editorSurface)
             .navigationTitle("Terminal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear") {
-                        output.removeAll()
-                        exitNote = nil
-                        Haptics.light()
+                    if mode == .tasks {
+                        Button("Clear") {
+                            output.removeAll()
+                            exitNote = nil
+                            Haptics.light()
+                        }
+                        .frame(minHeight: IDETheme.minimumHitTarget)
                     }
-                    .frame(minHeight: IDETheme.minimumHitTarget)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -51,12 +70,44 @@ struct TerminalSheet: View {
             }
             .task { await loadTasks() }
         }
-        .preferredColorScheme(.dark)
+        .onDisappear {
+            runTask?.cancel()
+            shell.disconnect()
+        }
         .presentationDetents([.fraction(0.62), .large])
         .presentationDragIndicator(.visible)
     }
 
     // MARK: Pieces
+
+    private var terminal: some View {
+        VStack(spacing: 0) {
+            RemoteTerminalView(session: shell)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack {
+                if let message = shell.message {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(IDETheme.secondary)
+                }
+                Spacer()
+                if shell.isConnected {
+                    Button("Interrupt") { shell.interrupt() }
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                    Button("Disconnect", role: .destructive) { shell.disconnect() }
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                } else {
+                    Button(shell.isConnecting ? "Connecting…" : "Connect shell") {
+                        shell.connect(workspace)
+                    }
+                    .frame(minHeight: IDETheme.minimumHitTarget)
+                    .disabled(shell.isConnecting || isRunning)
+                }
+            }
+            .padding(.horizontal, IDETheme.pageGutter)
+        }
+        .onDisappear { shell.disconnect() }
+    }
 
     private var transcript: some View {
         ScrollViewReader { proxy in
@@ -89,7 +140,7 @@ struct TerminalSheet: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(IDETheme.oledBlack)
+        .background(IDETheme.editorSurface)
     }
 
     private var accessoryRow: some View {
@@ -109,25 +160,9 @@ struct TerminalSheet: View {
                     }
                     .foregroundStyle(IDETheme.primary)
                 }
-                ForEach(["Esc", "Tab", "↑", "↓", "⇥"], id: \.self) { key in
-                    Button {
-                        Haptics.light()
-                        sendSpecial(key)
-                    } label: {
-                        Text(key)
-                            .font(.system(size: 13, weight: .medium, design: .monospaced))
-                            .frame(width: 44, height: IDETheme.recommendedHitTarget)
-                            .background(IDETheme.thumbBar, in: RoundedRectangle(cornerRadius: 8))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(IDETheme.primary)
-                    .accessibilityLabel(key == "⇥" ? "Control C" : key)
-                }
                 if isRunning {
                     Button {
                         runTask?.cancel()
-                        exitNote = "cancelled"
-                        isRunning = false
                         Haptics.medium()
                     } label: {
                         Text("STOP")
@@ -138,6 +173,11 @@ struct TerminalSheet: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(IDETheme.coral)
+                }
+                if let runStartedAt {
+                    Text(runStartedAt, style: .timer)
+                        .font(.system(.footnote, design: .monospaced))
+                        .accessibilityLabel("Task duration")
                 }
             }
             .padding(.horizontal, IDETheme.pageGutter)
@@ -190,8 +230,12 @@ struct TerminalSheet: View {
             "sh -c \"$__ide_cmd\""
 
         isRunning = true
+        let startedAt = Date()
+        runStartedAt = startedAt
         exitNote = nil
         runTask = Task {
+            let activity = startTaskActivity(startedAt: startedAt)
+            let finalStatus: TaskLiveActivityAttributes.Status
             do {
                 if let binding = workspace.ssh {
                     try await WorkspaceSync.shared.ensureSSHSession(workspaceID: workspace.id, binding: binding)
@@ -199,37 +243,45 @@ struct TerminalSheet: View {
                 let result = try await WorkspaceSync.shared.sshRun(workspaceID: workspace.id, command: wrapped) { chunk, isError in
                     append(chunk, color: isError ? IDETheme.coral : IDETheme.primary)
                 }
-                await MainActor.run {
-                    exitNote = "exit \(result.exitStatus)"
-                    finish()
-                }
+                try Task.checkCancellation()
+                exitNote = "exit \(result.exitStatus)"
+                finalStatus = result.succeeded ? .succeeded : .failed
             } catch {
-                await MainActor.run {
+                if Task.isCancelled {
+                    exitNote = "Cancelled"
+                    finalStatus = .cancelled
+                } else {
                     append(error.localizedDescription, color: IDETheme.coral)
                     exitNote = "failed"
-                    finish()
+                    finalStatus = .failed
                 }
+            }
+            finish()
+            if let activity {
+                await activity.end(
+                    .init(state: .init(status: finalStatus), staleDate: nil),
+                    dismissalPolicy: .after(.now.addingTimeInterval(60))
+                )
             }
         }
     }
 
+    private func startTaskActivity(startedAt: Date) -> Activity<TaskLiveActivityAttributes>? {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return nil }
+        return try? Activity.request(
+            attributes: TaskLiveActivityAttributes(startedAt: startedAt),
+            content: .init(state: .init(status: .running), staleDate: nil),
+            pushType: nil
+        )
+    }
+
     private func finish() {
         isRunning = false
+        runStartedAt = nil
         runTask = nil
     }
 
-    private func sendSpecial(_ key: String) {
-        switch key {
-        case "Esc": run("printf '\\033'")
-        case "Tab": run("printf '\\t'")
-        case "↑": run("history | tail -1")
-        case "↓": run("history | tail -1")
-        case "⇥": run("kill -INT $$")
-        default: break
-        }
-    }
-
-    private func append(_ chunk: String, color: Color) {
+    private func append(_ chunk: String, color: SwiftUI.Color) {
         // Split on newlines so the transcript scrolls and selects line by line.
         let lines = chunk.components(separatedBy: "\n")
         for line in lines {
@@ -240,7 +292,7 @@ struct TerminalSheet: View {
         _ = color
     }
 
-    private func ansiColor(for line: String) -> Color {
+    private func ansiColor(for line: String) -> SwiftUI.Color {
         if line.hasPrefix("$ ") { return IDETheme.secondary }
         if line.contains("error") || line.contains("Error") || line.contains("FAIL") { return IDETheme.coral }
         if line.contains("warning") || line.contains("WARN") { return IDETheme.amber }
@@ -267,6 +319,143 @@ struct TerminalSheet: View {
 
     private func runTaskNow(_ task: RemoteTask) {
         run(task.command)
+    }
+}
+
+@MainActor
+private final class RemoteTerminalSession: ObservableObject, @preconcurrency TerminalViewDelegate {
+    @Published private(set) var isConnected = false
+    @Published private(set) var isConnecting = false
+    @Published private(set) var message: String?
+
+    weak var view: TerminalView?
+    private var columns = 80
+    private var rows = 24
+    private var generation = UUID()
+    private var stream: SSHConnection.StreamHandle?
+    private var sessionTask: Task<Void, Never>?
+    private var outputTask: Task<Void, Never>?
+    private var input: AsyncStream<Data>.Continuation?
+    private var resizeTask: Task<Void, Never>?
+
+    func connect(_ workspace: Workspace) {
+        guard let binding = workspace.ssh, !isConnecting, !isConnected else { return }
+        isConnecting = true
+        message = nil
+        let current = generation
+        sessionTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let handle = try await WorkspaceSync.shared.openSSHShell(
+                    workspaceID: workspace.id, binding: binding, columns: columns, rows: rows
+                ) { [weak self] bytes, _ in
+                    guard let self, generation == current else { return }
+                    view?.feed(byteArray: Array(bytes)[...])
+                }
+                guard generation == current, !Task.isCancelled else {
+                    await handle.close()
+                    return
+                }
+                stream = handle
+                let (commands, continuation) = AsyncStream<Data>.makeStream()
+                input = continuation
+                outputTask = Task { [weak self] in
+                    do {
+                        for await bytes in commands {
+                            try Task.checkCancellation()
+                            try await handle.writeBytes(bytes)
+                        }
+                    } catch where !Task.isCancelled {
+                        guard let self, generation == current else { return }
+                        disconnect()
+                        message = error.localizedDescription
+                    } catch {}
+                }
+                enqueue(Data("cd -- \(WorkspaceSync.quote(binding.remotePath))\r".utf8))
+                isConnected = true
+                isConnecting = false
+                scheduleResize()
+                await handle.waitUntilClosed()
+                guard generation == current else { return }
+                disconnect()
+                message = "Shell closed"
+            } catch {
+                guard generation == current else { return }
+                disconnect()
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    func disconnect() {
+        generation = UUID()
+        sessionTask?.cancel()
+        outputTask?.cancel()
+        resizeTask?.cancel()
+        input?.finish()
+        if let stream { Task { await stream.close() } }
+        stream = nil
+        sessionTask = nil
+        outputTask = nil
+        resizeTask = nil
+        input = nil
+        isConnecting = false
+        isConnected = false
+        message = nil
+    }
+
+    func interrupt() { enqueue(Data([3])) }
+
+    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
+        guard newCols > 0, newRows > 0 else { return }
+        columns = newCols
+        rows = newRows
+        scheduleResize()
+    }
+
+    func send(source: TerminalView, data: ArraySlice<UInt8>) { enqueue(Data(data)) }
+
+    private func enqueue(_ bytes: Data) { input?.yield(bytes) }
+
+    private func scheduleResize() {
+        guard let stream else { return }
+        resizeTask?.cancel()
+        resizeTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(50))
+                guard let self else { return }
+                try await stream.resize(columns: columns, rows: rows)
+            } catch {}
+        }
+    }
+
+    func setTerminalTitle(source: TerminalView, title: String) {}
+    func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
+    func scrolled(source: TerminalView, position: Double) {}
+    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {}
+    func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+}
+
+private struct RemoteTerminalView: UIViewRepresentable {
+    let session: RemoteTerminalSession
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeUIView(context: Context) -> TerminalView {
+        let terminal = TerminalView(frame: .zero, font: UIFont.monospacedSystemFont(ofSize: 13, weight: .regular))
+        terminal.linkReporting = .none
+        terminal.terminalDelegate = session
+        terminal.accessibilityLabel = "Interactive SSH terminal"
+        session.view = terminal
+        return terminal
+    }
+
+    func updateUIView(_ terminal: TerminalView, context: Context) {
+        let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        let background = UIColor(IDETheme.editorSurface).resolvedColor(with: traits)
+        let ink = UIColor(IDETheme.primary).resolvedColor(with: traits)
+        if terminal.nativeBackgroundColor != background { terminal.nativeBackgroundColor = background }
+        if terminal.nativeForegroundColor != ink { terminal.nativeForegroundColor = ink }
     }
 }
 

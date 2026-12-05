@@ -1,0 +1,50 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Simulator build and regression suites
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build iOS simulator app
+        run: |
+          derived_directory="$RUNNER_TEMP/ivisualstudio-derived"
+          xcodebuild -project ios/iDE.xcodeproj -scheme iDE -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$derived_directory" \
+            -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
+          app="$derived_directory/Build/Products/Debug-iphonesimulator/iDE.app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -d "$app/PlugIns/TaskActivity.appex"
+          test -d "$app/PlugIns/iDEShare.appex"
+
+      - name: Run offline regression suites
+        run: |
+          swift build --package-path ios --force-resolved-versions
+          products_directory="$(swift build --package-path ios --show-bin-path)"
+          "$products_directory/GitHubPullResolverTests"
+          "$products_directory/PullCallerTests"
+          "$products_directory/SSHWorkspaceUpgradeTests"
+          "$products_directory/TrackedFileLookupTests"
+          "$products_directory/WorkspacePullTests"

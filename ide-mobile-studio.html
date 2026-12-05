@@ -150,7 +150,7 @@
        ================================================================== */
     .phone-stage {
       flex: 1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      display: flex; flex-direction: column; justify-content: center;
       padding: var(--ide-space-4);
       background: radial-gradient(circle at 50% 42%, var(--ide-bg-elevated) 0%, var(--ide-bg-canvas) 62%, var(--ide-bg-canvas) 100%);
       gap: var(--ide-space-3);
@@ -158,6 +158,8 @@
     }
     .iphone-chassis {
       width: 424px; height: 896px; /* iPhone 16 Pro 402×874pt at 1:1, plus an 11px bezel */
+      flex-shrink: 0;
+      margin-inline: auto; /* center when the stage fits and scroll from the leading edge otherwise */
       border-radius: 56px;
       padding: 11px;
       background: linear-gradient(145deg, var(--ide-ink-primary) 0%, var(--ide-ink-secondary) 48%, var(--ide-ink-muted) 100%);
@@ -745,7 +747,7 @@
     }
 
     @media (max-width: 1180px) {
-      .playground-grid, .two-col-band { grid-template-columns: 1fr; }
+      .playground-grid, .two-col-band { grid-template-columns: minmax(0, 1fr); }
       .col-phone, .col-brand, .band-cell { border-right: 0; border-bottom: 1px solid var(--ide-bg-elevated); }
     }
     /* Page-shell gutters (DESIGN.md §5): 1rem mobile / 2rem tablet / 4rem desktop */
@@ -793,7 +795,7 @@
         </span>
       </div>
 
-      <div class="phone-stage">
+        <div class="phone-stage" role="region" aria-label="iPhone preview" tabindex="0">
         <div class="iphone-chassis">
           <div class="iphone-screen" id="iphoneScreen" data-theme="obsidian">
             <div class="thumb-heatmap-overlay" id="thumbHeatmap" hidden>
@@ -820,14 +822,14 @@
             <div class="ide-editor" id="ideEditorViewport"></div>
 
             <div class="ide-sheet" id="ideTerminalSheet" data-expanded="false">
-              <button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-label="Terminal sheet handle — tap to expand or collapse">
+              <button type="button" class="sheet-handle" id="sheetHandle" aria-controls="terminalLog" aria-expanded="false" aria-label="Terminal sheet handle — tap to expand or collapse">
                 <span class="sheet-grabber"></span>
                 <span class="sheet-head">
                   <span id="sheetTitle">Terminal · zsh (codespace-main)</span>
                   <span style="color:var(--ide-signal-emerald);">● Port 3000 live</span>
                 </span>
               </button>
-              <div class="sheet-log" id="terminalLog">$ codespace attach --host gitlab.com/ykz2111/ide_concept
+              <div class="sheet-log" id="terminalLog" role="status">$ codespace attach --host gitlab.com/ykz2111/ide_concept
 ✓ Connected (14ms RTT · LSP TypeScript + Swift active)</div>
             </div>
 
@@ -1844,12 +1846,15 @@
       document.getElementById("closeCmdBtn").addEventListener("click", function () { toggleCmdPalette(false); });
 
       /* Terminal sheet handle — 44pt grab region, tap to expand */
-      document.getElementById("sheetHandle").addEventListener("click", function () {
-        const sheet = document.getElementById("ideTerminalSheet");
-        const expanded = sheet.getAttribute("data-expanded") !== "true";
-        sheet.setAttribute("data-expanded", String(expanded));
-        this.setAttribute("aria-expanded", String(expanded));
+      const terminalSheet = document.getElementById("ideTerminalSheet");
+      const terminalHandle = document.getElementById("sheetHandle");
+      function setTerminalExpanded(expanded) {
+        terminalSheet.dataset.expanded = String(expanded);
+        terminalHandle.setAttribute("aria-expanded", String(expanded));
         runCompliance();
+      }
+      terminalHandle.addEventListener("click", function () {
+        setTerminalExpanded(terminalSheet.dataset.expanded !== "true");
       });
 
       document.querySelectorAll("[data-cmd]").forEach(function (item) {
@@ -1897,7 +1902,8 @@
             log.textContent = "Backspace removed the last inserted line (undo)\nHaptic: " + haptic;
             break;
           case "run":
-            log.textContent = "$ swift build && npm run test\n✓ Build succeeded (0 warnings) · live preview updated\nHaptic: " + haptic;
+            log.textContent = "$ swift build && npm test\n✓ Simulated build succeeded\nHaptic: " + haptic;
+            setTerminalExpanded(true);
             break;
         }
       }
@@ -2274,37 +2280,37 @@
          ================================================================ */
       const BUILD_PLAN = [
         {
-          id: "P0", name: "De-risk the two unknowns", weeks: "1 wk", gate: true,
-          goal: "Throwaway build. Does Runestone take paste, IME, dictation and undo on iOS 18, and does a 48pt arrow-key row feel right at 13.5pt? Second spike: swift-nio-ssh round-trips cat on a real host.",
+          id: "P0", name: "De-risk the two unknowns", weeks: "1 wk", gate: true, status: "device validation pending",
+          goal: "Validate paste, IME, dictation and undo in the native editor on iPhone, then round-trip a command over SSH to a real host.",
           accept: "40 characters of Swift typed on a phone without wanting to throw it. If this week stretches to three, the scope is wrong."
         },
         {
-          id: "P1", name: "Native skeleton, read-only", weeks: "2–3 wk",
+          id: "P1", name: "Native skeleton, read-only", weeks: "2–3 wk", status: "native shell in source",
           goal: "Token-driven Theme, workspace list, file tree, read-only syntax viewer, in-file search, Quick Open. 44pt minimum, 48pt bar, OLED #000000, Dynamic Type through the 11→34pt ramp.",
           accept: "Read brand/tokens.css at 200% Dynamic Type with no clipping. Internal TestFlight build exists."
         },
         {
-          id: "P2", name: "The editor you can actually use", weeks: "3–4 wk", gate: true,
-          goal: "Runestone, line numbers, thumb bar v1 (cursor cluster, Tab, brackets, undo), indent engine, find & replace, autosave, iPad hardware keyboard and split view, token haptics.",
+          id: "P2", name: "The editor you can actually use", weeks: "3–4 wk", gate: true, status: "native UITextView in source",
+          goal: "Native editing, line numbers, thumb bar, find & replace, indent helpers and autosave. Validate hardware keyboard and iPad input.",
           accept: "Edit an 800-line Swift file for 10 minutes without one accidental cursor jump, and with autocorrect never changing what you typed."
         },
         {
-          id: "P3", name: "Round trip: it talks to the world", weeks: "3–4 wk", status: "shipped",
-          goal: "WorkspaceProvider + LocalProvider + SSHProvider, GitHub REST git first and libgit2 later, Codespaces device flow, connection pill with live RTT, webview behind an Advanced toggle.",
+          id: "P3", name: "Round trip: it talks to the world", weeks: "3–4 wk", status: "GitHub and SSH paths in source",
+          goal: "Local workspaces, GitHub REST, SSH and explicit web IDE handoffs. Codespaces discovery uses OAuth device flow. Verify both native provider round trips on device.",
           accept: "Clone, edit, diff, commit and push to GitHub from the phone — then do it again over SSH to a real devcontainer."
         },
         {
-          id: "P4", name: "Run it", weeks: "3–4 wk", status: "partial · exec, tasks, ports",
-          goal: "SwiftTerm terminal sheet, named tasks streamed over the same session, port list with copyable URLs, build → haptics → Live Activity, filtered ANSI log viewer.",
-          accept: "Run npm test in a Codespace, read the failure, fix it and re-run without leaving the app."
+          id: "P4", name: "Run it", weeks: "3–4 wk", status: "SSH terminal and task activity in source",
+          goal: "Exercise the SSH PTY, task cancellation, Live Activity and port preview on device. The native Codespaces run gate remains open.",
+          accept: "Run npm test in an SSH workspace, read the failure, fix it and re-run without leaving the app."
         },
         {
-          id: "P5", name: "Make it smart", weeks: "4 wk", status: "partial · minimal LSP",
-          goal: "LSP over the existing session (completions, diagnostics, hover, definition in a sheet), selection-scoped lpBOT, share extension and Files provider, Stage Manager polish.",
+          id: "P5", name: "Make it smart", weeks: "4 wk", status: "SSH LSP, lpBOT and Share inbox in source",
+          goal: "Verify live language tools, lpBOT, the Share inbox and Files export on device. The Files provider and Stage Manager validation remain open.",
           accept: "A missing import is flagged in-editor and one tap inserts it."
         },
         {
-          id: "P6", name: "App Store hardening", weeks: "2 wk", status: "partial · manifest, onboarding",
+          id: "P6", name: "App Store hardening", weeks: "2 wk", status: "TestFlight and submission pending",
           goal: "Privacy manifest, purpose strings, account deletion, onboarding that explains where code runs, review notes with a demo codespace and SSH host, accessibility and light-mode audit.",
           accept: "Submitted, with the is-this-a-thin-client answer already sitting in the review notes."
         }
@@ -2312,7 +2318,7 @@
 
       function renderPlanSheet() {
         document.getElementById("planBody").innerHTML =
-          '<div class="plan-summary">' + esc(BUILD_PLAN.length + " phases · ~16 weeks part-time · the editor is the only hard part, the rest is plumbing") + "</div>" +
+          '<div class="plan-summary">' + esc(BUILD_PLAN.length + " phases · implementation and validation status") + "</div>" +
           '<div class="plan-chips">' +
             '<span class="badge"><span class="badge-dot"></span>native editor first</span>' +
             '<span class="badge">webview = fallback mode</span>' +

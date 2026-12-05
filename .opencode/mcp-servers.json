@@ -1,5 +1,5 @@
 {
-  "$comment": "MCP servers declared by github/awesome-copilot, extracted 2026-11. Local stdio servers need a shell on the machine running the agent and cannot be reached from this app; the streamable-http ones are added as integrations.",
+  "$comment": "MCP servers declared by github/awesome-copilot, extracted 2026-11. Local stdio servers need a shell on the machine running the agent and cannot be reached from this app; the streamable-http ones are added as integrations and, where wiredInOpencode is true, as mcp.servers in .opencode/opencode.json.",
   "source": "github/awesome-copilot",
   "servers": [
     {
@@ -41,21 +41,24 @@
       "type": "streamable-http",
       "url": "https://chatbotapi.apimatic.io/mcp/plugins",
       "headers": { "X-Apimatic-Mcp-Client": "VsCode" },
-      "reachableFromThisApp": true
+      "reachableFromThisApp": true,
+      "wiredInOpencode": true
     },
     {
       "id": "globestudio",
       "declaredIn": "plugins/globestudio/mcp.json",
       "type": "streamable-http",
       "url": "https://globestudio.app/mcp",
-      "reachableFromThisApp": true
+      "reachableFromThisApp": true,
+      "wiredInOpencode": true
     },
     {
       "id": "microsoft-learn",
       "declaredIn": "plugins/foundry-hosted-agent-copilotkit/mcp.json",
       "type": "streamable-http",
       "url": "https://learn.microsoft.com/api/mcp",
-      "reachableFromThisApp": true
+      "reachableFromThisApp": true,
+      "wiredInOpencode": true
     },
     {
       "id": "gitlab-duo",
@@ -67,6 +70,7 @@
         "X-Gitlab-Enabled-Mcp-Server-Toolsets": "core,merge_requests,work_items,repository,ci,duo_agent_platform"
       },
       "reachableFromThisApp": true,
+      "wiredInOpencode": true,
       "note": "GitLab.com instance matching this repo's gitlab remote, configured as https://gitlab.com/groovelabzzz/iVisual-Studio.git (project 89023092). Legacy, project and group access tokens are rejected with 403 insufficient_scope. Verified 19.7.0-pre: the foundational flows (developer, code_review, fix_pipeline, resolve_sast_vulnerability, ...) are startable, while agentic_chat/v1 reports can_start_session false."
     },
     {
@@ -75,7 +79,8 @@
       "type": "streamable-http",
       "url": "https://mcp.ai.azure.com",
       "reachableFromThisApp": true,
-      "note": "Azure Foundry endpoint; expects Azure credentials."
+      "wiredInOpencode": true,
+      "note": "Azure Foundry endpoint; expects Azure credentials, so it is configured disabled in opencode until the endpoint is set up."
     }
   ]
 }
