@@ -687,7 +687,10 @@ final class SSHConnection: @unchecked Sendable {
             }
 
             acceptedFingerprint = fingerprint
-            validationCompletePromise.succeed(())(_ error: SSHError, promise: EventLoopPromise<Void>) {
+            validationCompletePromise.succeed(())
+        }
+
+        private func reject(_ error: SSHError, promise: EventLoopPromise<Void>) {
             rejection = error
             promise.fail(error)
         }
