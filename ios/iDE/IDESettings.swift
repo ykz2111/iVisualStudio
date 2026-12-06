@@ -9,6 +9,9 @@ enum IDESettings {
     private static let advancedWebKey = "ide.advanced.webview"
     private static let webURLKey = "ide.advanced.webURL"
     private static let onboardingKey = "ide.onboarding.complete"
+    private static let editorAccessoryKeysKey = "ide.keyboard.editorKeys"
+    private static let terminalAccessoryKeysKey = "ide.keyboard.terminalKeys"
+    private static let accessoryToolbarEnabledKey = "ide.keyboard.toolbarEnabled"
 
     static var hapticsEnabled: Bool {
         get { UserDefaults.standard.object(forKey: hapticsKey) as? Bool ?? true }
@@ -47,4 +50,36 @@ enum IDESettings {
         get { UserDefaults.standard.bool(forKey: onboardingKey) }
         set { UserDefaults.standard.set(newValue, forKey: onboardingKey) }
     }
+
+    static var keyboardToolbarEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: accessoryToolbarEnabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: accessoryToolbarEnabledKey) }
+    }
+
+    static func accessoryKeys(for context: KeyboardAccessoryContext) -> [KeyboardAccessoryKey] {
+        let key = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let decoded = try? JSONDecoder().decode([KeyboardAccessoryKey].self, from: data),
+              !decoded.isEmpty else {
+            return KeyboardAccessoryKey.defaults(for: context)
+        }
+        return decoded
+    }
+
+    static func setAccessoryKeys(_ keys: [KeyboardAccessoryKey], for context: KeyboardAccessoryContext) {
+        let storageKey = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        guard let data = try? JSONEncoder().encode(keys) else { return }
+        UserDefaults.standard.set(data, forKey: storageKey)
+        NotificationCenter.default.post(name: .ideKeyboardAccessoryChanged, object: context)
+    }
+
+    static func resetAccessoryKeys(for context: KeyboardAccessoryContext) {
+        let storageKey = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        UserDefaults.standard.removeObject(forKey: storageKey)
+        NotificationCenter.default.post(name: .ideKeyboardAccessoryChanged, object: context)
+    }
+}
+
+extension Notification.Name {
+    static let ideKeyboardAccessoryChanged = Notification.Name("ide.keyboardAccessoryChanged")
 }

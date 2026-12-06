@@ -17,7 +17,7 @@ actor WorkspaceSync {
     /// Copies the branch's text files into the workspace folder and records the
     /// blob ids, so a later commit only has to send what changed.
     func cloneGitHub(owner: String, repo: String, branch: String) async throws -> (binding: GitHubBinding, name: String) {
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
+        let token = try await GitHubClient.activeToken()
         let client = GitHubClient(token: token)
         let repository = try await client.repository(owner: owner, repo: repo)
         let branchName = branch.isEmpty ? repository.defaultBranch : branch
@@ -100,7 +100,7 @@ actor WorkspaceSync {
     /// Pulls files that changed on the branch since the last sync. Files edited
     /// on this device that also changed upstream are reported, not overwritten.
     func pullGitHub(binding: GitHubBinding) async throws -> (binding: GitHubBinding, conflicts: [String]) {
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
+        let token = try await GitHubClient.activeToken()
         return try await pullGitHub(binding: binding, transport: GitHubClient(token: token))
     }
 
@@ -180,7 +180,12 @@ actor WorkspaceSync {
         let folder = WorkspaceStorage.workspaceDirectory(for: id)
         let lookup = try TrackedFileLookup(in: folder)
         let localPaths = WorkspaceStorage.textFiles(under: folder)
-        let client = GitHubClient.storedToken.flatMap { $0.isEmpty ? nil : GitHubClient(token: $0) }
+        let client: GitHubClient?
+        if GitHubClient.isSignedIn {
+            client = GitHubClient(token: try await GitHubClient.activeToken())
+        } else {
+            client = nil
+        }
         var changes: [PendingChange] = []
 
         for path in localPaths {
@@ -207,7 +212,7 @@ actor WorkspaceSync {
     /// Sends blobs, a tree, a commit and the ref update, then re-reads the branch
     /// so the workspace knows its new base.
     func commitGitHub(binding: GitHubBinding, message: String, paths: [String]) async throws -> GitHubBinding {
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
+        let token = try await GitHubClient.activeToken()
         let client = GitHubClient(token: token)
         let id = "github:\(binding.owner)/\(binding.repo)@\(binding.branch)"
         guard githubWritesInProgress.insert(id).inserted else {
@@ -266,7 +271,7 @@ actor WorkspaceSync {
 
     func baseText(binding: GitHubBinding, path: String) async throws -> String {
         guard let sha = binding.blobs[path] else { return "" }
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
+        let token = try await GitHubClient.activeToken()
         let client = GitHubClient(token: token)
         return try await client.blobText(owner: binding.owner, repo: binding.repo, sha: sha)
     }
@@ -420,7 +425,7 @@ actor WorkspaceSync {
     }
 
     func githubLatency(owner: String, repo: String, branch: String) async throws -> Int {
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { throw GitHubError.notSignedIn }
+        let token = try await GitHubClient.activeToken()
         let started = Date()
         _ = try await GitHubClient(token: token).head(owner: owner, repo: repo, branch: branch)
         return max(Int(Date().timeIntervalSince(started) * 1000), 1)

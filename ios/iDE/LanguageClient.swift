@@ -775,6 +775,7 @@ struct LanguageSheet: View {
             .background(IDETheme.canvas)
             .navigationTitle(fileName)
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -1018,6 +1019,7 @@ struct AssistSheet: View {
             .background(IDETheme.canvas)
             .navigationTitle("lpBOT")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
