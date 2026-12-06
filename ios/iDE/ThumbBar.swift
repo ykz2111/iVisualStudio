@@ -64,7 +64,7 @@ struct ThumbBar: View {
             } label: {
                 Text(showsSymbolsPage ? "abc" : "#+")
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .frame(minWidth: IDETheme.minimumHitTarget, height: IDETheme.minimumHitTarget)
+                    .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

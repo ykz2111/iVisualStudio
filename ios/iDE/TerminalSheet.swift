@@ -337,7 +337,7 @@ struct TerminalSheet: View {
     }
 }
 
-@mainActor
+@MainActor
 private final class RemoteTerminalSession: ObservableObject, @preconcurrency TerminalViewDelegate, KeyboardInputTarget {
     @Published private(set) var isConnected = false
     @Published private(set) var isConnecting = false
