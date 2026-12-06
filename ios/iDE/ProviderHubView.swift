@@ -24,11 +24,12 @@ struct ProviderHubView: View {
             List {
                 Section {
                     HStack(spacing: 12) {
-                        Image(systemName: provider == .github ? "chevron.left.forwardslash.chevron.right" : "square.stack.3d.up.fill")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(provider.accentColor)
+                        Image(provider == .github ? "MarkGitHub" : "MarkGitLab")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 22, height: 22)
                             .frame(width: 44, height: 44)
-                            .background(provider.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(provider.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(provider.displayName)
