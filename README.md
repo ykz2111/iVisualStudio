@@ -78,6 +78,17 @@ open ios/iDE.xcodeproj    # Xcode 26+, iOS 18+
 Credentials live in the Keychain. No code executes on device by design (build
 plan §5); the webview runs remote VS Code only behind the Advanced toggle.
 
+To enable provider sign-in, register a GitHub OAuth App with **Device Flow** enabled
+and enter its public Client ID in Connections (GitHub REST Git requests `repo` and
+`offline_access`; Codespaces requests `codespace` and `offline_access`). Register a
+GitLab.com OAuth application with device authorization enabled and `read_user`
+scope, then enter its Application ID in Connections. Never enter a client secret
+in the app. Each provider supplies a verification code and HTTPS verification
+page; the app validates the identity with `/user` before saving its credential.
+The external browser may already know your account, but its cookies cannot be
+imported; the Web IDE reuses only this app's own WebKit cookie store. A native
+GitLab.com OAuth session does not automatically sign into GitLab Web IDE.
+
 ---
 
 ## Mobile UX & UI Design System (`@mobile-design` + `@ui-design-system`)
@@ -110,18 +121,18 @@ The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses
 - **Workspace library:** bundled sample project, imported folders, GitHub repositories, and SSH workspaces. Remote workspaces can be archived and restored with their local mirrors. The archive keeps connection metadata and edits together.
 - **Share into a workspace:** the Share extension queues a UTF-8 file in the app inbox. Open Shared Files in the app and choose a destination. Import keeps any existing file with the same name.
 - **Code editor:** native `UITextView` with syntax colouring, line numbers, find and replace, jump to line, save shortcuts, crash-recovery drafts, and a 48 pt coding bar. The iPad file list can open an editor in a side pane. Export to Files writes a snapshot of the editor contents.
-- **GitHub transport:** a personal access token is stored in Keychain. The app can list repositories, clone a selected repository/branch, pull text-file changes, show unified diffs, and commit/push selected changes using GitHub's REST Git Data API. Branch updates are non-forced; a rejected update asks the user to pull and retry. The current Connect screen also offers clipboard token paste and a repository picker.
+- **GitHub transport:** OAuth device sign-in stores access/refresh credentials in Keychain. The app can list repositories, clone a selected repository/branch, pull text-file changes, show unified diffs, and commit/push selected changes using GitHub's REST Git Data API. Branch updates are non-forced; a rejected update asks the user to pull and retry. Connections offers a repository picker, not token paste. Existing Keychain-held tokens remain usable until replaced by OAuth.
 - **SSH transport:** SwiftNIO SSH supports password authentication and unencrypted OpenSSH Ed25519 private keys. On first contact, the app shows the SHA-256 host-key fingerprint and asks the user to verify it before sending credentials; later key changes require explicit re-trust. Workspace files are mirrored through remote shell commands and base64; SSH Git status is read-only, while local changes are sent only by an explicit sync or commit action.
 - **Remote terminal and tasks:** the Shell tab opens an SSH PTY in SwiftTerm with resize and interrupt support. The Tasks tab streams cancellable remote commands, loads named tasks from `.ide/tasks.json` or `.vscode/tasks.json`, and can show task status in a Live Activity.
 - **SSH port preview:** Ports can open an HTTP preview for a selected service on the SSH host's loopback interface. The temporary listener binds to this device's loopback interface and closes with the preview or SSH session.
 - **Language assistance:** a configured SSH language server receives versioned document updates. The language sheet shows diagnostics, completions, hover, definitions, and quick fixes that edit the current file.
 - **Selection-scoped AI:** lpBOT can call a manually configured OpenAI-compatible endpoint/model and optional Keychain-held key. It sends only the selected text plus the instruction, and the user applies the proposed replacement. No endpoint or model is bundled, so this feature is inactive until configured.
-- **Codespaces discovery and Web IDE access:** in Connect → GitHub Codespaces, enter the public client ID of a GitHub OAuth App with device flow enabled. Complete verification at GitHub to list the signed-in account's Codespaces. The OAuth token is stored separately from the REST Git token. Opening a listed Codespace, a repository/branch Codespaces link, or GitLab Web IDE uses the provider's browser session in `WKWebView`. Custom remote URLs remain configurable in Settings.
-- **App setup and privacy:** onboarding, system/light/dark appearance, and a privacy manifest. Erasing credentials clears the app's Keychain items and closes active SSH sessions.
+- **Codespaces discovery and Web IDE access:** in Connections, enter the public client ID of a GitHub OAuth App with device flow enabled. Complete verification at GitHub to list the signed-in account's Codespaces. This credential is stored separately from REST Git. GitLab.com OAuth device sign-in uses a GitLab application ID and `read_user` scope. OAuth tokens are refreshed where refresh tokens are issued. The Web IDE uses its own in-app WebKit browser session (persisted between visits, erased by Erase stored credentials); neither Safari cookies nor OAuth tokens are imported into it. Custom remote URLs remain configurable in Settings.
+- **App setup and privacy:** onboarding, system/light/dark appearance, and a privacy manifest. Erasing credentials clears the app's Keychain items and in-app WebKit sessions, and closes active SSH sessions.
 
 ### Current boundaries and important constraints
 
-- GitHub REST Git requires a manually supplied personal access token. Codespaces device-flow sign-in covers discovery, with editing and execution in the Web IDE. The native Codespaces transport remains pending. GitLab Web IDE uses its own browser session.
+- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery; editing and execution happen in the Web IDE. GitLab OAuth currently authenticates profile only, not native Git operations or the Web IDE browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
 - Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
 - SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.

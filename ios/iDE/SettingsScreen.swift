@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 /// S13 · Settings, and the one place the Advanced webview toggle lives.
 struct SettingsScreen: View {
@@ -127,7 +128,7 @@ struct SettingsScreen: View {
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(IDETheme.secondary)
             } footer: {
-                Text("Clears provider credentials, SSH host trust, and the model key. Disconnects active SSH sessions.")
+                Text("Clears provider OAuth credentials, Web IDE browser sessions, SSH host trust, and the model key. Disconnects active SSH sessions.")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(IDETheme.muted)
             }
@@ -173,7 +174,13 @@ struct SettingsScreen: View {
             var library = WorkspaceLibrary.load()
             library.clearLegacyHostTrust()
             try library.persist()
+            await OAuthSessionStore.shared.signOut(.github)
+            await OAuthSessionStore.shared.signOut(.codespaces)
+            await OAuthSessionStore.shared.signOut(.gitlab)
             try KeychainStore.removeAll()
+            await WKWebsiteDataStore.default().removeData(
+                ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast
+            )
             assistKey = ""
             await WorkspaceSync.shared.disconnectAllSSH()
             Haptics.medium()

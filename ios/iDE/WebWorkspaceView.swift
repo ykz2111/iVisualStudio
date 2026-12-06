@@ -99,7 +99,9 @@ private struct WebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
-        configuration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
+        // Reuse this app's own browser session for provider Web IDEs. WebKit
+        // manages the cookies; OAuth API tokens are never injected into them.
+        configuration.websiteDataStore = WKWebsiteDataStore.default()
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false

@@ -3,8 +3,8 @@ import Foundation
 /// GitHub REST client — the git *data* endpoints only, which is what lets the
 /// app clone, diff and commit without libgit2 (build plan Phase 3).
 ///
-/// Auth is a personal access token in the Keychain. The device flow was left out
-/// on purpose: it needs a registered OAuth app, which is a release-time detail.
+/// Auth is an OAuth access token obtained through GitHub's device flow and
+/// refreshed in the Keychain before workspace operations.
 actor GitHubClient {
     static let baseURL = URL(string: "https://api.github.com")!
 
@@ -20,8 +20,24 @@ actor GitHubClient {
         self.session = URLSession(configuration: configuration)
     }
 
-    static var storedToken: String? { KeychainStore.read(KeychainStore.githubTokenAccount) }
-    static var isSignedIn: Bool { (storedToken?.isEmpty == false) }
+    static var isSignedIn: Bool {
+        #if os(iOS)
+        OAuthSessionStore.hasCredential(for: .github)
+        #else
+        KeychainStore.read(KeychainStore.githubTokenAccount) != nil
+        #endif
+    }
+
+    static func activeToken() async throws -> String {
+        #if os(iOS)
+        return try await OAuthSessionStore.shared.token(for: .github)
+        #else
+        guard let token = KeychainStore.read(KeychainStore.githubTokenAccount), !token.isEmpty else {
+            throw GitHubError.notSignedIn
+        }
+        return token
+        #endif
+    }
 
     // MARK: Transport
 
@@ -275,14 +291,14 @@ enum GitHubError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notSignedIn:
-            return "Add a GitHub token in Connections first."
+            return "Sign in to GitHub in Connections first."
         case .transport(let message):
             return message
         case .notText:
             return "That file is not UTF-8 text, so it is not mirrored on device."
         case .http(let status, let message):
             switch status {
-            case 401: return "GitHub rejected the token (401). It may have expired or lost scope."
+            case 401: return "GitHub rejected this session (401). Sign in to GitHub again."
             case 403: return message.isEmpty ? "GitHub refused this request (403). Rate limit or missing scope." : "GitHub refused this request: \(message)"
             case 404: return message.isEmpty ? "GitHub could not find that repository or branch (404)." : message
             case 409: return "The branch moved on GitHub. Pull before pushing again."

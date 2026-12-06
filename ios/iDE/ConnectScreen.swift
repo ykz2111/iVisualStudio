@@ -22,15 +22,12 @@ struct ConnectScreen: View {
     }
 
     // GitHub
-    @State private var token = ""
     @State private var account: String?
     @State private var repositories: [String] = []
     @State private var repository = ""
     @State private var branch = ""
     @State private var githubError: String?
-    @State private var githubBusy = false
     @State private var cloning = false
-    @State private var tokenClearTask: Task<Void, Never>?
 
     // Codespaces access is separate from the GitHub REST Git token.
     @AppStorage("ide.codespaces.clientID") private var codespacesClientID = ""
@@ -44,6 +41,10 @@ struct ConnectScreen: View {
     @State private var codespacesError: String?
 
     // Browser editors
+    @AppStorage("ide.gitlab.clientID") private var gitlabClientID = ""
+    @State private var gitlabLogin: String?
+    @State private var gitlabCode: GitLabOAuthClient.DeviceCode?
+    @State private var gitlabTask: Task<Void, Never>?
     @State private var gitlabProject = ""
     @State private var gitlabBranch = ""
     @State private var webIDEError: String?
@@ -86,20 +87,20 @@ struct ConnectScreen: View {
             }
         }
         .task {
-            if KeychainStore.read(KeychainStore.githubTokenAccount) != nil {
-                await refreshAccount()
-            }
+            if OAuthSessionStore.hasCredential(for: .github) { await refreshAccount() }
+            if OAuthSessionStore.hasCredential(for: .gitlab) { await refreshGitLabAccount() }
             if privateKey.isEmpty, let stored = KeychainStore.read(KeychainStore.sshKeyAccount) {
                 privateKey = stored
             }
         }
         .task {
-            codespacesSignedIn = KeychainStore.read(CodespacesClient.tokenAccount) != nil
+            codespacesSignedIn = OAuthSessionStore.hasCredential(for: .codespaces)
             if codespacesSignedIn { startCodespacesRequest() }
         }
         .onDisappear {
             codespacesTask?.cancel()
             githubSignInTask?.cancel()
+            gitlabTask?.cancel()
         }
         .alert("Verify SSH host key", isPresented: Binding(
             get: { sshTrustPrompt != nil },
@@ -160,23 +161,21 @@ struct ConnectScreen: View {
                 }
                 secondaryActionButton("Refresh Codespaces") { startCodespacesRequest() }
                     .disabled(codespacesTask != nil)
-                secondaryActionButton("Sign out of Codespaces", action: signOutOfCodespaces)
-                    .disabled(codespacesTask != nil)
-            } else {
-                if normalizedCodespacesClientID.isEmpty {
-                    if account != nil {
-                        TextField("GitHub OAuth App client ID", text: $codespacesClientID)
-                            .font(.system(size: 14, design: .monospaced))
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .disabled(codespacesTask != nil)
-                            .listRowBackground(IDETheme.chassis)
-                    }
-                    Text("Enter the client ID of a GitHub OAuth App with device flow enabled.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(IDETheme.secondary)
-                        .listRowBackground(IDETheme.chassis)
+                secondaryActionButton("Sign out of Codespaces") {
+                    Task { await signOutOfCodespaces() }
                 }
+                .disabled(codespacesTask != nil)
+            } else {
+                TextField("GitHub OAuth App client ID", text: $codespacesClientID)
+                    .font(.system(size: 14, design: .monospaced))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .disabled(codespacesTask != nil)
+                    .listRowBackground(IDETheme.chassis)
+                Text("Use an OAuth App with device flow enabled. This ID also signs in to REST Git above.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(IDETheme.secondary)
+                    .listRowBackground(IDETheme.chassis)
                 if let codespacesCode {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Enter this code on GitHub")
@@ -230,35 +229,34 @@ struct ConnectScreen: View {
                     let code = try await client.beginSignIn(clientID: clientID)
                     try Task.checkCancellation()
                     codespacesCode = code
-                    token = try await client.accessToken(clientID: clientID, code: code)
+                    let credential = try await client.accessToken(clientID: clientID, code: code)
                     codespacesCode = nil
+                    token = credential.accessToken
+                    let login = try await client.login(token: token)
+                    try Task.checkCancellation()
+                    try await OAuthSessionStore.shared.save(credential, for: .codespaces)
+                    codespacesLogin = login
                 } else {
-                    guard let saved = KeychainStore.read(CodespacesClient.tokenAccount) else {
-                        signOutOfCodespaces()
-                        return
-                    }
-                    token = saved
+                    token = try await OAuthSessionStore.shared.token(for: .codespaces)
+                    codespacesLogin = try await client.login(token: token)
                 }
-                let login = try await client.login(token: token)
                 try Task.checkCancellation()
-                if clientID != nil { try KeychainStore.save(token, for: CodespacesClient.tokenAccount) }
                 codespacesSignedIn = true
-                codespacesLogin = login
                 let discovered = try await client.list(token: token)
                 try Task.checkCancellation()
                 codespaces = discovered.filter { $0.editorURL != nil }
             } catch {
                 guard !Task.isCancelled else { return }
                 if let failure = error as? CodespacesClient.Failure, case .unauthorized = failure {
-                    signOutOfCodespaces()
+                    await signOutOfCodespaces()
                 }
                 codespacesError = error.localizedDescription
             }
         }
     }
 
-    private func signOutOfCodespaces() {
-        KeychainStore.remove(CodespacesClient.tokenAccount)
+    private func signOutOfCodespaces() async {
+        await OAuthSessionStore.shared.signOut(.codespaces)
         codespacesSignedIn = false
         codespacesLogin = nil
         codespaces = []
@@ -267,13 +265,48 @@ struct ConnectScreen: View {
 
     private var webIDESection: some View {
         Section {
-            Text("Open a remote editor in the embedded browser. Sign in with the provider if asked.")
+            if gitlabLogin != nil {
+                LabeledContent("Signed in to GitLab.com as", value: gitlabLogin ?? "")
+                    .listRowBackground(IDETheme.chassis)
+                secondaryActionButton("Sign out of GitLab OAuth") {
+                    gitlabTask?.cancel()
+                    Task {
+                        await OAuthSessionStore.shared.signOut(.gitlab)
+                        gitlabLogin = nil
+                        gitlabCode = nil
+                    }
+                }
+            } else {
+                TextField("GitLab OAuth Application ID", text: $gitlabClientID)
+                    .font(.system(size: 14, design: .monospaced))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .listRowBackground(IDETheme.chassis)
+                secondaryActionButton("Sign in with GitLab OAuth") { startGitLabSignIn() }
+                    .disabled(gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || gitlabTask != nil)
+                if let gitlabCode {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Enter this code on GitLab")
+                        Text(gitlabCode.userCode)
+                            .font(.title2.monospaced())
+                            .textSelection(.enabled)
+                        Link("Open GitLab verification", destination: gitlabCode.verificationUri)
+                            .frame(minHeight: IDETheme.minimumHitTarget)
+                    }
+                    .listRowBackground(IDETheme.chassis)
+                }
+                if gitlabTask != nil {
+                    ProgressView(gitlabCode == nil ? "Contacting GitLab…" : "Waiting for GitLab approval…")
+                        .listRowBackground(IDETheme.chassis)
+                    secondaryActionButton("Cancel") { gitlabTask?.cancel() }
+                }
+            }
+            Text("Web IDE uses its own browser sign-in. OAuth access is for this app's GitLab identity, not browser cookies.")
                 .font(.system(size: 13))
                 .foregroundStyle(IDETheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowBackground(IDETheme.chassis)
-
-            secondaryActionButton("Sign in to GitLab (browser)") {
+            secondaryActionButton("Sign in to GitLab Web IDE (browser)") {
                 onOpenWebIDE("https://gitlab.com/users/sign_in")
                 dismiss()
             }
@@ -421,10 +454,13 @@ struct ConnectScreen: View {
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
                         .foregroundStyle(IDETheme.primary)
                     Spacer()
-                    Button("Sign out") {
-                        KeychainStore.remove(KeychainStore.githubTokenAccount)
-                        self.account = nil
-                        token = ""
+                    Button("Disconnect") {
+                        githubSignInTask?.cancel()
+                        Task {
+                            await OAuthSessionStore.shared.signOut(.github)
+                            self.account = nil
+                            repositories = []
+                        }
                     }
                     .font(.system(size: 13, design: .monospaced))
                     .foregroundStyle(IDETheme.coral)
@@ -432,8 +468,8 @@ struct ConnectScreen: View {
                 }
                 .listRowBackground(IDETheme.chassis)
             } else {
-                // Sign-in first: a device-flow token is the same credential the
-                // token field would have held, without the clipboard round trip.
+                // GitHub device flow authenticates the native REST client without
+                // exposing a client secret or importing browser cookies.
                 if githubSignInTask == nil {
                     Button {
                         startGithubSignIn()
@@ -477,44 +513,6 @@ struct ConnectScreen: View {
                         .listRowBackground(IDETheme.chassis)
                     secondaryActionButton("Cancel") { githubSignInTask?.cancel() }
                 }
-
-                SecureField("Personal access token", text: $token)
-                    .font(.system(size: 14, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .listRowBackground(IDETheme.chassis)
-
-                // Tokens are 90+ characters; typing one on a phone keyboard is
-                // the worst part of connecting. Paste and verify in one tap.
-                Button {
-                    pasteTokenFromClipboard()
-                } label: {
-                    Label("Paste token from clipboard", systemImage: "doc.on.clipboard")
-                        .font(.system(size: 13, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: IDETheme.recommendedHitTarget)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(IDETheme.azure)
-                .disabled(githubBusy)
-                .listRowBackground(IDETheme.chassis)
-
-                Button {
-                    Task { await saveToken() }
-                } label: {
-                    Text(githubBusy ? "Checking…" : "Save token")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: IDETheme.recommendedHitTarget)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 10)
-                                .strokeBorder(IDETheme.secondary.opacity(0.18), lineWidth: 1)
-                        }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(token.isEmpty ? IDETheme.muted : IDETheme.secondary)
-                .disabled(token.isEmpty || githubBusy)
-                .listRowBackground(IDETheme.chassis)
             }
 
             TextField("owner/repository", text: $repository)
@@ -570,7 +568,7 @@ struct ConnectScreen: View {
         } header: {
             header("GITHUB · REST GIT")
         } footer: {
-            Text("Sign in with GitHub, or paste a fine-grained token with Contents: read and write on the repositories you choose. Either credential is kept in the Keychain.")
+            Text("GitHub OAuth device sign-in needs an OAuth App with device flow enabled. REST Git requires repo access. Credentials are kept in the Keychain and refreshed when needed.")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -794,20 +792,56 @@ struct ConnectScreen: View {
     // MARK: Actions
 
     private func refreshAccount() async {
-        guard let token = GitHubClient.storedToken, !token.isEmpty else { return }
         do {
+            let token = try await OAuthSessionStore.shared.token(for: .github)
             let client = GitHubClient(token: token)
             account = try await client.currentUser()
             repositories = (try? await client.repositories()) ?? []
         } catch {
+            account = nil
             githubError = error.localizedDescription
+        }
+    }
+
+    private func refreshGitLabAccount() async {
+        do {
+            let token = try await OAuthSessionStore.shared.token(for: .gitlab)
+            gitlabLogin = try await GitLabOAuthClient().currentUser(token: token)
+        } catch {
+            gitlabLogin = nil
+            webIDEError = error.localizedDescription
+        }
+    }
+
+    private func startGitLabSignIn() {
+        guard gitlabTask == nil else { return }
+        webIDEError = nil
+        let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clientID.isEmpty else { return }
+        gitlabTask = Task {
+            defer { gitlabTask = nil; gitlabCode = nil }
+            let client = GitLabOAuthClient()
+            do {
+                let code = try await client.beginSignIn(clientID: clientID)
+                try Task.checkCancellation()
+                gitlabCode = code
+                let credential = try await client.accessToken(clientID: clientID, code: code)
+                gitlabCode = nil
+                let login = try await client.currentUser(token: credential.accessToken)
+                try Task.checkCancellation()
+                try await OAuthSessionStore.shared.save(credential, for: .gitlab)
+                gitlabLogin = login
+                Haptics.success()
+            } catch {
+                guard !Task.isCancelled else { return }
+                webIDEError = error.localizedDescription
+            }
         }
     }
 
     private func startGithubSignIn() {
         guard githubSignInTask == nil else { return }
         githubError = nil
-        tokenClearTask?.cancel()
         let clientID = normalizedCodespacesClientID
         guard !clientID.isEmpty else { return }
         githubSignInTask = Task {
@@ -820,66 +854,17 @@ struct ConnectScreen: View {
                 let code = try await client.beginSignIn(clientID: clientID, scope: CodespacesClient.gitScope)
                 try Task.checkCancellation()
                 githubCode = code
-                let issued = try await client.accessToken(clientID: clientID, code: code)
+                let credential = try await client.accessToken(clientID: clientID, code: code)
                 githubCode = nil
-                let login = try await client.login(token: issued)
+                let login = try await client.login(token: credential.accessToken)
                 try Task.checkCancellation()
-                // The device-flow token replaces a pasted token: same account,
-                // same REST API, but GitHub's own scopes rather than a PAT's.
-                try KeychainStore.save(issued, for: KeychainStore.githubTokenAccount)
+                try await OAuthSessionStore.shared.save(credential, for: .github)
                 account = login
-                repositories = (try? await GitHubClient(token: issued).repositories()) ?? []
-                token = ""
+                repositories = (try? await GitHubClient(token: credential.accessToken).repositories()) ?? []
                 Haptics.success()
             } catch {
                 guard !Task.isCancelled else { return }
                 githubError = error.localizedDescription
-            }
-        }
-    }
-
-    private func pasteTokenFromClipboard() {
-        guard let pasted = UIPasteboard.general.string?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !pasted.isEmpty else {
-            githubError = "The clipboard is empty. Copy the token from GitHub first."
-            return
-        }
-        token = pasted
-        Haptics.light()
-        Task { await saveToken() }
-    }
-
-    private func saveToken() async {
-        tokenClearTask?.cancel()
-        tokenClearTask = nil
-        githubBusy = true
-        githubError = nil
-        defer { githubBusy = false }
-        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            let client = GitHubClient(token: trimmed)
-            let login = try await client.currentUser()
-            try KeychainStore.save(trimmed, for: KeychainStore.githubTokenAccount)
-            tokenClearTask?.cancel()
-            tokenClearTask = nil
-            if UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed {
-                UIPasteboard.general.string = ""
-            }
-            account = login
-            repositories = (try? await client.repositories()) ?? []
-            token = ""
-            Haptics.success()
-        } catch {
-            githubError = error.localizedDescription
-            tokenClearTask = Task { @MainActor in
-                do {
-                    try await Task.sleep(for: .seconds(30))
-                } catch {
-                    return
-                }
-                guard !Task.isCancelled else { return }
-                tokenClearTask = nil
-                if token == trimmed { token = "" }
             }
         }
     }
