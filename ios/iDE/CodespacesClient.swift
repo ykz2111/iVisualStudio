@@ -91,10 +91,15 @@ struct CodespacesClient {
         return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
-    func beginSignIn(clientID: String) async throws -> DeviceCode {
+    /// `repo` for the REST Git token, `codespace` for the Codespaces list. One
+    /// OAuth App with device flow enabled backs both sign-ins.
+    static let gitScope = "repo"
+    static let codespacesScope = "codespace"
+
+    func beginSignIn(clientID: String, scope: String = codespacesScope) async throws -> DeviceCode {
         let data = try await oauth("device/code", fields: [
             "client_id": clientID,
-            "scope": "codespace"
+            "scope": scope
         ])
         if let reply = try? decode(OAuthReply.self, data: data), let error = reply.error {
             throw oauthFailure(error)

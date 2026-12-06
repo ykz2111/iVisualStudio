@@ -137,6 +137,13 @@ struct SettingsScreen: View {
                 LabeledContent("Editor", value: "Native UIKit text view")
                 LabeledContent("SSH", value: "swift-nio-ssh")
                 LabeledContent("Fonts", value: "System mono")
+                NavigationLink {
+                    ArchitectureReviewView()
+                } label: {
+                    Label("Architecture review", systemImage: "doc.text")
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                }
+                .listRowBackground(IDETheme.chassis)
             }
             .font(.system(size: 13, design: .monospaced))
         }

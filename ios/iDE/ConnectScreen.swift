@@ -34,6 +34,8 @@ struct ConnectScreen: View {
 
     // Codespaces access is separate from the GitHub REST Git token.
     @AppStorage("ide.codespaces.clientID") private var codespacesClientID = ""
+    @State private var githubCode: CodespacesClient.DeviceCode?
+    @State private var githubSignInTask: Task<Void, Never>?
     @State private var codespacesSignedIn = false
     @State private var codespacesLogin: String?
     @State private var codespaces: [CodespacesClient.Codespace] = []
@@ -45,6 +47,7 @@ struct ConnectScreen: View {
     @State private var gitlabProject = ""
     @State private var gitlabBranch = ""
     @State private var webIDEError: String?
+    @State private var remoteURL = ""
 
     // SSH
     @State private var host = ""
@@ -91,7 +94,10 @@ struct ConnectScreen: View {
             codespacesSignedIn = KeychainStore.read(CodespacesClient.tokenAccount) != nil
             if codespacesSignedIn { startCodespacesRequest() }
         }
-        .onDisappear { codespacesTask?.cancel() }
+        .onDisappear {
+            codespacesTask?.cancel()
+            githubSignInTask?.cancel()
+        }
         .alert("Verify SSH host key", isPresented: Binding(
             get: { sshTrustPrompt != nil },
             set: { if !$0 { sshTrustPrompt = nil } }
@@ -154,12 +160,20 @@ struct ConnectScreen: View {
                 secondaryActionButton("Sign out of Codespaces", action: signOutOfCodespaces)
                     .disabled(codespacesTask != nil)
             } else {
-                TextField("GitHub OAuth App client ID", text: $codespacesClientID)
-                    .font(.system(size: 14, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .disabled(codespacesTask != nil)
-                    .listRowBackground(IDETheme.chassis)
+                if normalizedCodespacesClientID.isEmpty {
+                    if account != nil {
+                        TextField("GitHub OAuth App client ID", text: $codespacesClientID)
+                            .font(.system(size: 14, design: .monospaced))
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .disabled(codespacesTask != nil)
+                            .listRowBackground(IDETheme.chassis)
+                    }
+                    Text("Enter the client ID of a GitHub OAuth App with device flow enabled.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(IDETheme.secondary)
+                        .listRowBackground(IDETheme.chassis)
+                }
                 if let codespacesCode {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Enter this code on GitHub")
@@ -186,7 +200,7 @@ struct ConnectScreen: View {
             if let codespacesError { errorRow(codespacesError) }
             secondaryActionButton("Open Codespaces Web IDE", action: openCodespaces)
         } header: {
-            header("GitHub Codespaces")
+            badge("BadgeCodespaces")
         } footer: {
             Text("Discovery requires an OAuth App with device flow enabled. Opening a Codespace uses the browser session and may incur GitHub usage charges.")
                 .font(.system(size: 12))
@@ -256,6 +270,11 @@ struct ConnectScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowBackground(IDETheme.chassis)
 
+            secondaryActionButton("Sign in to GitLab (browser)") {
+                onOpenWebIDE("https://gitlab.com/users/sign_in")
+                dismiss()
+            }
+
             TextField("GitLab project URL or group/project", text: $gitlabProject)
                 .font(.system(size: 14, design: .monospaced))
                 .autocorrectionDisabled()
@@ -278,7 +297,7 @@ struct ConnectScreen: View {
                 errorRow(webIDEError)
             }
         } header: {
-            header("Web IDEs")
+            badge("BadgeGitLabIDE")
         } footer: {
             Text("GitLab accepts a project URL or namespace/project path. Leave the branch blank to use the project's default branch.")
                 .font(.system(size: 12))
@@ -365,6 +384,52 @@ struct ConnectScreen: View {
                 }
                 .listRowBackground(IDETheme.chassis)
             } else {
+                // Sign-in first: a device-flow token is the same credential the
+                // token field would have held, without the clipboard round trip.
+                if githubSignInTask == nil {
+                    Button {
+                        startGithubSignIn()
+                    } label: {
+                        Text("Sign in with GitHub")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: IDETheme.recommendedHitTarget)
+                            .background(IDETheme.emerald, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(IDETheme.onAccent)
+                    .disabled(normalizedCodespacesClientID.isEmpty)
+                    .opacity(normalizedCodespacesClientID.isEmpty ? 0.45 : 1)
+                    .listRowBackground(IDETheme.chassis)
+
+                    Group {
+                        TextField("GitHub OAuth App client ID", text: $codespacesClientID)
+                            .font(.system(size: 14, design: .monospaced))
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .listRowBackground(IDETheme.chassis)
+                    }
+
+                }
+
+                if let githubCode {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Enter this code on GitHub")
+                            Text(githubCode.userCode)
+                                .font(.title2.monospaced())
+                                .textSelection(.enabled)
+                            Link("Open GitHub verification", destination: githubCode.verificationUri)
+                                .frame(minHeight: IDETheme.minimumHitTarget)
+                        }
+                        .listRowBackground(IDETheme.chassis)
+                    }
+
+                if githubSignInTask != nil {
+                    ProgressView(githubCode == nil ? "Contacting GitHub…" : "Waiting for GitHub approval…")
+                        .listRowBackground(IDETheme.chassis)
+                    secondaryActionButton("Cancel") { githubSignInTask?.cancel() }
+                }
+
                 SecureField("Personal access token", text: $token)
                     .font(.system(size: 14, design: .monospaced))
                     .autocorrectionDisabled()
@@ -457,7 +522,7 @@ struct ConnectScreen: View {
         } header: {
             header("GITHUB · REST GIT")
         } footer: {
-            Text("A fine-grained token with Contents: read and write on the repositories you choose. The token is kept in the Keychain.")
+            Text("Sign in with GitHub, or paste a fine-grained token with Contents: read and write on the repositories you choose. Either credential is kept in the Keychain.")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -591,7 +656,7 @@ struct ConnectScreen: View {
                 errorRow(sshError)
             }
         } header: {
-            header("SSH · swift-nio-ssh")
+            badge("BadgeSSHDevContainers")
         } footer: {
             Text("Verify the host fingerprint before trusting it. A changed key requires a fresh out-of-band check.")
                 .font(.system(size: 11, design: .monospaced))
@@ -603,23 +668,31 @@ struct ConnectScreen: View {
 
     private var advancedSection: some View {
         Section {
-            Button {
+            TextField("https://remote-editor-or-tunnel", text: $remoteURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .listRowBackground(IDETheme.chassis)
+            secondaryActionButton("Open remote / tunnel") {
+                guard let url = validatedRemoteURL else { return }
+                onOpenWebIDE(url.absoluteString)
                 dismiss()
-            } label: {
-                Text("Advanced web workspace lives in Settings")
-                    .font(.system(size: 13))
-                    .frame(minHeight: IDETheme.minimumHitTarget)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(IDETheme.secondary)
-            .listRowBackground(IDETheme.chassis)
+            .disabled(validatedRemoteURL == nil)
         } header: {
-            header("ADVANCED")
+            header("HTTPS · Remote / tunnels")
         } footer: {
-            Text("Set a custom remote development URL in Settings. GitHub Codespaces and GitLab Web IDE open from Web IDEs above.")
+            Text("Open an existing HTTPS browser editor or tunnel URL and sign in there. This does not create a tunnel or clone a generic Git remote. Use SSH above for native remote files and terminals.")
                 .font(.system(size: 12))
                 .foregroundStyle(IDETheme.muted)
         }
+    }
+
+    private var validatedRemoteURL: URL? {
+        guard let url = URL(string: remoteURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+              url.scheme?.lowercased() == "https", let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil else { return nil }
+        return url
     }
 
     // MARK: Pieces
@@ -636,6 +709,15 @@ struct ConnectScreen: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(IDETheme.secondary)
             .textCase(nil)
+    }
+
+    private func badge(_ name: String) -> some View {
+        Image(name)
+            .resizable()
+            .scaledToFit()
+            .frame(height: 26)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func errorRow(_ text: String) -> some View {
@@ -666,6 +748,40 @@ struct ConnectScreen: View {
             repositories = (try? await client.repositories()) ?? []
         } catch {
             githubError = error.localizedDescription
+        }
+    }
+
+    private func startGithubSignIn() {
+        guard githubSignInTask == nil else { return }
+        githubError = nil
+        tokenClearTask?.cancel()
+        let clientID = normalizedCodespacesClientID
+        guard !clientID.isEmpty else { return }
+        githubSignInTask = Task {
+            defer {
+                githubSignInTask = nil
+                githubCode = nil
+            }
+            let client = CodespacesClient()
+            do {
+                let code = try await client.beginSignIn(clientID: clientID, scope: CodespacesClient.gitScope)
+                try Task.checkCancellation()
+                githubCode = code
+                let issued = try await client.accessToken(clientID: clientID, code: code)
+                githubCode = nil
+                let login = try await client.login(token: issued)
+                try Task.checkCancellation()
+                // The device-flow token replaces a pasted token: same account,
+                // same REST API, but GitHub's own scopes rather than a PAT's.
+                try KeychainStore.save(issued, for: KeychainStore.githubTokenAccount)
+                account = login
+                repositories = (try? await GitHubClient(token: issued).repositories()) ?? []
+                token = ""
+                Haptics.success()
+            } catch {
+                guard !Task.isCancelled else { return }
+                githubError = error.localizedDescription
+            }
         }
     }
 

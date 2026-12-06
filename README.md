@@ -16,6 +16,10 @@
   <a href="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml"><img src="https://github.com/ykz2111/iVisualStudio/actions/workflows/pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment" /></a>
   <a href="https://gitlab.com/groovelabzzz/iVisual-Studio/-/pipelines"><img src="https://gitlab.com/groovelabzzz/iVisual-Studio/badges/main/pipeline.svg" alt="GitLab Pages pipeline status" /></a>
   <p>A native workspace for code, Git, and remote development on iPhone and iPad.</p>
+
+  <img src="./brand/buttons/codespaces.svg" alt="Codespaces" height="26" />
+  <img src="./brand/buttons/gitlab-ide.svg" alt="GitLab IDE" height="26" />
+  <img src="./brand/buttons/visual-studio.svg" alt="Visual Studio" height="26" />
 </div>
 
 ---

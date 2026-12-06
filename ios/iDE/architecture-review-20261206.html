@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture review — iVisualStudio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { background: #f5f5f4; }
+    .module-box { border: 1px solid #cbd5e1; background: #fff; border-radius: 12px; }
+    .module-deep { border: 2px solid #172033; background: #172033; color: #f8fafc; border-radius: 12px; }
+    .seam-box { border: 1px dashed #64748b; border-radius: 10px; }
+    .arrow { color: #64748b; font-size: 20px; line-height: 1; }
+    .leak-arrow { color: #dc2626; font-size: 20px; line-height: 1; }
+    .diagram-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 700px) { .diagram-grid { grid-template-columns: 1fr; } }
+    .diagram-pane { min-height: 260px; }
+    .tag-strong { background: #d1fae5; color: #065f46; }
+    .tag-explore { background: #fef3c7; color: #92400e; }
+    .serif { font-family: Georgia, 'Times New Roman', serif; }
+  </style>
+</head>
+<body class="text-slate-900 antialiased">
+  <main class="mx-auto max-w-6xl space-y-10 px-5 py-10 sm:px-8 sm:py-14">
+    <header class="border-b border-stone-300 pb-7">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-800">Architecture review · 06 Dec 2026</p>
+          <h1 class="serif mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">iVisualStudio</h1>
+        </div>
+        <p class="max-w-sm text-sm leading-6 text-slate-600">Scope: recent iOS hotspots, centered on workspace sync and connection workflows.</p>
+      </div>
+      <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
+        <span class="inline-flex items-center gap-2"><i class="h-3 w-3 rounded border border-slate-400 bg-white"></i> module</span>
+        <span class="inline-flex items-center gap-2"><i class="h-3 w-3 rounded border border-dashed border-slate-500"></i> seam</span>
+        <span class="inline-flex items-center gap-2"><i class="h-3 w-3 rounded bg-slate-800"></i> deep module</span>
+        <span class="inline-flex items-center gap-2"><b class="text-red-600">→</b> leaked responsibility</span>
+      </div>
+      <p class="mt-4 text-xs text-slate-500">Domain words follow the README and iOS source; no root GLOSSARY.md or docs/adr records were found.</p>
+    </header>
+
+    <section id="candidates" class="space-y-9">
+      <article id="workspace-sync" class="overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm">
+        <div class="border-b border-stone-200 px-6 py-6 sm:px-8">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">Candidate 01</p>
+              <h2 class="serif mt-2 text-2xl font-semibold sm:text-3xl">Separate SSH session lifetime from synchronization</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="tag-strong rounded-full px-3 py-1 text-xs font-semibold">Strong</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">ports &amp; adapters</span>
+            </div>
+          </div>
+          <p class="mt-4 max-w-4xl text-sm leading-6 text-slate-700">One 966-line WorkspaceSync actor owns GitHub clone/pull/commit, SSH mirror reconciliation and guarded writes, host Git commits, session reconnects, terminal streams, latency, and disconnection. Repeated sync-safety fixes in recent history and five offline suites show this is an active change surface.</p>
+        </div>
+
+        <div class="px-6 py-6 sm:px-8">
+          <div class="diagram-grid">
+            <section class="diagram-pane rounded-xl bg-stone-50 p-4" aria-label="Current structure">
+              <div class="mb-3 flex items-center justify-between"><h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Before · broad module</h3><span class="text-xs text-red-600">responsibilities leak</span></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="module-box p-2 text-center text-xs">Git screen</div>
+                <div class="module-box p-2 text-center text-xs">Workspace browser</div>
+                <div class="module-box p-2 text-center text-xs">Terminal / ports</div>
+                <div class="module-box p-2 text-center text-xs">Language client</div>
+              </div>
+              <div class="py-2 text-center leak-arrow">↓ · · ↓ · · ↓</div>
+              <div class="module-deep p-4">
+                <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">WorkspaceSync · 966 lines</div>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="rounded-lg bg-white/10 p-2">GitHub sync policy</div>
+                  <div class="rounded-lg bg-white/10 p-2">SSH mirror policy</div>
+                  <div class="rounded-lg bg-white/10 p-2">SSH sessions / reconnect</div>
+                  <div class="rounded-lg bg-white/10 p-2">Terminal + host Git</div>
+                </div>
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <div class="module-box p-2 text-center text-xs">GitHubClient</div>
+                <div class="module-box p-2 text-center text-xs">SSHConnection</div>
+              </div>
+              <p class="mt-3 text-xs leading-5 text-slate-500">One caller-facing module crosses sync rules and long-lived session concerns.</p>
+            </section>
+
+            <section class="diagram-pane rounded-xl bg-emerald-50/60 p-4" aria-label="Proposed deeper structure">
+              <div class="mb-3 flex items-center justify-between"><h3 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-900">After · focused modules</h3><span class="text-xs text-emerald-800">keep existing seams</span></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="module-box p-2 text-center text-xs">Git screen</div>
+                <div class="module-box p-2 text-center text-xs">Workspace browser</div>
+                <div class="module-box p-2 text-center text-xs">Terminal / ports</div>
+                <div class="module-box p-2 text-center text-xs">Language client</div>
+              </div>
+              <div class="py-2 text-center arrow">↓ <span class="px-8">↓</span></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="module-deep p-3">
+                  <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Sync module</div>
+                  <div class="mt-2 text-xs leading-5">clone · pull · changes · guarded writes · commit</div>
+                </div>
+                <div class="module-deep p-3">
+                  <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">SSH session module</div>
+                  <div class="mt-2 text-xs leading-5">connect · reconnect · stream · latency · close</div>
+                </div>
+              </div>
+              <div class="seam-box mt-3 p-3">
+                <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Existing adapter seam</div>
+                <div class="mt-2 flex items-center justify-around gap-2 text-xs"><span>GitHubTransport</span><span class="arrow">↔</span><span>GitHubClient / test fake</span></div>
+                <div class="mt-1 flex items-center justify-around gap-2 text-xs"><span>SSHTransport</span><span class="arrow">↔</span><span>SSHConnection / test fakes</span></div>
+              </div>
+              <p class="mt-3 text-xs leading-5 text-slate-600">Sync tests stay on the existing transport seams; session lifecycle gains its own locality.</p>
+            </section>
+          </div>
+
+          <div class="mt-6 grid gap-5 border-t border-stone-200 pt-5 sm:grid-cols-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Files</h3>
+              <p class="mt-2 font-mono text-xs leading-5 text-slate-700">ios/iDE/WorkspaceSync.swift<br>ios/iDE/WorkspaceTransports.swift<br>ios/iDE/SSHConnection.swift<br>ios/Tests/WorkspacePullTests.swift<br>ios/Tests/PullCallerTests.swift</p>
+            </div>
+            <div class="space-y-3 text-sm leading-6">
+              <p><strong>Problem.</strong> Sync correctness, SSH session lifecycle, and terminal use share one mutable actor and a wide interface.</p>
+              <p><strong>Solution.</strong> Put long-lived SSH session work in its own focused module; keep GitHub/SSH sync policy and the existing transport adapters distinct.</p>
+              <p><strong>Benefits.</strong> Better locality for reconnect and cancellation bugs; more leverage from the existing fake transports; tests exercise sync policy without constructing session state.</p>
+            </div>
+          </div>
+          <ul class="mt-4 flex flex-wrap gap-2 text-xs font-medium text-emerald-900">
+            <li class="rounded-full bg-emerald-100 px-3 py-1">locality: lifecycle bugs concentrate</li>
+            <li class="rounded-full bg-emerald-100 px-3 py-1">leverage: retain real adapters</li>
+            <li class="rounded-full bg-emerald-100 px-3 py-1">tests cross existing seams</li>
+          </ul>
+        </div>
+      </article>
+
+      <article id="connection-workflows" class="overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm">
+        <div class="border-b border-stone-200 px-6 py-6 sm:px-8">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">Candidate 02</p>
+              <h2 class="serif mt-2 text-2xl font-semibold sm:text-3xl">Deepen connection workflows behind the screen</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="tag-explore rounded-full px-3 py-1 text-xs font-semibold">Worth exploring</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">in-process</span>
+            </div>
+          </div>
+          <p class="mt-4 max-w-4xl text-sm leading-6 text-slate-700">ConnectScreen is 947 lines and directly coordinates device-flow sign-in, Keychain writes, repository parsing and cloning, SSH credentials and host-trust prompts, Codespaces discovery, GitLab Web IDE links, and remote URL handling alongside the SwiftUI form.</p>
+        </div>
+
+        <div class="px-6 py-6 sm:px-8">
+          <div class="diagram-grid">
+            <section class="diagram-pane rounded-xl bg-stone-50 p-4" aria-label="Current connection screen structure">
+              <div class="mb-3 flex items-center justify-between"><h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Before · view owns transitions</h3><span class="text-xs text-red-600">state + effects mixed</span></div>
+              <div class="module-deep p-4">
+                <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">ConnectScreen · 947 lines</div>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="rounded-lg bg-white/10 p-2">many provider states</div>
+                  <div class="rounded-lg bg-white/10 p-2">OAuth polling / cancel</div>
+                  <div class="rounded-lg bg-white/10 p-2">Keychain persistence</div>
+                  <div class="rounded-lg bg-white/10 p-2">trust / consent routing</div>
+                  <div class="rounded-lg bg-white/10 p-2">parse + clone</div>
+                  <div class="rounded-lg bg-white/10 p-2">render + navigation</div>
+                </div>
+              </div>
+              <div class="py-2 text-center leak-arrow">↓ · · ↓ · · ↓</div>
+              <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div class="module-box p-2">CodespacesClient</div><div class="module-box p-2">KeychainStore</div><div class="module-box p-2">WorkspaceSync</div>
+              </div>
+              <p class="mt-3 text-xs leading-5 text-slate-500">The view has to know both presentation details and credential/workspace transition rules.</p>
+            </section>
+
+            <section class="diagram-pane rounded-xl bg-emerald-50/60 p-4" aria-label="Proposed deeper connection workflow structure">
+              <div class="mb-3 flex items-center justify-between"><h3 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-900">After · state transitions localized</h3><span class="text-xs text-emerald-800">same user decisions</span></div>
+              <div class="module-box p-3 text-center text-xs font-semibold">ConnectScreen · render and present</div>
+              <div class="py-2 text-center arrow">↓</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="module-deep p-3"><div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Credential workflows</div><div class="mt-2 text-xs leading-5">begin · poll · cancel · validate · persist</div></div>
+                <div class="module-deep p-3"><div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Workspace intake</div><div class="mt-2 text-xs leading-5">parse · connect · trust · enroll</div></div>
+              </div>
+              <div class="py-2 text-center arrow">↓</div>
+              <div class="seam-box p-3">
+                <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Existing domain modules</div>
+                <div class="mt-2 flex flex-wrap justify-center gap-2 text-[11px]"><span class="module-box px-2 py-1">CodespacesClient</span><span class="module-box px-2 py-1">GitHubClient</span><span class="module-box px-2 py-1">WorkspaceSync</span><span class="module-box px-2 py-1">KeychainStore</span></div>
+              </div>
+              <p class="mt-3 text-xs leading-5 text-slate-600">Preserve the distinction between the GitHub REST credential and the Codespaces token/scopes.</p>
+            </section>
+          </div>
+
+          <div class="mt-6 grid gap-5 border-t border-stone-200 pt-5 sm:grid-cols-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Files</h3>
+              <p class="mt-2 font-mono text-xs leading-5 text-slate-700">ios/iDE/ConnectScreen.swift<br>ios/iDE/CodespacesClient.swift<br>ios/iDE/GitHubClient.swift<br>ios/iDE/KeychainStore.swift<br>ios/iDE/WorkspaceStorage.swift</p>
+            </div>
+            <div class="space-y-3 text-sm leading-6">
+              <p><strong>Problem.</strong> UI state, asynchronous credential transitions, and workspace enrollment are coupled in one SwiftUI view, so the meaningful cancellation and trust paths are difficult to test without the screen.</p>
+              <p><strong>Solution.</strong> Localize connection state transitions and workspace intake separately from rendering; keep the provider clients and user confirmation steps intact.</p>
+              <p><strong>Benefits.</strong> More locality for credential policy; tests can cover cancellation, persistence, and trust decisions without UI state setup.</p>
+            </div>
+          </div>
+          <ul class="mt-4 flex flex-wrap gap-2 text-xs font-medium text-emerald-900">
+            <li class="rounded-full bg-emerald-100 px-3 py-1">locality: transitions have one home</li>
+            <li class="rounded-full bg-emerald-100 px-3 py-1">leverage: less view knowledge</li>
+            <li class="rounded-full bg-emerald-100 px-3 py-1">tests avoid rendering</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <section id="top-recommendation" class="rounded-2xl bg-slate-900 px-6 py-7 text-white sm:px-8">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">Top recommendation</p>
+      <h2 class="serif mt-2 text-2xl font-semibold">Start with SSH session lifetime</h2>
+      <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-300">It is the clearest seam in the most repeatedly changed area: sync policy already has substitutable GitHub and SSH transports, while session lifecycle and streaming share the same actor and are not exercised through those test seams. <a class="font-semibold text-emerald-300 underline decoration-emerald-500/50 underline-offset-4" href="#workspace-sync">Review candidate 01</a>.</p>
+    </section>
+
+    <footer class="border-t border-stone-300 pt-4 text-xs leading-5 text-slate-500">Assessment uses current iOS source and recent git history. No files in the repository were changed for this report.</footer>
+  </main>
+</body>
+</html>
