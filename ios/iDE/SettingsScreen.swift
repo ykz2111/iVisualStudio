@@ -50,6 +50,14 @@ struct SettingsScreen: View {
                 }
                 .tint(IDETheme.emerald)
                 .listRowBackground(IDETheme.chassis)
+
+                NavigationLink {
+                    KeyboardToolbarSettingsView()
+                } label: {
+                    Label("Keyboard toolbar", systemImage: "keyboard")
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                }
+                .listRowBackground(IDETheme.chassis)
             }
             .font(.system(size: 15))
 
@@ -135,9 +143,13 @@ struct SettingsScreen: View {
 
             Section("ABOUT") {
                 LabeledContent("Version", value: Bundle.main.appVersion)
+                    .listRowBackground(IDETheme.chassis)
                 LabeledContent("Editor", value: "Native UIKit text view")
+                    .listRowBackground(IDETheme.chassis)
                 LabeledContent("SSH", value: "swift-nio-ssh")
+                    .listRowBackground(IDETheme.chassis)
                 LabeledContent("Fonts", value: "System mono")
+                    .listRowBackground(IDETheme.chassis)
                 NavigationLink {
                     ArchitectureReviewView()
                 } label: {
@@ -147,11 +159,13 @@ struct SettingsScreen: View {
                 .listRowBackground(IDETheme.chassis)
             }
             .font(.system(size: 13, design: .monospaced))
+            .listRowSeparatorTint(IDETheme.border)
         }
         .scrollContentBackground(.hidden)
         .background(IDETheme.canvas)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .alert("Couldn't erase credentials", isPresented: Binding(
             get: { credentialError != nil },
             set: { if !$0 { credentialError = nil } }
