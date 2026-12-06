@@ -78,16 +78,22 @@ open ios/iDE.xcodeproj    # Xcode 26+, iOS 18+
 Credentials live in the Keychain. No code executes on device by design (build
 plan §5); the webview runs remote VS Code only behind the Advanced toggle.
 
-To enable provider sign-in, register a GitHub OAuth App with **Device Flow** enabled
-and enter its public Client ID in Connections (GitHub REST Git requests `repo` and
-`offline_access`; Codespaces requests `codespace` and `offline_access`). Register a
-GitLab.com OAuth application with device authorization enabled and `read_user`
-scope, then enter its Application ID in Connections. Never enter a client secret
-in the app. Each provider supplies a verification code and HTTPS verification
-page; the app validates the identity with `/user` before saving its credential.
-The external browser may already know your account, but its cookies cannot be
-imported; the Web IDE reuses only this app's own WebKit cookie store. A native
-GitLab.com OAuth session does not automatically sign into GitLab Web IDE.
+To enable provider sign-in, register a GitHub OAuth App named **iVisual-Studio**
+with **Device Flow** enabled and enter its public Client ID in Connections (GitHub
+REST Git requests `repo` and `offline_access`; Codespaces requests `codespace` and
+`offline_access`; the callback URL is unused by device flow — any HTTPS address
+works). Tapping Sign in copies the verification code, opens
+`github.com/login/device` in a secure browser sheet, and completes when you
+approve there. Register a GitLab.com OAuth application also named
+**iVisual-Studio** with the `read_user` scope and the redirect URI
+`ivede://oauth/gitlab`; sign-in uses the authorization code flow with PKCE, so no
+client secret is ever entered or stored. Each provider's page is what asks for
+authorization, so the app name on that page is the name you registered. The app
+validates the identity with `/user` before saving each credential and refreshes
+tokens where refresh tokens are issued. The external browser may already know
+your account, but its cookies cannot be imported; the Web IDE reuses only this
+app's own WebKit cookie store. A native GitLab.com OAuth session does not
+automatically sign into GitLab Web IDE.
 
 ---
 
@@ -127,12 +133,12 @@ The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses
 - **SSH port preview:** Ports can open an HTTP preview for a selected service on the SSH host's loopback interface. The temporary listener binds to this device's loopback interface and closes with the preview or SSH session.
 - **Language assistance:** a configured SSH language server receives versioned document updates. The language sheet shows diagnostics, completions, hover, definitions, and quick fixes that edit the current file.
 - **Selection-scoped AI:** lpBOT can call a manually configured OpenAI-compatible endpoint/model and optional Keychain-held key. It sends only the selected text plus the instruction, and the user applies the proposed replacement. No endpoint or model is bundled, so this feature is inactive until configured.
-- **Codespaces discovery and Web IDE access:** in Connections, enter the public client ID of a GitHub OAuth App with device flow enabled. Complete verification at GitHub to list the signed-in account's Codespaces. This credential is stored separately from REST Git. GitLab.com OAuth device sign-in uses a GitLab application ID and `read_user` scope. OAuth tokens are refreshed where refresh tokens are issued. The Web IDE uses its own in-app WebKit browser session (persisted between visits, erased by Erase stored credentials); neither Safari cookies nor OAuth tokens are imported into it. Custom remote URLs remain configurable in Settings.
+- **Codespaces discovery and Web IDE access:** in Connections, enter the public client ID of a GitHub OAuth App (named iVisual-Studio) with device flow enabled; sign-in opens the verification page in a browser sheet with the code pre-copied. Complete verification at GitHub to list the signed-in account's Codespaces. This credential is stored separately from REST Git. GitLab.com sign-in uses the authorization code flow with PKCE in a browser sheet; the GitLab application (named iVisual-Studio) is registered with the `read_user` scope and redirect URI `ivede://oauth/gitlab`, and no client secret is involved. OAuth tokens are refreshed where refresh tokens are issued. The Web IDE uses its own in-app WebKit browser session (persisted between visits, erased by Erase stored credentials); neither Safari cookies nor OAuth tokens are imported into it. Custom remote URLs remain configurable in Settings.
 - **App setup and privacy:** onboarding, system/light/dark appearance, and a privacy manifest. Erasing credentials clears the app's Keychain items and in-app WebKit sessions, and closes active SSH sessions.
 
 ### Current boundaries and important constraints
 
-- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery; editing and execution happen in the Web IDE. GitLab OAuth currently authenticates profile only, not native Git operations or the Web IDE browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
+- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery; editing and execution happen in the Web IDE. GitLab OAuth (authorization code + PKCE) authenticates profile only, not native Git operations or the Web IDE browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
 - Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
 - SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.

@@ -43,7 +43,6 @@ struct ConnectScreen: View {
     // Browser editors
     @AppStorage("ide.gitlab.clientID") private var gitlabClientID = ""
     @State private var gitlabLogin: String?
-    @State private var gitlabCode: GitLabOAuthClient.DeviceCode?
     @State private var gitlabTask: Task<Void, Never>?
     @State private var gitlabProject = ""
     @State private var gitlabBranch = ""
@@ -101,6 +100,7 @@ struct ConnectScreen: View {
             codespacesTask?.cancel()
             githubSignInTask?.cancel()
             gitlabTask?.cancel()
+            OAuthWebSignIn.cancelCurrent()
         }
         .alert("Verify SSH host key", isPresented: Binding(
             get: { sshTrustPrompt != nil },
@@ -197,14 +197,17 @@ struct ConnectScreen: View {
             if codespacesTask != nil {
                 ProgressView(codespacesCode == nil ? "Connecting to GitHub…" : "Waiting for GitHub approval…")
                     .listRowBackground(IDETheme.chassis)
-                secondaryActionButton("Cancel") { codespacesTask?.cancel() }
+                secondaryActionButton("Cancel") {
+                    codespacesTask?.cancel()
+                    OAuthWebSignIn.cancelCurrent()
+                }
             }
             if let codespacesError { errorRow(codespacesError) }
             secondaryActionButton("Open Codespaces Web IDE", action: openCodespaces)
         } header: {
             badge("BadgeCodespaces", label: "GitHub Codespaces")
         } footer: {
-            Text("Discovery requires an OAuth App with device flow enabled. Opening a Codespace uses the browser session and may incur GitHub usage charges.")
+            Text("Register the same OAuth App named \"iVisual-Studio\" with device flow enabled; this ID also signs in to REST Git. Opening a Codespace uses the browser session and may incur GitHub usage charges.")
                 .font(.system(size: 12))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -229,8 +232,14 @@ struct ConnectScreen: View {
                     let code = try await client.beginSignIn(clientID: clientID)
                     try Task.checkCancellation()
                     codespacesCode = code
+                    // One tap: the code lands on the clipboard and the
+                    // verification page opens in a browser sheet; approving
+                    // there completes the sign-in here.
+                    UIPasteboard.general.string = code.userCode
+                    Task { try? await OAuthWebSignIn.open(code.verificationUri) }
                     let credential = try await client.accessToken(clientID: clientID, code: code)
                     codespacesCode = nil
+                    OAuthWebSignIn.cancelCurrent()
                     token = credential.accessToken
                     let login = try await client.login(token: token)
                     try Task.checkCancellation()
@@ -270,10 +279,10 @@ struct ConnectScreen: View {
                     .listRowBackground(IDETheme.chassis)
                 secondaryActionButton("Sign out of GitLab OAuth") {
                     gitlabTask?.cancel()
+                    OAuthWebSignIn.cancelCurrent()
                     Task {
                         await OAuthSessionStore.shared.signOut(.gitlab)
                         gitlabLogin = nil
-                        gitlabCode = nil
                     }
                 }
             } else {
@@ -282,26 +291,18 @@ struct ConnectScreen: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .listRowBackground(IDETheme.chassis)
-                secondaryActionButton("Sign in with GitLab OAuth") { startGitLabSignIn() }
+                secondaryActionButton("Sign in with GitLab") { startGitLabSignIn() }
                     .disabled(gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || gitlabTask != nil)
-                if let gitlabCode {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Enter this code on GitLab")
-                        Text(gitlabCode.userCode)
-                            .font(.title2.monospaced())
-                            .textSelection(.enabled)
-                        Link("Open GitLab verification", destination: gitlabCode.verificationUri)
-                            .frame(minHeight: IDETheme.minimumHitTarget)
-                    }
-                    .listRowBackground(IDETheme.chassis)
-                }
                 if gitlabTask != nil {
-                    ProgressView(gitlabCode == nil ? "Contacting GitLab…" : "Waiting for GitLab approval…")
+                    ProgressView("Waiting for GitLab confirmation…")
                         .listRowBackground(IDETheme.chassis)
-                    secondaryActionButton("Cancel") { gitlabTask?.cancel() }
+                    secondaryActionButton("Cancel") {
+                        gitlabTask?.cancel()
+                        OAuthWebSignIn.cancelCurrent()
+                    }
                 }
             }
-            Text("Web IDE uses its own browser sign-in. OAuth access is for this app's GitLab identity, not browser cookies.")
+            Text("Register a GitLab application named \"iVisual-Studio\" with the read_user scope and redirect URI ivede://oauth/gitlab. Sign-in opens GitLab in a browser sheet; confirm once and later sign-ins reuse that session. Web IDE uses its own browser sign-in, not these cookies.")
                 .font(.system(size: 13))
                 .foregroundStyle(IDETheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -511,7 +512,10 @@ struct ConnectScreen: View {
                 if githubSignInTask != nil {
                     ProgressView(githubCode == nil ? "Contacting GitHub…" : "Waiting for GitHub approval…")
                         .listRowBackground(IDETheme.chassis)
-                    secondaryActionButton("Cancel") { githubSignInTask?.cancel() }
+                    secondaryActionButton("Cancel") {
+                        githubSignInTask?.cancel()
+                        OAuthWebSignIn.cancelCurrent()
+                    }
                 }
             }
 
@@ -568,7 +572,7 @@ struct ConnectScreen: View {
         } header: {
             header("GITHUB · REST GIT")
         } footer: {
-            Text("GitHub OAuth device sign-in needs an OAuth App with device flow enabled. REST Git requires repo access. Credentials are kept in the Keychain and refreshed when needed.")
+            Text("Register an OAuth App named \"iVisual-Studio\" with device flow enabled and enter its client ID above. Sign-in copies the code and opens GitHub's verification page in a browser sheet; REST Git requires repo access. Credentials are kept in the Keychain and refreshed when needed.")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -819,19 +823,31 @@ struct ConnectScreen: View {
         let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clientID.isEmpty else { return }
         gitlabTask = Task {
-            defer { gitlabTask = nil; gitlabCode = nil }
+            defer { gitlabTask = nil }
             let client = GitLabOAuthClient()
             do {
-                let code = try await client.beginSignIn(clientID: clientID)
+                // Authorization code + PKCE in a browser sheet: the user only
+                // confirms on gitlab.com and the sheet closes on redirect.
+                let pkce = OAuthWebSignIn.pkce()
+                let state = OAuthWebSignIn.state()
+                guard let authorize = client.authorizationURL(
+                    clientID: clientID, state: state, codeChallenge: pkce.challenge
+                ) else {
+                    throw GitLabOAuthClient.Failure.invalidResponse
+                }
                 try Task.checkCancellation()
-                gitlabCode = code
-                let credential = try await client.accessToken(clientID: clientID, code: code)
-                gitlabCode = nil
+                let callback = try await OAuthWebSignIn.open(authorize)
+                let code = try client.authorizationCode(in: callback, expectedState: state)
+                try Task.checkCancellation()
+                let credential = try await client.exchangeCode(clientID: clientID, code: code, verifier: pkce.verifier)
+                try Task.checkCancellation()
                 let login = try await client.currentUser(token: credential.accessToken)
                 try Task.checkCancellation()
                 try await OAuthSessionStore.shared.save(credential, for: .gitlab)
                 gitlabLogin = login
                 Haptics.success()
+            } catch is CancellationError {
+                return
             } catch {
                 guard !Task.isCancelled else { return }
                 webIDEError = error.localizedDescription
@@ -854,8 +870,11 @@ struct ConnectScreen: View {
                 let code = try await client.beginSignIn(clientID: clientID, scope: CodespacesClient.gitScope)
                 try Task.checkCancellation()
                 githubCode = code
+                UIPasteboard.general.string = code.userCode
+                Task { try? await OAuthWebSignIn.open(code.verificationUri) }
                 let credential = try await client.accessToken(clientID: clientID, code: code)
                 githubCode = nil
+                OAuthWebSignIn.cancelCurrent()
                 let login = try await client.login(token: credential.accessToken)
                 try Task.checkCancellation()
                 try await OAuthSessionStore.shared.save(credential, for: .github)

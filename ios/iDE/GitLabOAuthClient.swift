@@ -1,15 +1,12 @@
 import Foundation
 
-/// GitLab.com OAuth device authorization for a native public client. The Web IDE
-/// has its own browser session; an API token is never copied into WebKit cookies.
+/// GitLab.com OAuth for a native public client. Sign-in opens the GitLab
+/// authorization page in a browser sheet using the authorization code flow
+/// with PKCE, so no client secret is ever entered or stored. The Web IDE keeps
+/// its own browser session; an API token is never copied into WebKit cookies.
 struct GitLabOAuthClient {
-    struct DeviceCode: Decodable {
-        let deviceCode: String
-        let userCode: String
-        let verificationUri: URL
-        let expiresIn: Int
-        let interval: Int
-    }
+    /// The redirect URI to register on the GitLab application, byte for byte.
+    static let redirectURI = "ivede://oauth/gitlab"
 
     private struct Reply: Decodable {
         let accessToken: String?
@@ -22,16 +19,14 @@ struct GitLabOAuthClient {
 
     enum Failure: LocalizedError {
         case invalidResponse
-        case expired
         case denied
         case rejected(Int)
 
         var errorDescription: String? {
             switch self {
-            case .invalidResponse: return "GitLab returned an unexpected OAuth response. Check the Application ID and scopes."
-            case .expired: return "The GitLab sign-in code expired. Start sign-in again."
+            case .invalidResponse: return "GitLab returned an unexpected OAuth response. Check the Application ID, redirect URI and scopes."
             case .denied: return "GitLab sign-in was declined or the application was revoked."
-            case .rejected(let status): return "GitLab returned HTTP \(status). Check the Application ID and scopes."
+            case .rejected(let status): return "GitLab returned HTTP \(status). Check the Application ID, redirect URI and scopes."
             }
         }
     }
@@ -54,49 +49,64 @@ struct GitLabOAuthClient {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
-    func beginSignIn(clientID: String) async throws -> DeviceCode {
-        let (data, status) = try await post("authorize_device", fields: ["client_id": clientID, "scope": "read_user"])
-        guard (200..<300).contains(status),
-              let code = try? decode(DeviceCode.self, from: data),
-              code.verificationUri.scheme == "https", code.verificationUri.host == "gitlab.com",
-              code.verificationUri.path == "/oauth/device", code.verificationUri.user == nil,
-              code.verificationUri.password == nil, code.verificationUri.port == nil,
-              code.verificationUri.query == nil, code.verificationUri.fragment == nil,
-              !code.deviceCode.isEmpty, !code.userCode.isEmpty,
-              (1...900).contains(code.expiresIn), (1...900).contains(code.interval) else {
-            throw (200..<300).contains(status) ? Failure.invalidResponse : Failure.rejected(status)
+    /// The authorization page the browser sheet opens. The challenge is the
+    /// S256 hash of the verifier held by the caller.
+    func authorizationURL(clientID: String, state: String, codeChallenge: String) -> URL? {
+        guard var components = URLComponents(string: "https://gitlab.com/oauth/authorize") else { return nil }
+        components.queryItems = [
+            URLQueryItem(name: "client_id", value: clientID),
+            URLQueryItem(name: "redirect_uri", value: Self.redirectURI),
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "scope", value: "read_user"),
+            URLQueryItem(name: "code_challenge", value: codeChallenge),
+            URLQueryItem(name: "code_challenge_method", value: "S256")
+        ]
+        return components.url
+    }
+
+    /// Validates the redirect the authorization page lands on and returns the
+    /// one-time code. A state mismatch is treated as an attack, not an error
+    /// to retry with.
+    func authorizationCode(in callback: URL, expectedState: String) throws -> String {
+        guard callback.scheme?.lowercased() == OAuthWebSignIn.callbackScheme,
+              callback.host == "oauth", callback.path == "/gitlab",
+              callback.user == nil, callback.password == nil,
+              callback.port == nil, callback.fragment == nil,
+              let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems else {
+            throw Failure.invalidResponse
+        }
+        if let error = items.first(where: { $0.name == "error" })?.value, !error.isEmpty {
+            throw error == "access_denied" ? Failure.denied : Failure.rejected(400)
+        }
+        guard let state = items.first(where: { $0.name == "state" })?.value, state == expectedState else {
+            throw Failure.invalidResponse
+        }
+        guard let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty else {
+            throw Failure.invalidResponse
         }
         return code
     }
 
-    func accessToken(clientID: String, code: DeviceCode) async throws -> OAuthSessionStore.Credential {
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(code.expiresIn))
-        var interval = code.interval
-        while clock.now < deadline {
-            try await clock.sleep(until: min(clock.now.advanced(by: .seconds(interval)), deadline))
-            try Task.checkCancellation()
-            guard clock.now < deadline else { break }
-            let (data, status) = try await post("token", fields: [
-                "client_id": clientID,
-                "device_code": code.deviceCode,
-                "grant_type": "urn:ietf:params:oauth:grant-type:device_code"
-            ])
-            let reply = try decode(Reply.self, from: data)
-            switch reply.error {
-            case "authorization_pending": continue
-            case "slow_down": interval += 5
-            case "expired_token": throw Failure.expired
-            case "access_denied": throw Failure.denied
-            case .some: throw Failure.rejected(status)
-            case nil:
-                guard (200..<300).contains(status), let token = credential(reply, clientID: clientID) else {
-                    throw Failure.invalidResponse
-                }
-                return token
-            }
+    /// Public-client exchange: client ID plus code verifier, no secret.
+    func exchangeCode(clientID: String, code: String, verifier: String) async throws -> OAuthSessionStore.Credential {
+        let (data, status) = try await post("token", fields: [
+            "client_id": clientID,
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": Self.redirectURI,
+            "code_verifier": verifier
+        ])
+        let reply = try decode(Reply.self, from: data)
+        switch reply.error {
+        case "access_denied": throw Failure.denied
+        case .some: throw Failure.rejected(status)
+        case nil: break
         }
-        throw Failure.expired
+        guard (200..<300).contains(status), let credential = credential(reply, clientID: clientID) else {
+            throw Failure.invalidResponse
+        }
+        return credential
     }
 
     func refresh(clientID: String, token: String) async throws -> OAuthSessionStore.Credential {
