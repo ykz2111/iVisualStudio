@@ -79,6 +79,7 @@ enum WorkspaceStorage {
             options: [.skipsPackageDescendants]
         ) else { return [] }
 
+        let rootPath = root.resolvingSymlinksInPath().path
         var paths: [String] = []
         while let url = enumerator.nextObject() as? URL {
             let name = url.lastPathComponent
@@ -89,7 +90,8 @@ enum WorkspaceStorage {
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
             if values?.isDirectory == true { continue }
             guard WorkspaceContent.isLikelyTextFile(url) else { continue }
-            paths.append(String(url.path.dropFirst(root.path.count + 1)))
+            let filePath = url.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent).path
+            paths.append(String(filePath.dropFirst(rootPath.count + 1)))
             if paths.count >= limit { break }
         }
         return paths.sorted()

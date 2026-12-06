@@ -199,6 +199,7 @@ enum WorkspaceContent {
             return []
         }
 
+        let rootPath = rootURL.resolvingSymlinksInPath().path
         var files: [CodeFile] = []
         while let url = enumerator.nextObject() as? URL {
             let name = url.lastPathComponent
@@ -209,7 +210,8 @@ enum WorkspaceContent {
             guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]) else { continue }
             if values.isDirectory == true { continue }
             guard isLikelyTextFile(url) else { continue }
-            let relativePath = String(url.path.dropFirst(rootURL.path.count + 1))
+            let filePath = url.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent).path
+            let relativePath = String(filePath.dropFirst(rootPath.count + 1))
             files.append(CodeFile(workspace: workspace, relativePath: relativePath))
             if files.count >= 800 { break }
         }
