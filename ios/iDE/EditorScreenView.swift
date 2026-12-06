@@ -52,6 +52,9 @@ struct EditorScreenView: View {
     @State private var showTerminal = false
     @State private var showLanguageSheet = false
     @State private var showAssist = false
+    @State private var showCommandPalette = false
+    @State private var showKeyboardSettings = false
+    @State private var isKeyboardVisible = false
     @State private var selection: EditorHandle.Selection?
     @StateObject private var language = LanguageClient()
     @State private var saveTask: Task<Void, Never>?
@@ -62,6 +65,8 @@ struct EditorScreenView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dismiss) private var dismiss
 
     private var workspace: Workspace { liveWorkspace ?? file.workspace }
 
@@ -76,6 +81,7 @@ struct EditorScreenView: View {
         .background(IDETheme.editorSurface.ignoresSafeArea())
         .navigationTitle(file.name)
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .toolbar { editorToolbar }
         .sheet(isPresented: $showFindSheet) {
             FindReplaceSheet(handle: handle)
@@ -123,10 +129,35 @@ struct EditorScreenView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ThumbBar(handle: handle)
+            if !isKeyboardVisible {
+                handheldModeBar
+            } else if !IDESettings.keyboardToolbarEnabled {
+                ThumbBar(handle: handle)
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             statusStrip
+        }
+        .sheet(isPresented: $showCommandPalette) {
+            CommandPaletteSheet(
+                workspace: workspace,
+                commands: paletteCommands,
+                onSelectFile: { target in
+                    guard target.id != file.id, flushSave() else { return }
+                    onOpenDefinition?(target, 1, 1)
+                }
+            )
+        }
+        .sheet(isPresented: $showKeyboardSettings) {
+            NavigationStack {
+                KeyboardToolbarSettingsView()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardVisible = false
         }
         .task(id: file.id) {
             if !loaded { load() }
@@ -188,12 +219,14 @@ struct EditorScreenView: View {
     private var editor: some View {
         Group {
             if let loadError {
-                ContentUnavailableView(
-                    "Can't open this file",
+                PocketEmptyStateCard(
+                    title: "Can't open this file",
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text(loadError)
+                    description: loadError
                 )
-                .background(IDETheme.editorSurface)
+                .padding(IDETheme.pageGutter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(IDETheme.canvas)
             } else if loaded {
                 ZStack(alignment: .topLeading) {
                     EditorTextView(
@@ -201,7 +234,10 @@ struct EditorScreenView: View {
                         handle: handle,
                         codeSize: codeSize,
                         wrapLines: verticalSizeClass != .compact,
-                        initialPosition: loaded ? initialPosition : nil
+                        initialPosition: loaded ? initialPosition : nil,
+                        onFindRequested: { showFindSheet = true },
+                        onSaveRequested: { _ = flushSave() },
+                        onOpenKeyboardCustomizer: { showKeyboardSettings = true }
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     GutterRulerView(handle: handle)
@@ -231,6 +267,10 @@ struct EditorScreenView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                Button("Command Palette", systemImage: "command") {
+                    showCommandPalette = true
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
                 Button("Jump to Line", systemImage: "number") {
                     jumpInput = String(handle.cursorLine)
                     showJumpSheet = true
@@ -347,6 +387,105 @@ struct EditorScreenView: View {
         guard let onOpenDefinition, (try? target.readText()) != nil, flushSave() else { return false }
         onOpenDefinition(target, location.line, location.column)
         return true
+    }
+
+    private var handheldModeBar: some View {
+        HStack(spacing: IDETheme.minimumGap) {
+            modeBarButton("folder", label: "Files") {
+                Haptics.light()
+                dismiss()
+            }
+            modeBarButton("magnifyingglass", label: "Search") {
+                Haptics.light()
+                showFindSheet = true
+            }
+            if file.workspace.isGitHub || file.workspace.isSSH {
+                modeBarButton("arrow.triangle.branch", label: "Git") {
+                    Haptics.light()
+                    if flushSave() { showGitSheet = true }
+                }
+            }
+            if file.workspace.isSSH {
+                modeBarButton("terminal", label: "Terminal") {
+                    Haptics.light()
+                    showTerminal = true
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                Haptics.light()
+                showCommandPalette = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "command")
+                        .font(.system(size: 13, weight: .bold))
+                    Text("Palette")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: IDETheme.minimumHitTarget)
+                .foregroundStyle(IDETheme.onAccent)
+                .background(IDETheme.azure, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Command Palette")
+            .accessibilityHint("Opens commands and Quick Open file switcher")
+        }
+        .padding(.horizontal, IDETheme.pageGutter)
+        .frame(height: IDETheme.recommendedHitTarget)
+        .frame(maxWidth: .infinity)
+        .background(IDETheme.thumbBar)
+        .overlay(alignment: .top) {
+            Rectangle().fill(IDETheme.border).frame(height: 1)
+        }
+    }
+
+    private func modeBarButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(IDETheme.primary)
+                .ideCodingBarButton()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var paletteCommands: [CommandPaletteSheet.Command] {
+        var list: [CommandPaletteSheet.Command] = [
+            .init(id: "find", title: "Find & Replace", subtitle: "Search or replace in \(file.name)", systemImage: "text.magnifyingglass", shortcut: "⌘F", accent: IDETheme.azure) {
+                showFindSheet = true
+            },
+            .init(id: "jump", title: "Jump to Line", subtitle: "Move caret to a line number", systemImage: "number", shortcut: "⌘L", accent: IDETheme.azure) {
+                jumpInput = String(handle.cursorLine)
+                showJumpSheet = true
+            },
+            .init(id: "save", title: "Save File", subtitle: "Flush changes to disk", systemImage: "square.and.arrow.down", shortcut: "⌘S", accent: IDETheme.emerald) {
+                _ = flushSave()
+            },
+            .init(id: "assist", title: "lpBOT Assist", subtitle: "Explain or refactor selection", systemImage: "wand.and.stars", shortcut: nil, accent: IDETheme.violet) {
+                selection = handle.captureSelection()
+                showAssist = true
+            },
+            .init(id: "export", title: "Export to Files", subtitle: "Save a copy via Files app", systemImage: "folder", shortcut: nil, accent: IDETheme.secondary) {
+                exportDocument = EditorExportDocument(text: text)
+                showExport = true
+            }
+        ]
+        if file.workspace.isGitHub || file.workspace.isSSH {
+            list.insert(.init(id: "git", title: "Source Control", subtitle: "Review diffs, commit, and push", systemImage: "arrow.triangle.branch", shortcut: nil, accent: IDETheme.emerald) {
+                if flushSave() { showGitSheet = true }
+            }, at: 2)
+        }
+        if file.workspace.isSSH {
+            list.insert(.init(id: "terminal", title: "Terminal", subtitle: "Run tasks or open remote shell", systemImage: "terminal", shortcut: nil, accent: IDETheme.azure) {
+                showTerminal = true
+            }, at: 3)
+            list.insert(.init(id: "lsp", title: "Language Server Tools", subtitle: "Completions, hover, and definitions", systemImage: "list.bullet.indent", shortcut: nil, accent: IDETheme.azure) {
+                Task { await openLanguageSheet() }
+            }, at: 4)
+        }
+        return list
     }
 
     private var statusStrip: some View {
@@ -530,9 +669,10 @@ private struct LSPOverrideConfirmSheet: View {
                 Spacer()
             }
             .padding(20)
-            .background(IDETheme.editorSurface.ignoresSafeArea())
+            .background(IDETheme.canvas.ignoresSafeArea())
             .navigationTitle("Confirm LSP Command")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
