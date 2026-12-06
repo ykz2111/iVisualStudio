@@ -30,7 +30,7 @@ struct ConnectScreen: View {
     @State private var cloning = false
 
     // Codespaces access is separate from the GitHub REST Git token.
-    @AppStorage("ide.codespaces.clientID") private var codespacesClientID = ""
+    @AppStorage("ide.codespaces.clientID") private var codespacesClientID = "Ov23litUTLB4dT0LQiBE"
     @State private var githubCode: CodespacesClient.DeviceCode?
     @State private var githubSignInTask: Task<Void, Never>?
     @State private var codespacesSignedIn = false
