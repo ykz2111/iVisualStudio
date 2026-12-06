@@ -79,6 +79,7 @@ struct ConnectScreen: View {
         .background(IDETheme.canvas)
         .navigationTitle("Connections")
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") { dismiss() }
