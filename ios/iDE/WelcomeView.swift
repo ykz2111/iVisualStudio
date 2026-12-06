@@ -83,7 +83,7 @@ struct WelcomeView: View {
                     VStack(spacing: 12) {
                         providerButton(
                             title: "Continue with GitHub",
-                            systemImage: "chevron.left.forwardslash.chevron.right",
+                            assetName: "MarkGitHub",
                             accent: IDETheme.azure
                         ) {
                             path.append(.providerHub(.github))
@@ -91,7 +91,7 @@ struct WelcomeView: View {
 
                         providerButton(
                             title: "Continue with GitLab",
-                            systemImage: "square.stack.3d.up.fill",
+                            assetName: "MarkGitLab",
                             accent: IDETheme.coral
                         ) {
                             path.append(.providerHub(.gitlab))
@@ -216,17 +216,18 @@ struct WelcomeView: View {
 
     private func providerButton(
         title: String,
-        systemImage: String,
+        assetName: String,
         accent: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .font(.body.weight(.semibold))
-                    .frame(width: 28, height: 28)
-                    .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .foregroundStyle(accent)
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .frame(width: 34, height: 34)
+                    .background(accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(IDETheme.primary)
