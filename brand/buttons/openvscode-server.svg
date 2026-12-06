@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="64" viewBox="0 0 176 32" role="img" aria-labelledby="openvscode-title" aria-describedby="openvscode-desc">
+  <title id="openvscode-title">OpenVSCode Server</title>
+  <desc id="openvscode-desc">Outlined pill with a sky-blue code-bracket glyph, for OpenVSCode Server.</desc>
+  <rect x="0.5" y="0.5" width="175" height="31" rx="15.5" fill="#05080E" stroke="#38BDF8"/>
+  <g transform="translate(12 8)" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/>
+  </g>
+  <text x="40" y="20" fill="#F4F9FD" font-family="'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600">OpenVSCode Server</text>
+</svg>

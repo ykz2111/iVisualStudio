@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="64" viewBox="0 0 176 32" role="img" aria-labelledby="ssh-devcontainers-title" aria-describedby="ssh-devcontainers-desc">
+  <title id="ssh-devcontainers-title">SSH DevContainers</title>
+  <desc id="ssh-devcontainers-desc">Outlined pill with an emerald container-cube glyph, for SSH DevContainers.</desc>
+  <rect x="0.5" y="0.5" width="175" height="31" rx="15.5" fill="#05080E" stroke="#34D399"/>
+  <g transform="translate(12 8)" fill="none" stroke="#34D399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7z"/>
+    <path d="M1.5 4.5 8 8l6.5-3.5M8 8v7"/>
+  </g>
+  <text x="40" y="20" fill="#F4F9FD" font-family="'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600">SSH DevContainers</text>
+</svg>
