@@ -122,13 +122,14 @@ struct ProviderHubView: View {
 
                     destinationRow(
                         title: provider.cloudWorkspaceTitle,
-                        subtitle: "Resume cloud environments",
+                        subtitle: provider == .github ? "Native handheld IDE & cloud containers" : "Resume cloud environments",
                         systemImage: "cloud.fill"
                     ) {
-                        let url = provider == .github
-                            ? "https://github.com/codespaces"
-                            : "https://gitlab.com/-/ide"
-                        onOpenWebIDE(url)
+                        if provider == .github {
+                            path.append(.codespacesHub)
+                        } else {
+                            onOpenWebIDE("https://gitlab.com/-/ide")
+                        }
                     }
                 }
 

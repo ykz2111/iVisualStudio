@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var showArchivedWorkspaces = false
     @State private var showShareInbox = false
     @State private var shareInboxItems: [ShareInbox.Item] = []
+    @State private var hasCodespacesCredential = OAuthSessionStore.hasCredential(for: .codespaces)
     @AppStorage("ide.advanced.webview") private var advancedWeb = false
     @AppStorage("ide.advanced.webURL") private var advancedWebURL = ""
 
@@ -44,9 +45,11 @@ struct ContentView: View {
             HomeScreen(
                 workspaces: workspaces,
                 webURL: webURL,
+                showCodespacesRow: hasCodespacesCredential,
                 onOpenFolder: { showFolderImporter = true },
                 onConnect: { showConnections = true },
                 onSettings: { showSettings = true },
+                onOpenCodespaces: { navigationPath.append(.codespacesHub(filterRepo: nil)) },
                 onShowArchive: archivedWorkspaces.isEmpty ? nil : { showArchivedWorkspaces = true },
                 onShowInbox: shareInboxItems.isEmpty ? nil : { showShareInbox = true },
                 onRemove: remove
@@ -59,6 +62,7 @@ struct ContentView: View {
                         workspace: workspace,
                         onQuickOpen: { quickOpenWorkspace = workspace },
                         onOpenWebIDE: { navigationPath.append(.web($0)) },
+                        onOpenCodespacesHub: { navigationPath.append(.codespacesHub(filterRepo: $0)) },
                         onOpenDefinition: openDefinition
                     )
                 case .directory(let workspace, let path):
@@ -67,6 +71,7 @@ struct ContentView: View {
                         directoryPath: path,
                         onQuickOpen: { quickOpenWorkspace = workspace },
                         onOpenWebIDE: { navigationPath.append(.web($0)) },
+                        onOpenCodespacesHub: { navigationPath.append(.codespacesHub(filterRepo: $0)) },
                         onOpenDefinition: openDefinition
                     )
                 case .file(let file):
@@ -75,6 +80,23 @@ struct ContentView: View {
                     EditorScreenView(file: file, initialPosition: (line, column), onOpenDefinition: openDefinition)
                 case .web(let url):
                     WebWorkspaceView(urlString: url)
+                case .codespacesHub(let filterRepo):
+                    CodespacesHubView(
+                        filterRepo: filterRepo,
+                        onOpenCodespace: { codespace in
+                            navigationPath.append(.codespace(codespace.routePayload))
+                        },
+                        onOpenWebIDE: { url in
+                            navigationPath.append(.web(url))
+                        }
+                    )
+                case .codespace(let payload):
+                    CodespaceWorkspaceView(
+                        initialCodespace: CodespacesClient.Codespace(from: payload),
+                        onOpenWebIDE: { url in
+                            navigationPath.append(.web(url))
+                        }
+                    )
                 }
             }
         }
@@ -105,6 +127,10 @@ struct ContentView: View {
                 onOpenWebIDE: { url in
                     showConnections = false
                     navigationPath.append(.web(url))
+                },
+                onOpenCodespace: { codespace in
+                    showConnections = false
+                    navigationPath.append(.codespace(codespace.routePayload))
                 }
             )
         }
@@ -151,7 +177,19 @@ struct ContentView: View {
             activeFolderAccess.removeAll()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshShareInbox() }
+            if phase == .active {
+                refreshShareInbox()
+                hasCodespacesCredential = OAuthSessionStore.hasCredential(for: .codespaces)
+            }
+        }
+        .onChange(of: showConnections) { _, _ in
+            hasCodespacesCredential = OAuthSessionStore.hasCredential(for: .codespaces)
+        }
+        .onChange(of: showSettings) { _, _ in
+            hasCodespacesCredential = OAuthSessionStore.hasCredential(for: .codespaces)
+        }
+        .onChange(of: navigationPath) { _, _ in
+            hasCodespacesCredential = OAuthSessionStore.hasCredential(for: .codespaces)
         }
         .alert("Couldn't open folder", isPresented: Binding(
             get: { importError != nil },
@@ -305,9 +343,11 @@ struct ContentView: View {
 private struct HomeScreen: View {
     let workspaces: [Workspace]
     let webURL: String?
+    let showCodespacesRow: Bool
     let onOpenFolder: () -> Void
     let onConnect: () -> Void
     let onSettings: () -> Void
+    let onOpenCodespaces: () -> Void
     let onShowArchive: (() -> Void)?
     let onShowInbox: (() -> Void)?
     let onRemove: (Workspace) -> Void
@@ -370,7 +410,7 @@ private struct HomeScreen: View {
                 }
                 .pocketCard(radius: IDETheme.groupRadius)
 
-                if onShowArchive != nil || onShowInbox != nil || webURL != nil {
+                if showCodespacesRow || onShowArchive != nil || onShowInbox != nil || webURL != nil {
                     Text("OTHER")
                         .font(.caption.weight(.semibold))
                         .tracking(0.8)
@@ -380,7 +420,31 @@ private struct HomeScreen: View {
                         .padding(.leading, 4)
 
                     VStack(spacing: 0) {
+                        if showCodespacesRow {
+                            Button(action: onOpenCodespaces) {
+                                HStack(spacing: 14) {
+                                    PocketIconTile(systemImage: "cloud.fill", color: IDETheme.azure)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("GitHub Codespaces")
+                                            .font(.body.weight(.semibold))
+                                            .foregroundStyle(IDETheme.primary)
+                                        Text("Cloud containers · native & Web IDE")
+                                            .font(.system(size: 12, design: .monospaced))
+                                            .foregroundStyle(IDETheme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(IDETheme.muted)
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: IDETheme.rowHeight)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
                         if let onShowArchive {
+                            if showCodespacesRow { rowDivider }
                             Button(action: onShowArchive) {
                                 HStack(spacing: 14) {
                                     PocketIconTile(systemImage: "archivebox", color: IDETheme.secondary)
@@ -399,7 +463,7 @@ private struct HomeScreen: View {
                         }
 
                         if let onShowInbox {
-                            if onShowArchive != nil { rowDivider }
+                            if showCodespacesRow || onShowArchive != nil { rowDivider }
                             Button(action: onShowInbox) {
                                 HStack(spacing: 14) {
                                     PocketIconTile(systemImage: "tray", color: IDETheme.azure)
@@ -418,7 +482,7 @@ private struct HomeScreen: View {
                         }
 
                         if let webURL {
-                            if onShowArchive != nil || onShowInbox != nil { rowDivider }
+                            if showCodespacesRow || onShowArchive != nil || onShowInbox != nil { rowDivider }
                             NavigationLink(value: NavigationRoute.web(webURL)) {
                                 RecentFileRow(
                                     icon: "globe",
@@ -565,6 +629,7 @@ private struct WorkspaceBrowserView: View {
     var directoryPath: String
     let onQuickOpen: () -> Void
     let onOpenWebIDE: (String) -> Void
+    var onOpenCodespacesHub: ((String) -> Void)? = nil
     let onOpenDefinition: (CodeFile, Int, Int) -> Void
 
     init(
@@ -572,12 +637,14 @@ private struct WorkspaceBrowserView: View {
         directoryPath: String = "",
         onQuickOpen: @escaping () -> Void,
         onOpenWebIDE: @escaping (String) -> Void,
+        onOpenCodespacesHub: ((String) -> Void)? = nil,
         onOpenDefinition: @escaping (CodeFile, Int, Int) -> Void
     ) {
         _workspace = State(initialValue: workspace)
         self.directoryPath = directoryPath
         self.onQuickOpen = onQuickOpen
         self.onOpenWebIDE = onOpenWebIDE
+        self.onOpenCodespacesHub = onOpenCodespacesHub
         self.onOpenDefinition = onOpenDefinition
     }
 
@@ -670,7 +737,10 @@ private struct WorkspaceBrowserView: View {
                         .disabled(isSyncing)
                     }
                     if let github = workspace.github {
-                        Button("Open in GitHub Codespaces", systemImage: "cloud") {
+                        Button("Open in Codespace View", systemImage: "cloud") {
+                            onOpenCodespacesHub?(github.fullName)
+                        }
+                        Button("Open Codespaces Web IDE", systemImage: "globe") {
                             if let url = WebIDEURLBuilder.codespaces(for: github) {
                                 onOpenWebIDE(url.absoluteString)
                             }

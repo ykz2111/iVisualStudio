@@ -69,6 +69,7 @@ enum WelcomeRoute: Hashable {
     case authHTTPS
     case authSSH
     case repoManage(GitProvider)
+    case codespacesHub
 }
 
 struct ManagedRepo: Identifiable, Hashable {

@@ -6,6 +6,7 @@ import UIKit
 struct ConnectScreen: View {
     let onWorkspace: (Workspace) -> Void
     let onOpenWebIDE: (String) -> Void
+    var onOpenCodespace: ((CodespacesClient.Codespace) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
 
@@ -144,21 +145,35 @@ struct ConnectScreen: View {
                         .listRowBackground(IDETheme.chassis)
                 }
                 ForEach(codespaces) { codespace in
-                    if let url = codespace.editorURL {
-                        Button {
+                    Button {
+                        if let onOpenCodespace {
+                            onOpenCodespace(codespace)
+                            dismiss()
+                        } else if let url = codespace.editorURL {
                             onOpenWebIDE(url.absoluteString)
                             dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(codespace.title)
-                                Text("\(codespace.state) · Web IDE")
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: codespace.lifecycleState.symbolName)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(codespace.lifecycleState.isRunning ? IDETheme.emerald : (codespace.lifecycleState.isTransitioning ? IDETheme.azure : IDETheme.amber))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(codespace.repoFullName ?? codespace.title)
+                                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(IDETheme.primary)
+                                Text([codespace.lifecycleState.displayLabel, codespace.branchName, codespace.machineSummary].compactMap { $0 }.joined(separator: " · "))
                                     .font(.footnote)
                                     .foregroundStyle(IDETheme.secondary)
                             }
-                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(IDETheme.muted)
                         }
-                        .listRowBackground(IDETheme.chassis)
+                        .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
                     }
+                    .listRowBackground(IDETheme.chassis)
                 }
                 secondaryActionButton("Refresh Codespaces") { startCodespacesRequest() }
                     .disabled(codespacesTask != nil)
