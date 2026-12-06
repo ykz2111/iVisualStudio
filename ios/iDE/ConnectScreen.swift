@@ -43,10 +43,11 @@ struct ConnectScreen: View {
     @State private var codespacesTask: Task<Void, Never>?
     @State private var codespacesError: String?
 
-    // GitLab Web IDE
+    // Browser editors
     @State private var gitlabProject = ""
     @State private var gitlabBranch = ""
     @State private var webIDEError: String?
+    @State private var openVSCodeURL = ""
     @State private var remoteURL = ""
 
     // SSH
@@ -69,7 +70,9 @@ struct ConnectScreen: View {
             githubSection
             codespacesSection
             webIDESection
+            openVSCodeSection
             sshSection
+            visualStudioSection
             advancedSection
         }
         .scrollContentBackground(.hidden)
@@ -200,7 +203,7 @@ struct ConnectScreen: View {
             if let codespacesError { errorRow(codespacesError) }
             secondaryActionButton("Open Codespaces Web IDE", action: openCodespaces)
         } header: {
-            badge("BadgeCodespaces")
+            badge("BadgeCodespaces", label: "GitHub Codespaces")
         } footer: {
             Text("Discovery requires an OAuth App with device flow enabled. Opening a Codespace uses the browser session and may incur GitHub usage charges.")
                 .font(.system(size: 12))
@@ -297,9 +300,54 @@ struct ConnectScreen: View {
                 errorRow(webIDEError)
             }
         } header: {
-            badge("BadgeGitLabIDE")
+            badge("BadgeGitLabIDE", label: "GitLab Web IDE")
         } footer: {
             Text("GitLab accepts a project URL or namespace/project path. Leave the branch blank to use the project's default branch.")
+                .font(.system(size: 12))
+                .foregroundStyle(IDETheme.muted)
+        }
+    }
+
+    private var openVSCodeSection: some View {
+        Section {
+            TextField("https://your-openvscode-server.example", text: $openVSCodeURL)
+                .font(.system(size: 14, design: .monospaced))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .keyboardType(.URL)
+                .listRowBackground(IDETheme.chassis)
+
+            secondaryActionButton("Open OpenVSCode Server") {
+                guard let url = validatedHTTPSURL(openVSCodeURL) else { return }
+                onOpenWebIDE(url.absoluteString)
+                dismiss()
+            }
+            .disabled(validatedHTTPSURL(openVSCodeURL) == nil)
+        } header: {
+            badge("BadgeOpenVSCodeServer", label: "OpenVSCode Server")
+        } footer: {
+            Text("Enter the HTTPS address of an existing server. This opens its browser editor; it does not deploy or start a server.")
+                .font(.system(size: 12))
+                .foregroundStyle(IDETheme.muted)
+        }
+    }
+
+    private var visualStudioSection: some View {
+        Section {
+            Text("Visual Studio is a Windows desktop IDE and cannot run here. VS Code for the Web is a separate browser editor.")
+                .font(.system(size: 13))
+                .foregroundStyle(IDETheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .listRowBackground(IDETheme.chassis)
+
+            secondaryActionButton("Open VS Code for the Web") {
+                onOpenWebIDE("https://vscode.dev")
+                dismiss()
+            }
+        } header: {
+            badge("BadgeVisualStudio", label: "Visual Studio (desktop only)")
+        } footer: {
+            Text("The browser editor has no local terminal or debugger. Connect an SSH host above for remote files and tasks.")
                 .font(.system(size: 12))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -656,9 +704,9 @@ struct ConnectScreen: View {
                 errorRow(sshError)
             }
         } header: {
-            badge("BadgeSSHDevContainers")
+            badge("BadgeSSHDevContainers", label: "SSH host, including dev containers")
         } footer: {
-            Text("Verify the host fingerprint before trusting it. A changed key requires a fresh out-of-band check.")
+            Text("Connect to an SSH host, including a dev container with SSH enabled. This does not start a container. Verify the host fingerprint out of band before trusting it.")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(IDETheme.muted)
         }
@@ -689,7 +737,11 @@ struct ConnectScreen: View {
     }
 
     private var validatedRemoteURL: URL? {
-        guard let url = URL(string: remoteURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+        validatedHTTPSURL(remoteURL)
+    }
+
+    private func validatedHTTPSURL(_ text: String) -> URL? {
+        guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme?.lowercased() == "https", let host = url.host, !host.isEmpty,
               url.user == nil, url.password == nil else { return nil }
         return url
@@ -711,13 +763,14 @@ struct ConnectScreen: View {
             .textCase(nil)
     }
 
-    private func badge(_ name: String) -> some View {
+    private func badge(_ name: String, label: String) -> some View {
         Image(name)
             .resizable()
             .scaledToFit()
             .frame(height: 26)
-            .accessibilityHidden(true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func errorRow(_ text: String) -> some View {

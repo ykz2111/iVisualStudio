@@ -17,9 +17,13 @@
   <a href="https://gitlab.com/groovelabzzz/iVisual-Studio/-/pipelines"><img src="https://gitlab.com/groovelabzzz/iVisual-Studio/badges/main/pipeline.svg" alt="GitLab Pages pipeline status" /></a>
   <p>A native workspace for code, Git, and remote development on iPhone and iPad.</p>
 
-  <img src="./brand/buttons/codespaces.svg" alt="Codespaces" height="26" />
-  <img src="./brand/buttons/gitlab-ide.svg" alt="GitLab IDE" height="26" />
-  <img src="./brand/buttons/visual-studio.svg" alt="Visual Studio" height="26" />
+  <img src="./brand/buttons/codespaces.svg" alt="GitHub Codespaces" height="26" />
+  <img src="./brand/buttons/gitlab-ide.svg" alt="GitLab Web IDE" height="26" />
+  <img src="./brand/buttons/openvscode-server.svg" alt="OpenVSCode Server" height="26" />
+  <img src="./brand/buttons/ssh-devcontainers.svg" alt="SSH hosts including dev containers" height="26" />
+  <img src="./brand/buttons/visual-studio.svg" alt="Visual Studio (desktop only)" height="26" />
+  <p><a href="./brand/buttons/playground.html">Edit and export the buttons</a> · Original glyphs, not provider logos. Not affiliated with or endorsed by these providers.</p>
+  <p>GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Microsoft and Visual Studio are trademarks of the Microsoft group of companies.</p>
 </div>
 
 ---
@@ -39,7 +43,7 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 <[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
-Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), or [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html).
+Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html), or [edit the connection buttons](./brand/buttons/playground.html).
 
 Use the [interactive studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html) in any browser to:
 1. **Play with the Live iPhone 16 Pro Pocket VS Code Simulator**:

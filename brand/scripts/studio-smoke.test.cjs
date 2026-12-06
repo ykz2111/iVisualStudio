@@ -9,9 +9,12 @@ const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "../..");
 const contentTypes = new Map([
   ["/ide-mobile-studio.html", "text/html; charset=utf-8"],
+  ["/brand/buttons/playground.html", "text/html; charset=utf-8"],
   ["/brand/tokens.css", "text/css; charset=utf-8"],
   ["/brand/ide-icon-16.png", "image/png"],
   ["/brand/ide-icon-32.png", "image/png"],
+  ...["codespaces", "gitlab-ide", "openvscode-server", "ssh-devcontainers", "visual-studio"]
+    .map((name) => ["/brand/buttons/" + name + ".svg", "image/svg+xml"]),
 ]);
 
 let server;
@@ -156,3 +159,39 @@ test("Studio sheets, brand persistence, and asset downloads", async (t) => {
     }
   }
 });
+
+for (const width of [320, 390, 1280]) {
+  test("Button playground previews and exports at " + width + "px", async (t) => {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, acceptDownloads: true });
+    t.after(() => page.close());
+    page.setDefaultTimeout(5000);
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    page.on("response", (response) => {
+      if (!response.ok()) failures.push(response.status() + " " + response.url());
+    });
+    await page.goto(studioURL.replace("ide-mobile-studio.html", "brand/buttons/playground.html"));
+    assert.equal(await page.locator("#catalog button").count(), 5);
+    assert.equal(await page.locator("#catalog button[data-id=jetbrains-gateway]").count(), 0);
+    await page.locator("#catalog button[data-id=visual-studio]").click();
+    await page.locator("#label").fill("iDE <test>");
+    await page.waitForFunction(() => document.querySelector("#preview").naturalWidth > 0);
+    const source = await page.locator("#svg-source").inputValue();
+    assert.match(source, /iDE &lt;test&gt;/);
+    assert.match(source, /width="288" height="64"/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+
+    const [svgDownload] = await Promise.all([
+      page.waitForEvent("download"), page.locator("#download-svg").click(),
+    ]);
+    assert.match((await readFile(await svgDownload.path())).toString(), /iDE &lt;test&gt;/);
+    const [pngDownload] = await Promise.all([
+      page.waitForEvent("download"), page.locator("#download-png").click(),
+    ]);
+    const png = await readFile(await pngDownload.path());
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+    assert.equal(png.readUInt32BE(16), 576);
+    assert.equal(png.readUInt32BE(20), 128);
+    assert.deepEqual(failures, []);
+  });
+}

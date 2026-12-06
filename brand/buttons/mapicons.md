@@ -1,18 +1,15 @@
-# Buttons
+# Connection badges
 
-Pill buttons in the existing badge style: 176×32 (or 128×32) artboard, `#05080E` fill, 1 px outline in the brand colour, a 1.5 px line glyph, and `SF Pro Text` 600 label.
+Five scalable, two-times-resolution SVGs for the existing pill style (`#05080E` fill, 1 px outline, original geometric glyph, SF Pro Text label). The artwork uses product names descriptively, not third-party logos or endorsements.
 
-## Status
-
-| Button | File | Colour | Used in the app |
+| Badge | SVG | Where it appears | What it does |
 |---|---|---|---|
-| Codespaces | `codespaces.svg` | `#14F1D9` | Connect → GitHub Codespaces header |
-| GitLab IDE | `gitlab-ide.svg` | `#FC6D26` | Connect → Web IDEs header |
-| SSH DevContainers | `ssh-devcontainers.svg` | `#34D399` | Connect → SSH header |
-| OpenVSCode Server | `openvscode-server.svg` | `#38BDF8` | Drafted, not wired: the app has no OpenVSCode entry |
-| JetBrains Gateway | `jetbrains-gateway.svg` | `#A855F7` | Drafted, not wired: the app has no JetBrains entry |
-| Visual Studio | `visual-studio.svg` | `#007ACC` | Drafted, not wired: the app has no Visual Studio entry |
+| GitHub Codespaces | `codespaces.svg` | Connections → Codespaces | Opens a listed Codespace or a GitHub Codespaces link. |
+| GitLab Web IDE | `gitlab-ide.svg` | Connections → GitLab | Opens the specified GitLab project in its browser IDE. |
+| OpenVSCode Server | `openvscode-server.svg` | Connections → OpenVSCode Server | Opens an existing HTTPS server URL; it does not deploy one. |
+| SSH DevContainers | `ssh-devcontainers.svg` | Connections → SSH | Connects to an SSH host; a dev container must already expose SSH. |
+| Visual Studio | `visual-studio.svg` | Connections → Visual Studio note | Explains that the Windows desktop IDE is unavailable here; the action opens the separate VS Code for the Web product. |
 
-Each wired button has an image set in `ios/iDE/Assets.xcassets` (`Badge<Name>.imageset`) and is shown by `badge(...)` in `ConnectScreen.swift`.
+Use [playground.html](playground.html) to edit the labels, glyphs, palette, and width, then download an SVG or a 2×/4×/8× PNG. Exported edits do not change the checked-in assets automatically. JetBrains is intentionally excluded.
 
-The glyphs are simple approximations, not official logos. Check the trademark and brand-usage rules of GitHub, GitLab, Microsoft, JetBrains and OpenVSCode before shipping these in the App Store build or the public README.
+These generic line glyphs are not official provider logos. For trademark guidance see [GitHub](https://brand.github.com/foundations/logo), [GitLab](https://handbook.gitlab.com/handbook/marketing/brand-experience/trademark-guidelines/), and [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks). Names describe interoperability, not sponsorship. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Microsoft and Visual Studio are trademarks of the Microsoft group of companies.

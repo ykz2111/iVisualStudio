@@ -31,8 +31,11 @@ studio = studio.replace(
 )
 (OUTPUT / "ide-mobile-studio.html").write_text(studio)
 
+# Keep the button editor and the SVGs it previews at the same relative URLs.
+shutil.copytree(ROOT / "brand" / "buttons", OUTPUT / "brand" / "buttons", ignore=shutil.ignore_patterns("*.md"))
+
 # The studio uses the shared tokens, favicons, and these three linked documents.
-(OUTPUT / "brand").mkdir()
+(OUTPUT / "brand").mkdir(exist_ok=True)
 for name in (
     "tokens.css",
     "ide-icon-16.png",
