@@ -112,12 +112,26 @@ enum SessionState {
     static var editedFiles: [String: String] = [:]
 }
 
+struct CodespaceRoutePayload: Codable, Hashable {
+    let id: Int64
+    let name: String
+    let title: String
+    let state: String
+    let webURLString: String
+    let repoFullName: String?
+    let branch: String?
+    let machineLabel: String?
+    let gitStatusLabel: String?
+}
+
 enum NavigationRoute: Hashable {
     case workspace(Workspace)
     case directory(Workspace, String)
     case file(CodeFile)
     case definition(CodeFile, line: Int, column: Int)
     case web(String)
+    case codespacesHub(filterRepo: String?)
+    case codespace(CodespaceRoutePayload)
 }
 
 struct WorkspaceEntry: Identifiable, Hashable {

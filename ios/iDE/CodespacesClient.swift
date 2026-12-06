@@ -15,14 +15,142 @@ struct CodespacesClient {
         fileprivate let interval: Int
     }
 
-    struct Codespace: Decodable, Identifiable {
+    struct Codespace: Decodable, Identifiable, Hashable {
+        struct Repository: Decodable, Hashable {
+            let fullName: String
+            let defaultBranch: String?
+            let privateRepo: Bool?
+
+            enum CodingKeys: String, CodingKey {
+                case fullName
+                case defaultBranch
+                case privateRepo = "private"
+            }
+        }
+
+        struct GitStatus: Decodable, Hashable {
+            let ahead: Int?
+            let behind: Int?
+            let hasUnpushedChanges: Bool?
+            let hasUncommittedChanges: Bool?
+            let ref: String?
+        }
+
+        struct Machine: Decodable, Hashable, Identifiable {
+            let name: String
+            let displayName: String?
+            let operatingSystem: String?
+            let cpus: Int?
+            let memoryInBytes: Int64?
+            let storageInBytes: Int64?
+
+            var id: String { name }
+
+            var specSummary: String? {
+                CodespaceFormatting.machineSpecLine(
+                    displayName: displayName,
+                    cpus: cpus,
+                    memoryInBytes: memoryInBytes,
+                    storageInBytes: storageInBytes,
+                    os: operatingSystem
+                )
+            }
+        }
+
         let id: Int64
         let name: String
         let displayName: String?
         let state: String
         let webUrl: URL
+        let repository: Repository?
+        let gitStatus: GitStatus?
+        let machine: Machine?
+        let lastUsedAt: String?
+        let idleTimeoutMinutes: Int?
+        let devcontainerPath: String?
+
+        init(
+            id: Int64,
+            name: String,
+            displayName: String?,
+            state: String,
+            webUrl: URL,
+            repository: Repository? = nil,
+            gitStatus: GitStatus? = nil,
+            machine: Machine? = nil,
+            lastUsedAt: String? = nil,
+            idleTimeoutMinutes: Int? = nil,
+            devcontainerPath: String? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.displayName = displayName
+            self.state = state
+            self.webUrl = webUrl
+            self.repository = repository
+            self.gitStatus = gitStatus
+            self.machine = machine
+            self.lastUsedAt = lastUsedAt
+            self.idleTimeoutMinutes = idleTimeoutMinutes
+            self.devcontainerPath = devcontainerPath
+        }
+
+        init(from payload: CodespaceRoutePayload) {
+            let fallbackURL = URL(string: payload.webURLString) ?? URL(string: "https://github.com/codespaces")!
+            let repo: Repository? = payload.repoFullName.map {
+                Repository(fullName: $0, defaultBranch: payload.branch, privateRepo: nil)
+            }
+            let status: GitStatus? = payload.branch.map {
+                GitStatus(ahead: nil, behind: nil, hasUnpushedChanges: nil, hasUncommittedChanges: nil, ref: $0)
+            }
+            let machine: Machine? = payload.machineLabel.map {
+                Machine(name: $0, displayName: $0, operatingSystem: nil, cpus: nil, memoryInBytes: nil, storageInBytes: nil)
+            }
+            self.init(
+                id: payload.id,
+                name: payload.name,
+                displayName: payload.title,
+                state: payload.state,
+                webUrl: fallbackURL,
+                repository: repo,
+                gitStatus: status,
+                machine: machine
+            )
+        }
 
         var title: String { displayName.flatMap { $0.isEmpty ? nil : $0 } ?? name }
+
+        var lifecycleState: CodespaceLifecycleState {
+            CodespaceLifecycleState(rawState: state)
+        }
+
+        var repoFullName: String? {
+            repository?.fullName
+        }
+
+        var ownerAndRepo: (owner: String, repo: String)? {
+            CodespaceFormatting.ownerAndRepo(from: repository?.fullName)
+        }
+
+        var branchName: String? {
+            if let ref = gitStatus?.ref, !ref.isEmpty { return ref }
+            if let defaultBranch = repository?.defaultBranch, !defaultBranch.isEmpty { return defaultBranch }
+            return nil
+        }
+
+        var machineSummary: String? {
+            machine?.specSummary
+        }
+
+        var gitSummary: String? {
+            CodespaceFormatting.gitSummaryLine(
+                ref: branchName,
+                ahead: gitStatus?.ahead,
+                behind: gitStatus?.behind,
+                hasUncommitted: gitStatus?.hasUncommittedChanges,
+                hasUnpushed: gitStatus?.hasUnpushedChanges
+            )
+        }
 
         var editorURL: URL? {
             guard let host = webUrl.host?.lowercased(),
@@ -32,6 +160,24 @@ struct CodespacesClient {
                   webUrl.port == nil,
                   host == "github.com" || host.hasSuffix(".github.dev") else { return nil }
             return webUrl
+        }
+
+        func forwardedPortURL(port: Int) -> URL? {
+            CodespacePortURLBuilder.forwardedURL(codespaceName: name, webURL: webUrl, port: port)
+        }
+
+        var routePayload: CodespaceRoutePayload {
+            CodespaceRoutePayload(
+                id: id,
+                name: name,
+                title: title,
+                state: state,
+                webURLString: (editorURL ?? webUrl).absoluteString,
+                repoFullName: repoFullName,
+                branch: branchName,
+                machineLabel: machineSummary,
+                gitStatusLabel: gitSummary
+            )
         }
     }
 
@@ -73,6 +219,7 @@ struct CodespacesClient {
 
     private struct User: Decodable { let login: String }
     private struct Page: Decodable { let codespaces: [Codespace] }
+    private struct MachinesPage: Decodable { let machines: [Codespace.Machine] }
 
     private final class NoRedirects: NSObject, URLSessionTaskDelegate {
         func urlSession(
@@ -185,6 +332,76 @@ struct CodespacesClient {
         return codespaces
     }
 
+    func get(name: String, token: String) async throws -> Codespace {
+        let encodedName = try encodePathSegment(name)
+        let url = URL(string: "https://api.github.com/user/codespaces/\(encodedName)")!
+        let (data, _) = try await api(url, token: token)
+        return try decode(Codespace.self, data: data)
+    }
+
+    func start(name: String, token: String) async throws -> Codespace {
+        let encodedName = try encodePathSegment(name)
+        let url = URL(string: "https://api.github.com/user/codespaces/\(encodedName)/start")!
+        let (data, _) = try await api(url, token: token, method: "POST")
+        return try decode(Codespace.self, data: data)
+    }
+
+    func stop(name: String, token: String) async throws -> Codespace {
+        let encodedName = try encodePathSegment(name)
+        let url = URL(string: "https://api.github.com/user/codespaces/\(encodedName)/stop")!
+        let (data, _) = try await api(url, token: token, method: "POST")
+        return try decode(Codespace.self, data: data)
+    }
+
+    func machines(owner: String, repo: String, token: String) async throws -> [Codespace.Machine] {
+        let encodedOwner = try encodePathSegment(owner)
+        let encodedRepo = try encodePathSegment(repo)
+        let url = URL(string: "https://api.github.com/repos/\(encodedOwner)/\(encodedRepo)/codespaces/machines")!
+        let (data, _) = try await api(url, token: token)
+        return try decode(MachinesPage.self, data: data).machines
+    }
+
+    func create(
+        owner: String,
+        repo: String,
+        ref: String? = nil,
+        machine: String? = nil,
+        token: String
+    ) async throws -> Codespace {
+        let encodedOwner = try encodePathSegment(owner)
+        let encodedRepo = try encodePathSegment(repo)
+        let url = URL(string: "https://api.github.com/repos/\(encodedOwner)/\(encodedRepo)/codespaces")!
+        var payload: [String: Any] = [:]
+        if let ref, !ref.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            payload["ref"] = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if let machine, !machine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            payload["machine"] = machine.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let (data, _) = try await api(url, token: token, method: "POST", body: body)
+        return try decode(Codespace.self, data: data)
+    }
+
+    func probeLatency(name: String, token: String) async throws -> Int {
+        let started = Date()
+        _ = try await get(name: name, token: token)
+        return max(Int(Date().timeIntervalSince(started) * 1000), 1)
+    }
+
+    private func encodePathSegment(_ value: String) throws -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != ".", trimmed != "..", !trimmed.contains("/") else {
+            throw Failure.unexpectedResponse
+        }
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/?#%")
+        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: allowed) else {
+            throw Failure.unexpectedResponse
+        }
+        return encoded
+    }
+
     private func nextPage(_ links: String?) throws -> URL? {
         guard let links else { return nil }
         for field in links.split(separator: ",") {
@@ -227,11 +444,16 @@ struct CodespacesClient {
         return data
     }
 
-    private func api(_ url: URL, token: String) async throws -> (Data, HTTPURLResponse) {
+    private func api(_ url: URL, token: String, method: String = "GET", body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
         var request = URLRequest(url: url)
+        request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let (data, response) = try await send(request)
         guard response.statusCode != 401 else { throw Failure.unauthorized }
         guard (200..<300).contains(response.statusCode) else { throw Failure.requestFailed(response.statusCode) }
