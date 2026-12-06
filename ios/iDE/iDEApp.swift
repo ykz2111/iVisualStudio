@@ -4,6 +4,7 @@ import SwiftUI
 struct iDEApp: App {
     @AppStorage("ide.onboarding.complete") private var onboardingComplete = false
     @AppStorage("ide.appearance") private var appearance: IDEAppearance = .dark
+    @AppStorage("ide.theme") private var theme: IDEThemeName = .obsidian
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +18,10 @@ struct iDEApp: App {
                 }
             }
             .preferredColorScheme(appearance.colorScheme)
+            // Rebuilding on theme change keeps every surface — including the
+            // UIKit-backed editor and terminal, which colour themselves
+            // imperatively — on the selected palette.
+            .id(theme)
         }
     }
 }

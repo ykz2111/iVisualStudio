@@ -6,6 +6,7 @@ struct SettingsScreen: View {
 
     @AppStorage("ide.haptics.enabled") private var haptics = true
     @AppStorage("ide.appearance") private var appearance: IDEAppearance = .dark
+    @AppStorage("ide.theme") private var theme: IDEThemeName = .obsidian
     @AppStorage("ide.editor.codeSize") private var codeSize = 13.5
     @AppStorage("ide.advanced.webview") private var advancedWeb = false
     @AppStorage("ide.advanced.webURL") private var webURL = ""
@@ -18,7 +19,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
-            Section("Editor") {
+            Section("Appearance") {
                 Picker("Appearance", selection: $appearance) {
                     ForEach(IDEAppearance.allCases, id: \.self) { mode in
                         Text(mode.rawValue.capitalized).tag(mode)
@@ -26,6 +27,15 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IDETheme.chassis)
 
+                Picker("Theme", selection: $theme) {
+                    ForEach(IDEThemeName.allCases, id: \.self) { name in
+                        Text(name.title).tag(name)
+                    }
+                }
+                .listRowBackground(IDETheme.chassis)
+            }
+
+            Section("Editor") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Code size")

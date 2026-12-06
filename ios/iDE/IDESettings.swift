@@ -5,6 +5,7 @@ import SwiftUI
 enum IDESettings {
     private static let hapticsKey = "ide.haptics.enabled"
     private static let codeSizeKey = "ide.editor.codeSize"
+    private static let themeKey = "ide.theme"
     private static let advancedWebKey = "ide.advanced.webview"
     private static let webURLKey = "ide.advanced.webURL"
     private static let onboardingKey = "ide.onboarding.complete"
@@ -12,6 +13,14 @@ enum IDESettings {
     static var hapticsEnabled: Bool {
         get { UserDefaults.standard.object(forKey: hapticsKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: hapticsKey) }
+    }
+
+    /// The app-wide palette (Machined Obsidian by default).
+    static var theme: IDEThemeName {
+        get {
+            IDEThemeName(rawValue: UserDefaults.standard.string(forKey: themeKey) ?? "") ?? .obsidian
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: themeKey) }
     }
 
     static var codeSize: Double {
