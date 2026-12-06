@@ -31,18 +31,18 @@
     .catalog-list button { width: 100%; min-height: 60px; padding: 8px 12px; background: var(--ide-bg-chassis, #0A0F18); color: var(--ide-ink-primary, #F4F9FD); border: 1px solid var(--ide-bg-elevated, #111926); border-radius: 8px; text-align: left; }
     .catalog-list button[aria-pressed="true"] { border-color: var(--ide-signal-azure, #38BDF8); }
     .catalog-list img { display: block; max-width: 100%; height: 32px; }
-    .catalog-list span { display: block; margin-top: 3px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 12px; }
+    .catalog-list span { display: block; margin-top: 3px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; }
     .stage { display: grid; align-content: center; justify-items: center; min-height: 240px; padding: 24px; background: var(--ide-bg-chassis, #0A0F18); border: 1px solid var(--ide-bg-elevated, #111926); border-radius: 12px; overflow: hidden; }
     .stage img { max-width: 100%; height: auto; }
     .stage small { color: var(--ide-ink-secondary, #9BB0C5); margin-top: 18px; font-family: var(--ide-font-mono, monospace); }
     .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 26px 0; }
-    label { display: grid; gap: 8px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 13px; }
+    label { display: grid; gap: 8px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; }
     input, select { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--ide-bg-thumb-bar, #131E2E); background: var(--ide-bg-elevated, #111926); color: var(--ide-ink-primary, #F4F9FD); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .actions button { min-height: 48px; padding: 0 20px; border: 1px solid var(--ide-ink-secondary, #9BB0C5); border-radius: 8px; background: transparent; color: var(--ide-ink-primary, #F4F9FD); }
     .actions .primary { background: var(--ide-signal-emerald, #34D399); color: var(--ide-bg-canvas, #05080E); border-color: var(--ide-signal-emerald, #34D399); font-weight: 600; }
     .actions select { width: auto; }
-    .note, #status { color: var(--ide-ink-secondary, #9BB0C5); line-height: 1.5; font-size: 13px; }
+    .note, #status { color: var(--ide-ink-secondary, #9BB0C5); line-height: 1.5; font-size: 14px; }
     .note { max-width: 68ch; margin-top: 26px; }
     .source { margin-top: 22px; }
     .source summary { cursor: pointer; min-height: 44px; padding-top: 12px; color: var(--ide-ink-secondary, #9BB0C5); }
@@ -66,7 +66,7 @@
           <label>Line glyph<select id="glyph"><option value="terminal">Terminal</option><option value="code">Code window</option><option value="brackets">Code brackets</option><option value="container">Container</option><option value="desktop">Desktop IDE</option></select></label>
           <label>Outline colour<select id="accent"><option value="#14F1D9">Live cyan</option><option value="#FC6D26">Coral</option><option value="#38BDF8">Electric sky</option><option value="#34D399">Emerald</option><option value="#007ACC">Legacy blue</option></select></label>
           <label>Background<select id="background"><option value="#05080E">Obsidian</option><option value="#0A0F18">Chassis</option><option value="#111926">Elevated</option></select></label>
-          <label>Minimum width (units)<input id="width" type="number" min="128" max="384" step="8" value="128"></label>
+          <label>Minimum width (units)<input id="width" type="number" min="128" max="640" step="8" value="128"></label>
           <label>PNG scale<select id="scale"><option value="2">2× (HD)</option><option value="4" selected>4× (ultra HD)</option><option value="8">8× (print)</option></select></label>
         </div>
         <div class="actions"><button class="primary" id="download-svg" type="button">Download SVG</button><button id="download-png" type="button">Download PNG</button><button id="reset" type="button">Reset button</button></div>
@@ -108,8 +108,8 @@
 
     function buildSVG() {
       const label = byId("label").value.trim() || selected.label;
-      const width = Math.min(384, Math.max(128, Number(byId("width").value) || selected.width));
-      currentWidth = Math.min(384, Math.max(width, Math.ceil(40 + measuringContext.measureText(label).width + 16)));
+      const width = Math.min(640, Math.max(128, Number(byId("width").value) || selected.width));
+      currentWidth = Math.min(640, Math.max(width, Math.ceil(40 + measuringContext.measureText(label).width + 16)));
       const accent = byId("accent").value;
       const background = byId("background").value;
       const glyph = glyphs[byId("glyph").value];
