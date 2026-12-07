@@ -1,0 +1,2028 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080E">
+  <meta name="description" content="The bench v4: one identity for every iVisualStudio mark and brand-kit piece. Mesh a photo into any deliverable, override per item, export SVG, PNG or a project file. Vector, local, no uploads.">
+  <title>The bench · iVisualStudio playground v4</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    /* Tokens mirror brand/tokens.css. Fallbacks keep the file readable on its own. */
+    :root {
+      --canvas: var(--ide-bg-canvas, #05080E);
+      --chassis: var(--ide-bg-chassis, #0A0F18);
+      --elevated: var(--ide-bg-elevated, #111926);
+      --thumb: var(--ide-bg-thumb-bar, #131E2E);
+      --oled: var(--ide-bg-oled-true, #000000);
+      --ink: var(--ide-ink-primary, #F4F9FD);
+      --ink2: var(--ide-ink-secondary, #9BB0C5);
+      --muted: var(--ide-ink-muted, #64748B);
+      --azure: var(--ide-signal-azure, #38BDF8);
+      --cyan: var(--ide-signal-cyan, #14F1D9);
+      --emerald: var(--ide-signal-emerald, #34D399);
+      --violet: var(--ide-signal-violet, #A855F7);
+      --amber: var(--ide-signal-amber, #FBBF24);
+      --coral: var(--ide-signal-coral, #FC6D26);
+      --vscode: var(--ide-signal-vscode, #007ACC);
+      --sans: var(--ide-font-sans, "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      --mono: var(--ide-font-mono, "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace);
+      --hair: rgba(155, 176, 197, .16);
+      --hair-strong: rgba(155, 176, 197, .30);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 15px/1.55 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(64% 44% at 8% -6%, rgba(56, 189, 248, .07), transparent 66%),
+        radial-gradient(50% 40% at 96% 0%, rgba(20, 241, 217, .045), transparent 62%),
+        var(--canvas);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, select, summary, label[for], input[type="checkbox"], input[type="range"] { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--azure); outline-offset: 3px; border-radius: 6px; }
+    button, input, select, textarea, summary, a { touch-action: manipulation; }
+    a, button, input, select, summary { -webkit-tap-highlight-color: rgba(56, 189, 248, .18); }
+    #bench, .catalog-item, .field, .group > summary { scroll-margin-top: 84px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .skip { position: absolute; left: 16px; top: -90px; z-index: 20; padding: 12px 16px; border-radius: 8px; background: var(--elevated); color: var(--ink); }
+    .skip:focus { top: 12px; }
+    .shell { width: min(1520px, 100% - clamp(20px, 4vw, 60px)); margin-inline: auto; }
+
+    /* ── masthead ─────────────────────────────────────────── */
+    .masthead {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(5, 8, 14, .88);
+      border-bottom: 1px solid var(--hair);
+      backdrop-filter: blur(18px) saturate(1.2);
+    }
+    .masthead-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-block: 8px; }
+    .identity { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; color: var(--ink); text-decoration: none; }
+    .identity .mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--chassis); box-shadow: inset 0 1px 0 rgba(244, 249, 253, .08), inset 0 0 0 1px var(--hair); }
+    .identity strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+    .identity small { display: block; color: var(--ink2); font: 11px/1.4 var(--mono); }
+    .masthead nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+    .masthead nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 11px; border-radius: 8px; color: var(--ink2); text-decoration: none; font-size: 14px; }
+    .masthead nav a:hover { color: var(--ink); background: rgba(244, 249, 253, .05); }
+    .masthead nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--azure); border-radius: 8px 8px 0 0; }
+    .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px; border-radius: 999px; background: var(--chassis); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink2); font: 11.5px/1 var(--mono); white-space: nowrap; }
+    .chip.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 0 3px rgba(52, 211, 153, .14); }
+
+    /* ── intro ────────────────────────────────────────────── */
+    .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; padding-block: clamp(22px, 3.5vw, 38px) 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--ink2); font-size: 12.5px; font-weight: 500; }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 48px); font-weight: 700; line-height: 1.04; letter-spacing: -.026em; }
+    .lede { margin: 12px 0 0; max-width: 66ch; color: var(--ink2); }
+    .lede b { color: var(--ink); font-weight: 600; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* ── buttons ──────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 15px; border-radius: 10px;
+      border: 1px solid var(--hair-strong); background: var(--chassis); color: var(--ink);
+      font-size: 14px; font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(244, 249, 253, .08), 0 1px 2px rgba(0, 0, 0, .5);
+      transition: transform .14s cubic-bezier(.3, .7, .3, 1), border-color .14s ease;
+    }
+    .btn:hover { border-color: rgba(155, 176, 197, .55); }
+    .btn:active { transform: translateY(1px) scale(.99); }
+    .btn.primary { border-color: transparent; background: var(--emerald); color: var(--canvas); font-weight: 700; box-shadow: inset 0 1px 0 rgba(244, 249, 253, .4), 0 8px 18px -14px rgba(52, 211, 153, .9); }
+    .btn.quiet { background: transparent; border-color: var(--hair); color: var(--ink2); font-weight: 500; }
+    .btn.quiet:hover { color: var(--ink); }
+    .btn.small { min-height: 36px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    /* ── workbench ────────────────────────────────────────── */
+    .workbench { display: grid; grid-template-columns: 252px minmax(0, 1fr) 318px; gap: 20px; align-items: start; padding-bottom: 72px; }
+    .rail, .stage-col, .inspector { min-width: 0; }
+    .rail { position: sticky; top: 72px; }
+    .panel-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .10em; text-transform: uppercase; color: var(--ink2); }
+    .rail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .rail-head .count { color: var(--ink2); font: 11px/1 var(--mono); }
+
+    .search { position: relative; margin-bottom: 8px; }
+    .search input {
+      width: 100%; min-height: 44px; padding: 0 12px 0 34px; border-radius: 9px;
+      border: 1px solid var(--hair); background: var(--oled); font-size: 16px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7);
+    }
+    .search svg { position: absolute; left: 10px; top: 12px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+    .filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .filter {
+      min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair);
+      background: transparent; color: var(--ink2); font-size: 12px; font-weight: 500;
+    }
+    .filter[aria-pressed="true"] { color: var(--ink); border-color: rgba(56, 189, 248, .55); background: rgba(56, 189, 248, .12); }
+
+    .catalog { display: grid; gap: 4px; max-height: calc(100vh - 250px); overflow: auto; padding-right: 2px; scrollbar-width: thin; overscroll-behavior: contain; }
+    .catalog-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px 8px;
+      border: 1px solid transparent; border-radius: 9px; text-align: left; background: transparent;
+      transition: background .14s ease, border-color .14s ease;
+    }
+    .catalog-item:hover { background: rgba(244, 249, 253, .04); }
+    .catalog-item[aria-pressed="true"] { background: var(--chassis); border-color: rgba(56, 189, 248, .5); }
+    .catalog-item .thumb { flex: none; width: 32px; height: 32px; border-radius: 7px; overflow: hidden; background: var(--elevated); box-shadow: inset 0 0 0 1px rgba(244, 249, 253, .06); display: grid; place-items: center; }
+    .catalog-item .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .catalog-item .thumb svg { width: 17px; height: 17px; color: var(--ink2); }
+    .catalog-item .meta { min-width: 0; }
+    .catalog-item strong { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+    .catalog-item small { display: block; color: var(--ink2); font: 10.5px/1.4 var(--mono); }
+    .catalog-empty { margin: 8px 2px; color: var(--ink2); font-size: 12px; }
+
+    /* ── stage ────────────────────────────────────────────── */
+    .stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 9px; }
+    .stage-head > div { min-width: 0; }
+    .stage-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+    .stage-head .sub { display: block; max-width: 62ch; color: var(--ink2); font: 11.5px/1.5 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .stage-frame {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background-color: var(--canvas);
+      background-image:
+        linear-gradient(45deg, rgba(155, 176, 197, .05) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .05) 75%),
+        linear-gradient(45deg, rgba(155, 176, 197, .05) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .05) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      box-shadow: inset 0 0 0 1px var(--hair), 0 24px 44px -38px #000;
+    }
+    .stage {
+      display: grid; place-items: center; isolation: isolate;
+      min-height: clamp(240px, 38vh, 430px);
+      padding: clamp(18px, 3.4vw, 44px);
+      max-height: min(58vh, 520px);
+      overflow: hidden;
+    }
+    .stage.actual { place-items: start; overflow: auto; max-height: min(62vh, 620px); overscroll-behavior: contain; }
+    .stage .art { display: grid; place-items: center; max-width: 100%; max-height: 100%; }
+    .stage .art img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(50vh, 440px); filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .55)); }
+    .stage.actual .art img { max-width: none; max-height: none; filter: none; }
+    .stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--hair); background: var(--chassis); }
+    .stage-foot .note { color: var(--ink2); font: 11px/1.4 var(--mono); overflow-wrap: anywhere; }
+    .toolbar { display: inline-flex; gap: 4px; }
+    .toolbar button { min-height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink2); font-size: 12px; font-weight: 600; }
+    .toolbar button:hover { color: var(--ink); background: rgba(244, 249, 253, .06); }
+    .toolbar button[aria-pressed="true"] { color: var(--ink); border-color: var(--hair); background: var(--elevated); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+    .actions .spacer { flex: 1 1 8px; }
+    .scale-select { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 12px; }
+    .scale-select select { min-height: 44px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--hair-strong); background: var(--oled); color: var(--ink); font: 12.5px var(--mono); }
+    #status { min-height: 20px; margin: 12px 0 0; color: var(--ink2); font-size: 13px; }
+    #status[data-error="true"] { color: var(--coral); }
+
+    details.source { margin-top: 12px; border-top: 1px solid var(--hair); }
+    details.source summary { display: flex; align-items: center; min-height: 44px; color: var(--ink2); font-size: 13px; }
+    details.source summary:hover { color: var(--ink); }
+    details.source textarea {
+      width: 100%; min-height: 170px; padding: 12px; resize: vertical; border-radius: 9px;
+      border: 1px solid var(--hair); background: var(--oled); color: var(--ink2);
+      font: 12px/1.55 var(--mono); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .8);
+    }
+
+    /* ── inspector ────────────────────────────────────────── */
+    .inspector { position: sticky; top: 72px; max-height: calc(100vh - 92px); overflow: auto; padding-right: 2px; scrollbar-width: thin; overscroll-behavior: contain; }
+    .group { border: 1px solid var(--hair); border-radius: 12px; background: var(--chassis); margin-bottom: 10px; }
+    .group > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 46px; padding: 0 13px; color: var(--ink); font-size: 13px; font-weight: 600; list-style: none;
+    }
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary .tag { color: var(--ink2); font: 10.5px/1 var(--mono); font-weight: 400; }
+    .group > summary::after { content: "+"; color: var(--ink2); font: 15px/1 var(--mono); }
+    .group[open] > summary::after { content: "−"; }
+    .group-body { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 0 12px 12px; }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field.wide { grid-column: 1 / -1; }
+    .flabel { color: var(--ink2); font-size: 11.5px; font-weight: 500; }
+    .fhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .fhead output, .field output { color: var(--ink); font: 11px/1 var(--mono); }
+    .field input[type="text"], .field input[type="number"], .field select {
+      width: 100%; min-width: 0; min-height: 38px; padding: 0 9px;
+      border-radius: 7px; border: 1px solid var(--hair); background: var(--oled);
+      font-size: 13.5px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7);
+    }
+    .field select { appearance: none; padding-right: 26px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%), linear-gradient(135deg, var(--ink2) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 16px, calc(100% - 9px) 16px; background-size: 5px 5px; background-repeat: no-repeat;
+    }
+    .field input:focus, .field select:focus { border-color: var(--azure); outline: none; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 3px rgba(56, 189, 248, .16); }
+    .field.overridden .flabel { color: var(--azure); }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; grid-column: 1 / -1; }
+    .switch-row span { color: var(--ink2); font-size: 12px; }
+    .switch { appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--oled); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .9), inset 0 0 0 1px var(--hair); position: relative; transition: box-shadow .18s ease; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, var(--ink), var(--ink2) 62%, var(--muted)); box-shadow: 0 2px 4px rgba(0, 0, 0, .65); transition: transform .18s cubic-bezier(.3, .7, .3, 1); }
+    .switch:checked { box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 1px rgba(56, 189, 248, .65), 0 0 0 4px rgba(56, 189, 248, .10); }
+    .switch:checked::after { transform: translateX(18px); }
+    input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(180deg, rgba(0, 0, 0, .75), rgba(244, 249, 253, .09)); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .85); }
+    input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(180deg, rgba(0, 0, 0, .75), rgba(244, 249, 253, .09)); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 26%, var(--ink), var(--ink2) 62%, var(--muted)); box-shadow: 0 1px 0 rgba(244, 249, 253, .5), 0 4px 8px rgba(0, 0, 0, .7); }
+    input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 26%, var(--ink), var(--ink2) 62%, var(--muted)); }
+    .group-note { grid-column: 1 / -1; margin: 0; color: var(--ink2); font-size: 11.5px; line-height: 1.5; }
+    .group-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+    .file-btn { position: relative; overflow: hidden; }
+    .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .file-btn:focus-within { outline: 2px solid var(--azure); outline-offset: 3px; }
+    .photo-strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 9px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair); }
+    .photo-strip .pv { width: 52px; height: 52px; flex: none; border-radius: 7px; overflow: hidden; background: var(--elevated); display: grid; place-items: center; color: var(--muted); font: 10px/1 var(--mono); }
+    .photo-strip .pv img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-strip .pv-meta { min-width: 0; }
+    .photo-strip .pv-meta strong { display: block; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .photo-strip .pv-meta small { display: block; color: var(--ink2); font: 10.5px/1.5 var(--mono); }
+    .presets { display: flex; flex-wrap: wrap; gap: 5px; grid-column: 1 / -1; }
+    .preset { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; }
+    .preset:hover { color: var(--ink); border-color: var(--hair-strong); }
+
+    /* ── brief ────────────────────────────────────────────── */
+    .brief { border: 1px solid var(--hair); border-radius: 12px; background: var(--chassis); padding: 12px; }
+    .brief-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    #brief-text { margin: 0; padding: 11px; max-height: 30vh; overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; border-radius: 8px; background: var(--oled); color: var(--ink2); font: 12px/1.6 var(--mono); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 10px 0 0; border-radius: 8px; overflow: hidden; background: var(--hair); }
+    .stats div { padding: 7px 9px; background: var(--chassis); min-width: 0; }
+    .stats dt { color: var(--ink2); font-size: 10.5px; }
+    .stats dd { margin: 2px 0 0; color: var(--ink); font: 11.5px/1.35 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .hint { margin: 10px 0 0; color: var(--ink2); font-size: 11.5px; line-height: 1.5; }
+    .fineprint { max-width: 78ch; margin: 22px 0 0; color: var(--ink2); font-size: 11.5px; line-height: 1.6; }
+    .noscript { width: min(1520px, 100% - clamp(20px, 4vw, 60px)); margin: 14px auto 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--hair); background: var(--chassis); color: var(--ink2); font-size: 13px; }
+    .fineprint strong { color: var(--ink2); font-weight: 600; }
+
+    @media (max-width: 1320px) {
+      .workbench { grid-template-columns: 232px minmax(0, 1fr); }
+      .inspector { grid-column: 1 / -1; position: static; max-height: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+      .inspector .group { margin-bottom: 0; }
+      .inspector .brief { grid-column: 1 / -1; }
+    }
+    @media (max-width: 900px) {
+      /* 16px keeps iOS from zooming the page when a field takes focus. */
+      .field input[type="text"], .field input[type="number"], .field select, .search input { font-size: 16px; }
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+      .rail { position: static; }
+      .catalog { grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); max-height: none; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
+      .inspector { grid-template-columns: minmax(0, 1fr); }
+      .intro { align-items: start; }
+      .identity small { display: none; }
+    }
+    @media (pointer: coarse) {
+      .filter, .preset, .toolbar button, .btn.small { min-height: 44px; }
+    }
+    @media (max-width: 560px) {
+      .group-body { grid-template-columns: minmax(0, 1fr); }
+      .stats { grid-template-columns: 1fr; }
+      .actions .spacer { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#bench">Skip to the bench</a>
+  <noscript><p class="noscript">The bench draws and exports in your browser, so it needs JavaScript. The checked-in SVG and PNG assets are in <strong>brand/</strong>.</p></noscript>
+
+  <header class="masthead">
+    <div class="shell masthead-in">
+      <a class="identity" href="../../ide-mobile-studio.html">
+        <span class="mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="#9BB0C5" stroke-opacity=".55"/>
+            <path d="M7 16.5V9.5l5 4 5-4v7" stroke="#007ACC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="10.6" y="5.4" width="2.8" height="2.4" rx="1.4" fill="#14F1D9"/>
+          </svg>
+        </span>
+        <span><strong>iVisualStudio</strong><small>Groove Labs // YkZ21</small></span>
+      </a>
+      <nav aria-label="Studio pages">
+        <a href="../../ide-mobile-studio.html">Studio</a>
+        <a href="../buttons/playground.html">Connection editor</a>
+        <a href="./playground-v2.html">Bench v2</a>
+        <a href="./playground-v4.html" aria-current="page">Bench v4</a>
+        <span class="chip live">Local · nothing uploaded</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="bench">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Studio bench · v4</p>
+        <h1>Set the brand once.<br>Every surface follows.</h1>
+        <p class="lede">One identity panel drives all 26 marks, banners and kit pieces, and each item can still detach a field of its own. <b>Any element takes a photo</b> — meshed into the plate, into its mark, or both — so a real image can sit inside the graphic instead of beside it. All vector, all local.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn quiet" id="save-project" type="button">Save project</button>
+        <label class="btn quiet file-btn">Open project<input class="sr-only" id="load-project" type="file" accept="application/json,.json"></label>
+        <button class="btn primary" id="quick-svg" type="button">Download SVG</button>
+      </div>
+    </section>
+
+    <div class="workbench">
+      <aside class="rail" aria-label="Deliverables">
+        <div class="rail-head"><h2 class="panel-title">Deliverables</h2><span class="count" id="catalog-count">26</span></div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+          <label class="sr-only" for="q">Search deliverables</label>
+          <input id="q" type="search" placeholder="Search marks, banners, kit…" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="filters" role="group" aria-label="Filter deliverables">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter" type="button" data-filter="mark" aria-pressed="false">Marks</button>
+          <button class="filter" type="button" data-filter="wide" aria-pressed="false">Wide</button>
+          <button class="filter" type="button" data-filter="kit" aria-pressed="false">Kit</button>
+        </div>
+        <div class="catalog" id="catalog" role="group" aria-label="Deliverable list"></div>
+      </aside>
+
+      <section class="stage-col" aria-label="Preview and export">
+        <div class="stage-head">
+          <div>
+            <h2 id="stage-title">Live preview</h2>
+            <span class="sub" id="stage-sub">—</span>
+          </div>
+          <div class="stage-meta">
+            <span class="chip" id="dimensions">—</span>
+            <span class="chip" id="photo-chip" hidden>No photo</span>
+          </div>
+        </div>
+
+        <div class="stage-frame">
+          <div class="stage" id="stage">
+            <div class="art"><img id="preview" alt=""></div>
+          </div>
+          <div class="stage-foot">
+            <span class="note" id="stage-note">—</span>
+            <div class="toolbar" role="group" aria-label="Preview zoom">
+              <button type="button" id="zoom-fit" aria-pressed="true">Fit</button>
+              <button type="button" id="zoom-actual" aria-pressed="false">Actual size</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="download-svg" type="button">Download SVG</button>
+          <button class="btn" id="download-png" type="button">Download PNG</button>
+          <span class="spacer"></span>
+          <label class="scale-select" for="png-scale">
+            PNG
+            <select id="png-scale">
+              <option value="2">2× HD</option>
+              <option value="4" selected>4× ultra</option>
+              <option value="8">8× print</option>
+            </select>
+          </label>
+          <button class="btn quiet" id="reset-item" type="button">Reset item</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">Pick a deliverable to begin.</p>
+
+        <details class="source">
+          <summary>Inspect the generated SVG</summary>
+          <label class="sr-only" for="svg-source">Generated SVG source</label>
+          <textarea id="svg-source" readonly spellcheck="false"></textarea>
+        </details>
+
+        <p class="fineprint">Exports are local downloads, not edits to the checked-in assets. <strong>Visual Studio</strong> is a Windows desktop IDE, not a browser connection; VS Code for the Web is a separate product. SSH connects to an existing host, not a new dev container. Provider names identify compatibility and do not imply endorsement. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Colours are the canonical tokens in <strong>brand/tokens.css</strong>; nothing here invents a hue.</p>
+      </section>
+
+      <aside class="inspector" aria-label="Inspector">
+        <details class="group" open>
+          <summary>Brand identity <span class="tag" id="id-tag">seed 21</span></summary>
+          <div class="group-body">
+            <div class="presets" id="presets" role="group" aria-label="Identity presets"></div>
+            <label class="field wide"><span class="flabel">Company</span><input data-bind="id.company" type="text" maxlength="48" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span class="flabel">Owner</span><input data-bind="id.owner" type="text" maxlength="32" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span class="flabel">Owner role</span><input data-bind="id.role" type="text" maxlength="48" autocomplete="off" spellcheck="false"></label>
+            <label class="field wide"><span class="flabel">Tagline</span><input data-bind="id.tagline" type="text" maxlength="90" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span class="flabel">Motif</span>
+              <select data-bind="id.motif">
+                <option value="groove">Cut groove</option>
+                <option value="orbit">Lab orbit</option>
+                <option value="pulse">Waveform</option>
+                <option value="monogram">Monogram</option>
+                <option value="sigil">Personal sigil</option>
+              </select>
+            </label>
+            <label class="field"><span class="flabel">Primary accent</span><select data-bind="id.accent" data-accents></select></label>
+            <label class="field"><span class="flabel">Secondary accent</span><select data-bind="id.accent2" data-accents></select></label>
+            <label class="field"><span class="flabel">Surface</span><select data-bind="id.surface" data-surfaces></select></label>
+            <label class="field"><div class="fhead"><span class="flabel">Seed</span><output id="o-seed"></output></div><input data-bind="id.seed" data-out="o-seed" type="range" min="1" max="99" step="1"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Bevel depth</span><output id="o-idepth"></output></div><input data-bind="id.depth" data-out="o-idepth" type="range" min="0" max="100" step="1"></label>
+            <p class="group-note">Every item reads these values unless you change that field under <strong>This item</strong>. Changing the identity updates all of them at once.</p>
+          </div>
+        </details>
+
+        <details class="group" open>
+          <summary>This item <span class="tag" id="item-tag">—</span></summary>
+          <div class="group-body">
+            <label class="field wide" data-when="lab"><span class="flabel">Headline</span><input data-bind="it.label" type="text" maxlength="48" autocomplete="off" spellcheck="false"></label>
+            <label class="field wide" data-when="lab"><span class="flabel">Second line</span><input data-bind="it.subtitle" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
+            <p class="group-note" data-when="kit">Kit pieces take their copy from the brand identity: company, owner, role and tagline.</p>
+            <label class="field" data-when="lab"><span class="flabel">Glyph</span>
+              <select data-bind="it.glyph">
+                <option value="terminal">Terminal</option>
+                <option value="code">Code window</option>
+                <option value="brackets">Code brackets</option>
+                <option value="container">Container</option>
+                <option value="desktop">Desktop IDE</option>
+              </select>
+            </label>
+            <label class="field"><span class="flabel">Motif</span>
+              <select data-bind="it.motif">
+                <option value="">Follow brand</option>
+                <option value="groove">Cut groove</option>
+                <option value="orbit">Lab orbit</option>
+                <option value="pulse">Waveform</option>
+                <option value="monogram">Monogram</option>
+                <option value="sigil">Personal sigil</option>
+              </select>
+            </label>
+            <label class="field"><span class="flabel">Accent</span><select data-bind="it.accent" data-accents data-allow-follow></select></label>
+            <label class="field"><span class="flabel">Surface</span><select data-bind="it.surface" data-surfaces data-allow-follow></select></label>
+            <label class="field"><span class="flabel">Texture</span>
+              <select data-bind="it.pattern">
+                <option value="">None</option>
+                <option value="grid">Grid</option>
+                <option value="lines">Diagonal lines</option>
+                <option value="dots">Dot matrix</option>
+              </select>
+            </label>
+            <label class="field" data-when="lab"><div class="fhead"><span class="flabel">Corner radius</span><output id="o-radius"></output></div><input data-bind="it.radius" type="range" min="0" max="200" step="1"></label>
+            <label class="field" data-when="lab"><span class="flabel">Canvas width</span><input data-bind="it.width" type="number" min="128" max="2400" step="8"></label>
+            <label class="field" data-when="lab"><span class="flabel">Canvas height</span><input data-bind="it.height" type="number" min="64" max="2400" step="8"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Type scale</span><output id="o-scale"></output></div><input data-bind="it.textScale" data-out="o-scale" type="range" min="0.6" max="1.6" step="0.05"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Bevel depth</span><output id="o-idepth2"></output></div><input data-bind="it.depth" data-out="o-idepth2" type="range" min="0" max="100" step="1"></label>
+            <div class="switch-row" data-when="lab"><span>Show glyph</span><input class="switch" data-bind="it.glyphOn" type="checkbox" role="switch" aria-label="Show glyph"></div>
+            <div class="switch-row"><span>Transparent background</span><input class="switch" data-bind="it.transparent" type="checkbox" role="switch" aria-label="Transparent background"></div>
+            <label class="field wide"><span class="flabel">Photo placement</span>
+              <select data-bind="it.photoPlacement">
+                <option value="ground">Ground — behind the plate</option>
+                <option value="mark">Mark — inside the mark only</option>
+                <option value="both">Ground and mark</option>
+                <option value="off">Off for this item</option>
+              </select>
+            </label>
+            <div class="group-actions">
+              <button class="btn small quiet" id="follow-brand" type="button">Follow brand again</button>
+              <button class="btn small quiet" id="apply-photo-all" type="button">Photo placement for all</button>
+            </div>
+            <p class="group-note" id="item-note">—</p>
+          </div>
+        </details>
+
+        <details class="group" open>
+          <summary>Photo mesh <span class="tag" id="photo-tag">none</span></summary>
+          <div class="group-body">
+            <div class="photo-strip">
+              <div class="pv" id="photo-pv">none</div>
+              <div class="pv-meta"><strong id="photo-name">No photo loaded</strong><small id="photo-dims">Add one to mesh it into the artwork</small></div>
+            </div>
+            <div class="group-actions">
+              <label class="btn small file-btn">Add photo<input class="sr-only" id="photo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+              <button class="btn small quiet" id="photo-clear" type="button">Remove</button>
+            </div>
+            <label class="field"><span class="flabel">Fit</span>
+              <select data-bind="photo.fit"><option value="cover">Cover</option><option value="contain">Contain</option></select>
+            </label>
+            <label class="field"><span class="flabel">Blend</span>
+              <select data-bind="photo.blend">
+                <option value="normal">Normal</option>
+                <option value="luminosity">Luminosity</option>
+                <option value="overlay">Overlay</option>
+                <option value="soft-light">Soft light</option>
+                <option value="screen">Screen</option>
+                <option value="multiply">Multiply</option>
+              </select>
+            </label>
+            <label class="field"><div class="fhead"><span class="flabel">Zoom</span><output id="o-pzoom"></output></div><input data-bind="photo.zoom" data-out="o-pzoom" type="range" min="1" max="3" step="0.05"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Opacity</span><output id="o-pop"></output></div><input data-bind="photo.opacity" data-out="o-pop" type="range" min="0.1" max="1" step="0.05"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Focal x</span><output id="o-pfx"></output></div><input data-bind="photo.fx" data-out="o-pfx" type="range" min="0" max="1" step="0.02"></label>
+            <label class="field"><div class="fhead"><span class="flabel">Focal y</span><output id="o-pfy"></output></div><input data-bind="photo.fy" data-out="o-pfy" type="range" min="0" max="1" step="0.02"></label>
+            <div class="switch-row"><span>Duotone to brand</span><input class="switch" data-bind="photo.tint" type="checkbox" role="switch" aria-label="Duotone the photo to brand colours"></div>
+            <label class="field"><span class="flabel">Duotone light</span><select data-bind="photo.tintA" data-accents></select></label>
+            <label class="field"><span class="flabel">Duotone dark</span><select data-bind="photo.tintB" data-surfaces></select></label>
+            <p class="group-note">The photo travels inside the SVG as embedded data, so exports stay self-contained. Anything over 1400&nbsp;px is resized once on the way in.</p>
+          </div>
+        </details>
+
+        <div class="brief" aria-label="Generated brief">
+          <div class="brief-head"><h2 class="panel-title">Brief</h2><button class="btn small quiet" id="copy-brief" type="button">Copy</button></div>
+          <pre id="brief-text"></pre>
+          <dl class="stats" id="stats"></dl>
+          <p class="hint">Written as an instruction: only non-default choices are named, so it stays actionable without this page.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ── tokens ─────────────────────────────────────────────── */
+    const T = {
+      canvas: "#05080E", chassis: "#0A0F18", elevated: "#111926", thumb: "#131E2E", oled: "#000000",
+      ink: "#F4F9FD", ink2: "#9BB0C5", muted: "#64748B",
+      azure: "#38BDF8", vscode: "#007ACC", cyan: "#14F1D9", emerald: "#34D399",
+      violet: "#A855F7", amber: "#FBBF24", coral: "#FC6D26"
+    };
+    const BLENDS = ["normal", "luminosity", "overlay", "soft-light", "screen", "multiply"];
+    const ACCENTS = [
+      ["#38BDF8", "Electric sky"], ["#14F1D9", "Live cyan"], ["#34D399", "Pass emerald"],
+      ["#FC6D26", "Fail coral"], ["#A855F7", "AI violet"], ["#FBBF24", "Warn amber"], ["#007ACC", "Legacy azure"]
+    ];
+    const SURFACES = [
+      ["#05080E", "Obsidian"], ["#0A0F18", "Chassis"], ["#111926", "Elevated"],
+      ["#131E2E", "Thumb bar"], ["#000000", "OLED black"]
+    ];
+    const SANS = "'SF Pro Text','SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+    const MONO = "'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace";
+    const hexName = (list, hex) => (list.find((entry) => entry[0].toLowerCase() === String(hex).toLowerCase()) || [hex, hex])[1];
+
+    const GLYPHS = {
+      terminal: '<rect x="1" y="2" width="14" height="12" rx="2.5"/><path d="m4.2 5.2 2.8 2.8-2.8 2.8M9 10.8h3"/>',
+      code: '<rect x="1" y="2" width="14" height="12" rx="2.5"/><path d="m5.4 6.2-2.2 1.8 2.2 1.8M10.6 6.2l2.2 1.8-2.2 1.8M8.6 4.6 7.4 11.4"/>',
+      brackets: '<path d="m5 3.4-4 4.6 4 4.6M11 3.4l4 4.6-4 4.6M9.2 2.4l-2.4 11.2"/>',
+      container: '<path d="M8 1 14.6 4.6v6.8L8 15 1.4 11.4V4.6z"/><path d="M1.4 4.6 8 8.2l6.6-3.6M8 8.2V15"/>',
+      desktop: '<rect x="1" y="2" width="14" height="12" rx="2.5"/><path d="M1 6.2h14M4.4 9.2l2 2-2 2M8.8 13.2h3.2"/>'
+    };
+    const KIND_GLYPH = {
+      badge: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 12h4"/>',
+      plaque: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h7M6 14h4"/>',
+      icon: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 13 3 3 5-6"/>',
+      wordmark: '<path d="M3 8h10M3 16h6"/><rect x="16" y="6" width="5" height="12" rx="1.5"/>',
+      banner: '<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M2 14h20"/>',
+      wallpaper: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M6 8h12"/>',
+      sticker: '<circle cx="12" cy="12" r="9"/><path d="M8 13c1.5 2 3 2.5 4 2.5s2.5-.5 4-2.5"/>',
+      lockup: '<rect x="2" y="7" width="8" height="10" rx="2"/><path d="M12 9h10M12 13h7M12 17h4"/>',
+      avatar: '<circle cx="12" cy="9" r="3.4"/><path d="M4.5 20c1.6-4 4.4-5.6 7.5-5.6S18 16 19.5 20"/>',
+      signature: '<path d="M2 16c3-7 5-9 7-6s2 6 4 4 3-7 5-5 2 5 4 4"/>',
+      seal: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v2.2M12 18.8V21"/>',
+      card: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/>',
+      emailsig: '<path d="M2 5h20v14H2z"/><path d="m2 5 10 8 10-8"/>',
+      tile: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 15c1.4-4 2.6-5.5 4-4s2 4 4 2"/>'
+    };
+
+    /* ── deliverables ───────────────────────────────────────── */
+    const LAB_ASSETS = [
+      { id: "pill-codespaces", name: "Codespaces pill", kind: "badge", w: 480, h: 96, label: "Codespaces", subtitle: "", glyph: "terminal", accent: "#14F1D9", radius: 48, pattern: "none" },
+      { id: "pill-gitlab", name: "GitLab IDE pill", kind: "badge", w: 480, h: 96, label: "GitLab IDE", subtitle: "", glyph: "code", accent: "#FC6D26", radius: 48, pattern: "none" },
+      { id: "pill-openvscode", name: "OpenVSCode pill", kind: "badge", w: 480, h: 96, label: "OpenVSCode Server", subtitle: "", glyph: "brackets", accent: "#38BDF8", radius: 48, pattern: "none" },
+      { id: "pill-ssh", name: "SSH DevContainers", kind: "badge", w: 520, h: 96, label: "SSH DevContainers", subtitle: "", glyph: "container", accent: "#34D399", radius: 48, pattern: "none" },
+      { id: "pill-visualstudio", name: "Visual Studio pill", kind: "badge", w: 480, h: 96, label: "Visual Studio", subtitle: "", glyph: "desktop", accent: "#007ACC", radius: 48, pattern: "none" },
+      { id: "app-icon", name: "App icon", kind: "icon", w: 512, h: 512, label: "iV", subtitle: "Pocket IDE", glyph: "terminal", accent: "#38BDF8", radius: 112, pattern: "none" },
+      { id: "monogram", name: "Monogram", kind: "icon", w: 512, h: 512, label: "GL", subtitle: "Groove Labs", glyph: "code", accent: "#A855F7", radius: 120, pattern: "none", motif: "monogram" },
+      { id: "wordmark", name: "Wordmark", kind: "wordmark", w: 1000, h: 240, label: "iVisualStudio", subtitle: "Your code. Within reach.", glyph: "terminal", accent: "#38BDF8", radius: 20, pattern: "none" },
+      { id: "name-badge", name: "Name badge", kind: "plaque", w: 640, h: 240, label: "YkZ21", subtitle: "Owner · Groove Labs", glyph: "container", accent: "#14F1D9", radius: 26, pattern: "none" },
+      { id: "team-badge", name: "Team badge", kind: "plaque", w: 640, h: 240, label: "Groove Labs", subtitle: "Four hands, one bench", glyph: "brackets", accent: "#34D399", radius: 26, pattern: "grid" },
+      { id: "repo-banner", name: "Repository banner", kind: "banner", w: 1280, h: 360, label: "iVisualStudio", subtitle: "Pocket iOS IDE for Codespaces, OpenVSCode and SSH", glyph: "code", accent: "#38BDF8", radius: 28, pattern: "grid" },
+      { id: "social-card", name: "Social card", kind: "banner", w: 1200, h: 630, label: "Your code. Within reach.", subtitle: "Groove Labs // YkZ21", glyph: "terminal", accent: "#14F1D9", radius: 32, pattern: "lines" },
+      { id: "square-post", name: "Square announcement", kind: "banner", w: 1080, h: 1080, label: "One thumb. Whole workspace.", subtitle: "iVisualStudio · TestFlight", glyph: "desktop", accent: "#38BDF8", radius: 40, pattern: "dots" },
+      { id: "phone-wallpaper", name: "Phone wallpaper", kind: "wallpaper", w: 1179, h: 2400, label: "iVisualStudio", subtitle: "Your code. Within reach.", glyph: "terminal", accent: "#14F1D9", radius: 0, pattern: "dots" },
+      { id: "desktop-wallpaper", name: "Desktop wallpaper", kind: "wallpaper", w: 1920, h: 1080, label: "iVisualStudio", subtitle: "Your code. Within reach.", glyph: "code", accent: "#38BDF8", radius: 0, pattern: "grid" },
+      { id: "profile-header", name: "Profile header", kind: "banner", w: 1500, h: 500, label: "ykz21", subtitle: "Groove Labs · building in the pocket", glyph: "container", accent: "#A855F7", radius: 28, pattern: "lines" },
+      { id: "release-card", name: "Release card", kind: "banner", w: 1200, h: 630, label: "v1.0 · TestFlight", subtitle: "Terminal, palette, lpBOT, thumb bar", glyph: "brackets", accent: "#34D399", radius: 32, pattern: "grid" },
+      { id: "sticker", name: "Sticker", kind: "sticker", w: 700, h: 700, label: "Groove Labs", subtitle: "Ideas in rhythm", glyph: "terminal", accent: "#FC6D26", radius: 0, pattern: "none" },
+      { id: "avatar", name: "Avatar", kind: "sticker", w: 512, h: 512, label: "GL", subtitle: "", glyph: "code", accent: "#38BDF8", radius: 0, pattern: "none", motif: "monogram" }
+    ].map((a) => ({ ...a, group: "lab" }));
+
+    const KIT_ASSETS = [
+      { id: "lockup", name: "Company lockup", kind: "lockup", w: 1200, h: 420, radius: 28 },
+      { id: "owner-avatar", name: "Owner avatar", kind: "avatar", w: 512, h: 512, radius: 0 },
+      { id: "signature", name: "Signature", kind: "signature", w: 1000, h: 320, radius: 0 },
+      { id: "seal", name: "Monogram seal", kind: "seal", w: 640, h: 640, radius: 0 },
+      { id: "card", name: "Calling card", kind: "card", w: 1050, h: 600, radius: 28 },
+      { id: "email-sig", name: "Email signature", kind: "emailsig", w: 820, h: 220, radius: 0 },
+      { id: "app-tile", name: "App tile", kind: "tile", w: 640, h: 640, radius: 0 }
+    ].map((a) => ({ ...a, group: "kit" }));
+
+    const ASSETS = LAB_ASSETS.concat(KIT_ASSETS);
+    const ASSET_BY_ID = new Map(ASSETS.map((a) => [a.id, a]));
+
+    /* Kinds whose artwork has a mark tile or a circular core the photo can occupy. */
+    const HAS_MARK = {
+      badge: false, icon: true, wordmark: true, plaque: true, banner: true, wallpaper: true,
+      sticker: true, lockup: true, avatar: true, signature: false, seal: true, card: true,
+      emailsig: true, tile: false
+    };
+
+    const PRESETS = [
+      { id: "standard", name: "Groove standard", patch: { accent: T.azure, accent2: T.cyan, surface: T.canvas, motif: "groove", seed: 21, depth: 78 } },
+      { id: "night", name: "Nightshade", patch: { accent: T.violet, accent2: T.azure, surface: T.oled, motif: "sigil", seed: 7, depth: 62 } },
+      { id: "orbit", name: "Lab orbit", patch: { accent: T.cyan, accent2: T.azure, surface: T.chassis, motif: "orbit", seed: 42, depth: 88 } },
+      { id: "wax", name: "Wax press", patch: { accent: T.coral, accent2: T.amber, surface: T.chassis, motif: "monogram", seed: 5, depth: 100 } },
+      { id: "legacy", name: "Legacy", patch: { accent: T.vscode, accent2: T.azure, surface: T.elevated, motif: "pulse", seed: 12, depth: 50 } }
+    ];
+
+    /* ── state ──────────────────────────────────────────────── */
+    const IDENTITY_DEFAULTS = {
+      company: "Groove Labs", owner: "ykz21", role: "Owner · engineer",
+      tagline: "Your code. Within reach.", motif: "groove", seed: 21,
+      accent: T.azure, accent2: T.cyan, surface: T.canvas, depth: 78
+    };
+    const PHOTO_DEFAULTS = {
+      data: "", name: "", w: 0, h: 0, fit: "cover", zoom: 1, fx: 0.5, fy: 0.45,
+      tint: true, tintA: T.azure, tintB: T.canvas, opacity: 0.62, blend: "luminosity"
+    };
+    /* Style fields an item can detach from the brand identity. Texture is per item:
+       a banner's grid has nothing to do with the owner avatar's clean ground. */
+    const OVERRIDE_KEYS = ["accent", "surface", "radius", "textScale", "depth", "motif", "glyphOn"];
+
+    const state = {
+      itemId: "pill-codespaces",
+      identity: { ...IDENTITY_DEFAULTS },
+      photo: { ...PHOTO_DEFAULTS },
+      items: {},
+      filter: "all",
+      query: "",
+      scale: 4
+    };
+
+    function freshItem(a) {
+      return {
+        label: a.group === "kit" ? state.identity.company : a.label,
+        subtitle: a.group === "kit" ? state.identity.tagline : (a.subtitle || ""),
+        glyph: a.glyph || "terminal",
+        pattern: a.pattern || "none",
+        width: a.w,
+        height: a.h,
+        transparent: a.kind === "signature" || a.kind === "emailsig",
+        photoPlacement: "ground",
+        overrides: {}
+      };
+    }
+    /* Items can arrive from a project file, so never trust their shape. */
+    function itemState(id) {
+      const a = ASSET_BY_ID.get(id) || ASSETS[0];
+      if (!state.items[id] || typeof state.items[id] !== "object") state.items[id] = freshItem(a);
+      const it = state.items[id];
+      if (!it.overrides || typeof it.overrides !== "object") it.overrides = {};
+      return it;
+    }
+
+    /* ── tiny helpers ───────────────────────────────────────── */
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+    const esc = (v) => String(v == null ? "" : v)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu, "\uFFFD")
+      .replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[ch]);
+    let uid = 0;
+    const nid = (p) => p + (++uid);
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const measureCtx = document.createElement("canvas").getContext("2d");
+    function textWidth(str, size, weight, family, italic) {
+      const fallback = String(str).length * size * 0.58;
+      if (!measureCtx) return fallback;
+      measureCtx.font = (italic ? "italic " : "") + weight + " " + size + "px " + family;
+      return Math.max(1, measureCtx.measureText(String(str)).width);
+    }
+    function text(str, o) {
+      const value = String(str == null ? "" : str);
+      if (!value) return "";
+      const size = o.size, weight = o.weight == null ? 600 : o.weight, family = o.family || SANS;
+      const measured = textWidth(value, size, weight, family, o.italic);
+      const max = o.max == null ? Infinity : o.max;
+      const fit = max < Infinity && measured > max
+        ? ' textLength="' + max.toFixed(1) + '" lengthAdjust="spacingAndGlyphs"' : "";
+      return '<text x="' + o.x.toFixed(1) + '" y="' + o.y.toFixed(1) + '" font-family="' + family + '" font-size="' + size.toFixed(1) +
+        '" font-weight="' + weight + '" fill="' + (o.fill || T.ink) + '"' +
+        (o.anchor && o.anchor !== "start" ? ' text-anchor="' + o.anchor + '"' : "") +
+        (o.italic ? ' font-style="italic"' : "") +
+        (o.tracking ? ' letter-spacing="' + o.tracking + '"' : "") +
+        (o.opacity != null && o.opacity !== 1 ? ' opacity="' + o.opacity + '"' : "") +
+        ' xml:space="preserve"' + fit + ">" + esc(value) + "</text>";
+    }
+    function polar(cx, cy, r, deg) {
+      const a = ((deg - 90) * Math.PI) / 180;
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    }
+    function arcPath(cx, cy, r, a0, a1) {
+      const p0 = polar(cx, cy, r, a0), p1 = polar(cx, cy, r, a1);
+      const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+      return "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + "A" + r.toFixed(1) + " " + r.toFixed(1) +
+        " 0 " + large + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+    }
+    function initialsOf(value, n) {
+      const clean = String(value || "").trim();
+      const words = clean.split(/\s+/).filter(Boolean);
+      if (words.length > 1) return words.map((w) => w[0]).join("").slice(0, n || 2).toUpperCase();
+      return (clean.replace(/[^A-Za-z0-9]/g, "") || "GL").slice(0, n || 2).toUpperCase();
+    }
+    function hexToRgb(hex) {
+      const v = String(hex).replace("#", "");
+      const full = v.length === 3 ? v.split("").map((c) => c + c).join("") : v;
+      return [parseInt(full.slice(0, 2), 16) || 0, parseInt(full.slice(2, 4), 16) || 0, parseInt(full.slice(4, 6), 16) || 0];
+    }
+
+    /* ── photo layer ────────────────────────────────────────── */
+    function photoUsable(c) {
+      return !!(c.photo && c.photo.data);
+    }
+    function photoGround(c) {
+      return photoUsable(c) && (c.photoPlacement === "ground" || c.photoPlacement === "both");
+    }
+    function photoMark(c) {
+      return photoUsable(c) && c.markAvailable !== false && (c.photoPlacement === "mark" || c.photoPlacement === "both");
+    }
+    /* Artwork that is one surface with no separate plate (avatar, sticker): any
+       placement except "off" fills it. */
+    function photoAny(c) {
+      return photoUsable(c) && c.photoPlacement !== "off";
+    }
+    /* One crop of the photo, clipped to a rect or a circle, optionally duotoned. */
+    function photoLayer(c, box, shape) {
+      const p = c.photo;
+      if (!p || !p.data) return "";
+      const clip = nid("pc"), f = nid("pf");
+      const shapeEl = shape === "circle"
+        ? '<circle cx="' + (box.x + box.w / 2).toFixed(2) + '" cy="' + (box.y + box.h / 2).toFixed(2) + '" r="' + (Math.min(box.w, box.h) / 2).toFixed(2) + '"/>'
+        : '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="' + (box.r || 0) + '"/>';
+      const pw = Math.max(1, p.w || 1), ph = Math.max(1, p.h || 1);
+      const scaleBase = p.fit === "contain" ? Math.min(box.w / pw, box.h / ph) : Math.max(box.w / pw, box.h / ph);
+      const s = scaleBase * clamp(p.zoom || 1, 1, 3);
+      const iw = pw * s, ih = ph * s;
+      const x = box.x + (box.w - iw) * clamp(p.fx, 0, 1);
+      const y = box.y + (box.h - ih) * clamp(p.fy, 0, 1);
+      let defs = '<clipPath id="' + clip + '">' + shapeEl + "</clipPath>";
+      let filterAttr = "";
+      if (p.tint) {
+        const hi = hexToRgb(p.tintA), lo = hexToRgb(p.tintB);
+        const slope = (i) => (((hi[i] - lo[i]) / 255)).toFixed(4);
+        const intercept = (i) => (lo[i] / 255).toFixed(4);
+        defs += '<filter id="' + f + '" color-interpolation-filters="sRGB">' +
+          '<feColorMatrix type="saturate" values="0"/>' +
+          '<feComponentTransfer>' +
+          '<feFuncR type="linear" slope="' + slope(0) + '" intercept="' + intercept(0) + '"/>' +
+          '<feFuncG type="linear" slope="' + slope(1) + '" intercept="' + intercept(1) + '"/>' +
+          '<feFuncB type="linear" slope="' + slope(2) + '" intercept="' + intercept(2) + '"/>' +
+          '</feComponentTransfer></filter>';
+        filterAttr = ' filter="url(#' + f + ')"';
+      }
+      /* Only a known blend name reaches the style attribute: a project file must
+         not be able to write arbitrary CSS into the exported SVG. */
+      const blend = BLENDS.includes(p.blend) && p.blend !== "normal" ? ' style="mix-blend-mode:' + p.blend + '"' : "";
+      return "<defs>" + defs + "</defs>" +
+        '<g clip-path="url(#' + clip + ')" opacity="' + clamp(p.opacity, 0.05, 1).toFixed(2) + '"' + filterAttr + blend + ">" +
+        '<image href="' + p.data + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) +
+        '" width="' + iw.toFixed(2) + '" height="' + ih.toFixed(2) + '" preserveAspectRatio="none"/>' +
+        "</g>";
+    }
+
+    /* ── surfaces, texture, mark ────────────────────────────── */
+    function plate(c, radius) {
+      const w = c.w, h = c.h, d = clamp(c.depth / 100, 0, 1);
+      const g = nid("pl"), s = nid("sp");
+      let out = "<defs>" +
+        '<linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + T.ink + '" stop-opacity="' + (0.04 + 0.08 * d).toFixed(3) + '"/>' +
+          '<stop offset="0.44" stop-color="' + T.ink + '" stop-opacity="0"/>' +
+          '<stop offset="1" stop-color="' + T.oled + '" stop-opacity="' + (0.22 + 0.32 * d).toFixed(3) + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + s + '" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + c.accent + '" stop-opacity="' + (0.03 + 0.06 * d).toFixed(3) + '"/>' +
+          '<stop offset="0.58" stop-color="' + c.accent + '" stop-opacity="0"/>' +
+          '<stop offset="1" stop-color="' + T.oled + '" stop-opacity="' + (0.16 + 0.24 * d).toFixed(3) + '"/>' +
+        "</linearGradient>" +
+        "</defs>";
+      if (!c.transparent) {
+        out += '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="' + c.surface + '"/>';
+        if (photoGround(c)) out += photoLayer(c, { x: 0, y: 0, w: w, h: h, r: radius }, "rect");
+        out += '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="url(#' + g + ')"/>' +
+          '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="url(#' + s + ')"/>';
+      }
+      out += '<rect x="0.75" y="0.75" width="' + (w - 1.5) + '" height="' + (h - 1.5) + '" rx="' + Math.max(0, radius - 0.75) +
+        '" fill="none" stroke="' + c.accent + '" stroke-opacity="' + (c.transparent ? 0.22 : 0.32) + '" stroke-width="1.5"/>';
+      return out;
+    }
+    function patternLayer(c, radius) {
+      if (c.transparent || !c.pattern || c.pattern === "none") return "";
+      const w = c.w, h = c.h, id = nid("pat"), clip = nid("cl");
+      let shape = "";
+      if (c.pattern === "grid") shape = '<path d="M40 0H0V40" fill="none" stroke="' + c.accent + '" stroke-opacity=".5" stroke-width="1"/>';
+      else if (c.pattern === "lines") shape = '<path d="M-10 40 40 -10M10 50 50 10" fill="none" stroke="' + c.accent + '" stroke-opacity=".45" stroke-width="1"/>';
+      else shape = '<circle cx="4" cy="4" r="1.4" fill="' + c.accent + '" fill-opacity=".55"/>';
+      const unit = c.pattern === "dots" ? 28 : 40;
+      return '<defs><pattern id="' + id + '" width="' + unit + '" height="' + unit + '" patternUnits="userSpaceOnUse">' + shape + "</pattern>" +
+        '<clipPath id="' + clip + '"><rect width="' + w + '" height="' + h + '" rx="' + radius + '"/></clipPath></defs>' +
+        '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + ')" opacity=".26" clip-path="url(#' + clip + ')"/>';
+    }
+    function frame(c, radius) { return plate(c, radius) + patternLayer(c, radius); }
+
+    function motifContent(c) {
+      const A = c.accent, B = c.accent2 || T.cyan, mono = c.mono || "GL";
+      const rnd = mulberry32((c.seed || 1) * 977 + mono.length * 13);
+      if (c.motif === "orbit") {
+        return '<circle cx="50" cy="50" r="29" fill="none" stroke="' + A + '" stroke-width="5"/>' +
+          '<ellipse cx="50" cy="50" rx="45" ry="16" fill="none" stroke="' + B + '" stroke-width="4" transform="rotate(-24 50 50)"/>' +
+          '<circle cx="50" cy="50" r="8" fill="' + B + '"/>' +
+          '<circle cx="' + (50 + 45 * Math.cos((-24 * Math.PI) / 180)).toFixed(1) + '" cy="' + (50 + 45 * Math.sin((-24 * Math.PI) / 180)).toFixed(1) + '" r="5" fill="' + A + '"/>';
+      }
+      if (c.motif === "pulse") {
+        return '<circle cx="50" cy="50" r="32" fill="none" stroke="' + A + '" stroke-width="5"/>' +
+          '<path d="M17 50h11l7-17 8 34 8-24 5 7h17" fill="none" stroke="' + B + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+      }
+      if (c.motif === "monogram") {
+        return (c.bare ? "" : '<rect x="11" y="11" width="78" height="78" rx="23" fill="none" stroke="' + A + '" stroke-width="4"/>' +
+          '<rect x="19" y="19" width="62" height="62" rx="16" fill="none" stroke="' + B + '" stroke-opacity=".35" stroke-width="1.5"/>') +
+          text(mono.slice(0, 2), { x: 50, y: 63, size: 40, weight: 700, fill: T.ink, anchor: "middle", max: 66, tracking: -1 });
+      }
+      if (c.motif === "sigil") {
+        let spokes = "";
+        const n = 6 + Math.floor(rnd() * 5);
+        for (let i = 0; i < n; i++) {
+          const ang = ((Math.PI * 2) / n) * i + rnd() * 0.32 - 0.16;
+          const r1 = 14 + rnd() * 10, r2 = 33 + rnd() * 15;
+          const x1 = 50 + Math.cos(ang) * r1, y1 = 50 + Math.sin(ang) * r1;
+          const x2 = 50 + Math.cos(ang) * r2, y2 = 50 + Math.sin(ang) * r2;
+          spokes += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
+            '" stroke="' + (i % 2 ? A : B) + '" stroke-opacity="' + (0.55 + rnd() * 0.45).toFixed(2) +
+            '" stroke-width="' + (2.4 + rnd() * 2.4).toFixed(1) + '" stroke-linecap="round"/>';
+        }
+        return '<circle cx="50" cy="50" r="44" fill="none" stroke="' + A + '" stroke-opacity=".55" stroke-width="2"/>' +
+          '<circle cx="50" cy="50" r="10" fill="none" stroke="' + B + '" stroke-width="3"/>' + spokes +
+          '<circle cx="50" cy="50" r="3.6" fill="' + A + '"/>';
+      }
+      return (c.bare ? "" : '<rect x="13" y="13" width="74" height="74" rx="19" fill="none" stroke="' + A + '" stroke-width="5"/>') +
+        '<path d="M27 63c6-16 14-24 23-24s17 8 23 24" fill="none" stroke="' + B + '" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M34 73h32" stroke="' + A + '" stroke-width="5" stroke-linecap="round"/>' +
+        (c.bare ? "" : '<circle cx="50" cy="24" r="4" fill="' + B + '"/>');
+    }
+
+    function markIn(c, x, y, size, tile) {
+      let out = "";
+      const r = size * 0.26;
+      if (tile) {
+        const g = nid("tl");
+        out += '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + T.ink + '" stop-opacity=".12"/>' +
+          '<stop offset="1" stop-color="' + T.oled + '" stop-opacity=".42"/></linearGradient></defs>' +
+          '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" rx="' + r + '" fill="' + (c.surface === T.canvas ? T.elevated : c.surface) + '"/>';
+        if (photoMark(c)) out += photoLayer(c, { x: x, y: y, w: size, h: size, r: r }, "rect");
+        out += '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" rx="' + r + '" fill="url(#' + g + ')"/>' +
+          '<rect x="' + (x + 0.75) + '" y="' + (y + 0.75) + '" width="' + (size - 1.5) + '" height="' + (size - 1.5) + '" rx="' + r +
+          '" fill="none" stroke="' + c.accent + '" stroke-opacity=".5" stroke-width="1.5"/>';
+      } else if (photoMark(c)) {
+        out += photoLayer(c, { x: x, y: y, w: size, h: size }, "circle");
+      }
+      out += '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100).toFixed(4) + ')">' + motifContent(c) + "</g>";
+      return out;
+    }
+    function glyphIn(c, x, y, size) {
+      const g = GLYPHS[c.glyph] || GLYPHS.terminal;
+      return '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 16).toFixed(3) + ')" fill="none" stroke="' +
+        c.accent + '" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + g + "</g>";
+    }
+    const MICRO = "GROOVE LABS // YKZ21";
+
+    /* ── art: asset lab ─────────────────────────────────────── */
+    function badgeArt(c) {
+      const w = c.w, h = c.h, radius = Math.min(c.radius, h / 2), pad = Math.max(12, h * 0.24);
+      const gs = h * 0.44, two = !!(c.subtitle || "").trim();
+      const size = h * 0.30 * c.textScale;
+      let out = frame(c, radius);
+      const x = pad + (c.glyphOn ? gs + h * 0.20 : 0);
+      const avail = w - x - pad - h * 0.34;
+      if (c.glyphOn) out += glyphIn(c, pad, (h - gs) / 2, gs);
+      out += text(c.label, { x: x, y: two ? h * 0.47 : h / 2 + size * 0.35, size: size, weight: 650, max: avail });
+      if (two) out += text(c.subtitle, { x: x, y: h * 0.71, size: h * 0.155, weight: 400, family: MONO, fill: T.ink2, max: avail });
+      out += '<circle cx="' + (w - pad * 0.85).toFixed(1) + '" cy="' + (h / 2).toFixed(1) + '" r="' + (h * 0.055).toFixed(1) +
+        '" fill="' + c.accent + '" fill-opacity=".9"/><circle cx="' + (w - pad * 0.85).toFixed(1) + '" cy="' + (h / 2).toFixed(1) +
+        '" r="' + (h * 0.115).toFixed(1) + '" fill="' + c.accent + '" fill-opacity=".14"/>';
+      return out;
+    }
+    function plaqueArt(c) {
+      const w = c.w, h = c.h, pad = h * 0.15, tile = h * 0.52;
+      let out = frame(c, c.radius);
+      out += '<rect x="0" y="0" width="' + (w * 0.012).toFixed(1) + '" height="' + h + '" rx="' + c.radius + '" fill="' + c.accent + '" fill-opacity=".85"/>';
+      out += markIn(c, pad, (h - tile) / 2, tile, true);
+      const tx = pad + tile + h * 0.16, avail = w - tx - pad;
+      out += text(c.label, { x: tx, y: h * 0.46, size: h * 0.165 * c.textScale, weight: 700, max: avail, tracking: -h * 0.003 });
+      out += text(c.subtitle, { x: tx, y: h * 0.63, size: h * 0.068, weight: 400, family: MONO, fill: T.ink2, max: avail });
+      out += '<path d="M' + tx + " " + (h * 0.76).toFixed(1) + "H" + (tx + Math.min(avail, h * 1.5)).toFixed(1) + '" stroke="' + c.accent +
+        '" stroke-opacity=".55" stroke-width="' + (h * 0.008).toFixed(2) + '"/>';
+      out += text(MICRO, { x: w - pad, y: h * 0.90, size: h * 0.045, weight: 500, family: MONO, fill: T.ink2, anchor: "end" });
+      return out;
+    }
+    function iconArt(c) {
+      const w = c.w, h = c.h, u = Math.min(w, h), size = u * 0.46;
+      let out = frame(c, c.radius);
+      out += markIn(c, (w - size) / 2, u * 0.15, size);
+      out += text(c.label, { x: w / 2, y: h * 0.75, size: u * 0.15 * c.textScale, weight: 700, anchor: "middle", max: w * 0.78 });
+      if (c.subtitle) out += text(c.subtitle, { x: w / 2, y: h * 0.83, size: u * 0.048, weight: 400, family: MONO, fill: T.ink2, anchor: "middle", max: w * 0.78 });
+      return out;
+    }
+    function wordmarkArt(c) {
+      const w = c.w, h = c.h, pad = w * 0.055, tile = h * 0.56;
+      let out = frame(c, c.radius);
+      out += markIn(c, pad, (h - tile) / 2, tile, true);
+      const tx = pad + tile + h * 0.18, avail = w - tx - pad;
+      out += text(c.label, { x: tx, y: h * 0.52, size: h * 0.30 * c.textScale, weight: 700, max: avail, tracking: -h * 0.006 });
+      out += text(c.subtitle, { x: tx, y: h * 0.72, size: h * 0.065, weight: 400, family: MONO, fill: T.ink2, max: avail });
+      out += '<path d="M' + tx + " " + (h * 0.82).toFixed(1) + "H" + (tx + Math.min(avail, h * 1.45)).toFixed(1) + '" stroke="' + c.accent +
+        '" stroke-opacity=".6" stroke-width="' + (h * 0.010).toFixed(2) + '"/>';
+      return out;
+    }
+    function bannerArt(c) {
+      const w = c.w, h = c.h, pad = Math.min(w, h) * 0.095;
+      if (w / h < 1.3) return stackedArt(c, c.radius, 0.30);
+      let out = frame(c, c.radius);
+      const tile = h * 0.30;
+      out += markIn(c, pad, pad, tile, true);
+      out += text(c.label, { x: pad, y: h * 0.66, size: h * 0.185 * c.textScale, weight: 700, max: w - pad * 2, tracking: -h * 0.004 });
+      out += text(c.subtitle, { x: pad, y: h * 0.78, size: h * 0.055, weight: 400, family: MONO, fill: T.ink2, max: w - pad * 2 });
+      out += text(MICRO, { x: w - pad, y: pad + h * 0.055, size: h * 0.038, weight: 500, family: MONO, fill: T.ink2, anchor: "end" });
+      out += '<path d="M' + pad + " " + (h * 0.875).toFixed(1) + "H" + (w * 0.42).toFixed(1) + '" stroke="' + c.accent + '" stroke-opacity=".75" stroke-width="' + (h * 0.008).toFixed(2) + '"/>';
+      out += '<circle cx="' + (w * 0.42 + h * 0.03).toFixed(1) + '" cy="' + (h * 0.875).toFixed(1) + '" r="' + (h * 0.011).toFixed(2) + '" fill="' + c.accent + '"/>';
+      return out;
+    }
+    function stackedArt(c, radius, top) {
+      const w = c.w, h = c.h, u = Math.min(w, h), pad = u * 0.09;
+      let out = frame(c, radius);
+      const size = w / h < 1 ? u * 0.34 : u * 0.44;
+      out += markIn(c, (w - size) / 2, h * (top == null ? 0.30 : top) - size / 2, size);
+      const ls = u * 0.115 * c.textScale;
+      out += text(c.label, { x: w / 2, y: h * 0.66, size: ls, weight: 700, anchor: "middle", max: w - pad * 2, tracking: -ls * 0.02 });
+      if (c.subtitle) out += text(c.subtitle, { x: w / 2, y: h * 0.725, size: u * 0.042, weight: 400, family: MONO, fill: T.ink2, anchor: "middle", max: w - pad * 2 });
+      out += text(MICRO, { x: w / 2, y: h * 0.895, size: u * 0.028, weight: 500, family: MONO, fill: T.ink2, anchor: "middle", tracking: u * 0.002 });
+      return out;
+    }
+    function wallpaperArt(c) {
+      const w = c.w, h = c.h, u = Math.min(w, h), vg = nid("vg");
+      let out = frame(c, c.radius);
+      out += '<defs><radialGradient id="' + vg + '" cx="50%" cy="45%" r="72%"><stop offset=".55" stop-color="' + T.oled + '" stop-opacity="0"/><stop offset="1" stop-color="' + T.oled + '" stop-opacity=".55"/></radialGradient></defs>';
+      out += '<rect width="' + w + '" height="' + h + '" fill="url(#' + vg + ')" pointer-events="none"/>';
+      const size = u * 0.44;
+      out += markIn(c, (w - size) / 2, h * 0.42 - size / 2, size);
+      const ls = u * 0.115 * c.textScale;
+      out += text(c.label, { x: w / 2, y: h * 0.665, size: ls, weight: 700, anchor: "middle", max: w * 0.84, tracking: -ls * 0.02 });
+      out += text(c.subtitle, { x: w / 2, y: h * 0.715, size: u * 0.038, weight: 400, family: MONO, fill: T.ink2, anchor: "middle", max: w * 0.8 });
+      out += text(MICRO, { x: w / 2, y: h * 0.94, size: u * 0.024, weight: 500, family: MONO, fill: T.ink2, anchor: "middle", tracking: u * 0.002 });
+      return out;
+    }
+    function stickerArt(c) {
+      const w = c.w, h = c.h, u = Math.min(w, h), R = u / 2 - u * 0.02, cx = w / 2, cy = h / 2;
+      const sg = nid("sg");
+      let out = '<defs><radialGradient id="' + sg + '" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="' + T.ink + '" stop-opacity=".14"/><stop offset=".55" stop-color="' + T.ink + '" stop-opacity=".02"/><stop offset="1" stop-color="' + T.oled + '" stop-opacity=".52"/></radialGradient></defs>';
+      if (!c.transparent) out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + c.surface + '"/>';
+      if (photoAny(c)) out += photoLayer(c, { x: cx - R, y: cy - R, w: R * 2, h: R * 2 }, "circle");
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#' + sg + ')"/>';
+      const size = u * 0.46;
+      out += markIn(c, cx - size / 2, cy - size * 0.62, size);
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + c.accent + '" stroke-opacity=".7" stroke-width="' + (u * 0.012).toFixed(1) + '"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R - u * 0.035) + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".16" stroke-width="' + (u * 0.006).toFixed(1) + '"/>';
+      out += text(c.label, { x: cx, y: cy + u * 0.235, size: u * 0.094 * c.textScale, weight: 700, anchor: "middle", max: u * 0.72 });
+      if (c.subtitle) out += text(c.subtitle, { x: cx, y: cy + u * 0.300, size: u * 0.030, weight: 400, family: MONO, fill: T.ink2, anchor: "middle", max: u * 0.66 });
+      return out;
+    }
+
+    /* ── art: brand kit ─────────────────────────────────────── */
+    function lockupArt(c) {
+      const w = c.w, h = c.h, pad = h * 0.10, tile = Math.min(h * 0.34, w * 0.17);
+      let out = frame(c, c.radius);
+      out += '<rect x="' + (pad * 0.45).toFixed(1) + '" y="' + (h * 0.18).toFixed(1) + '" width="' + (h * 0.011).toFixed(1) +
+        '" height="' + (h * 0.64).toFixed(1) + '" rx="' + (h * 0.006).toFixed(1) + '" fill="' + c.accent + '"/>';
+      out += markIn(c, pad, (h - tile) / 2, tile, true);
+      const tx = pad + tile + h * 0.075, avail = w - tx - pad;
+      const nameSize = Math.min(h * 0.25, avail * 0.17);
+      out += text(c.company, { x: tx, y: h * 0.455, size: nameSize, weight: 700, max: avail, tracking: -nameSize * 0.02 });
+      out += text("// " + c.owner, { x: tx, y: h * 0.575, size: h * 0.072, weight: 500, family: MONO, fill: c.accent, max: avail });
+      out += text(c.tagline, { x: tx, y: h * 0.695, size: h * 0.052, weight: 400, fill: T.ink2, max: avail });
+      out += '<path d="M' + pad + " " + (h * 0.835).toFixed(1) + "H" + (w - pad) + '" stroke="' + T.ink + '" stroke-opacity=".16"/>';
+      out += text("BRAND KIT · SEED " + pad2(c.seed) + " · " + c.motif.toUpperCase(), { x: pad, y: h * 0.905, size: h * 0.034, weight: 500, family: MONO, fill: T.ink2 });
+      out += text("COMPANY / OWNER", { x: w - pad, y: h * 0.905, size: h * 0.034, weight: 500, family: MONO, fill: T.ink2, anchor: "end" });
+      return out;
+    }
+    function avatarArt(c) {
+      const w = c.w, h = c.h, R = Math.min(w, h) / 2, r = R * 0.94, cx = w / 2, cy = h / 2;
+      const grad = nid("ag"), clip = nid("ac");
+      let out = '<defs><radialGradient id="' + grad + '" cx="34%" cy="28%" r="82%">' +
+        '<stop offset="0" stop-color="' + c.accent + '" stop-opacity=".30"/>' +
+        '<stop offset=".55" stop-color="' + c.accent + '" stop-opacity=".05"/>' +
+        '<stop offset="1" stop-color="' + T.oled + '" stop-opacity=".55"/></radialGradient>' +
+        '<clipPath id="' + clip + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath></defs>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + c.surface + '"/>';
+      if (photoAny(c)) out += photoLayer(c, { x: cx - r, y: cy - r, w: r * 2, h: r * 2 }, "circle");
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + grad + ')"/>' +
+        '<g clip-path="url(#' + clip + ')">';
+      const rnd = mulberry32(c.seed * 131 + 7);
+      for (let i = 0; i < 4; i++) {
+        const rr = r * (0.34 + i * 0.19), a0 = rnd() * 360;
+        out += '<path d="' + arcPath(cx, cy, rr, a0, a0 + 55 + rnd() * 150) + '" fill="none" stroke="' + (i % 2 ? c.accent2 : c.accent) +
+          '" stroke-opacity="' + (0.14 + rnd() * 0.22).toFixed(2) + '" stroke-width="' + Math.max(1, r * 0.013).toFixed(1) + '" stroke-linecap="round"/>';
+      }
+      out += "</g>";
+      const fs = r * 0.62;
+      out += text(c.mono || "YK", { x: cx, y: cy + fs * 0.35, size: fs, weight: 700, anchor: "middle", max: r * 1.32, tracking: -fs * 0.02 });
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + c.accent + '" stroke-opacity=".55" stroke-width="' + Math.max(1.5, r * 0.018).toFixed(1) + '"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.975) + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".14" stroke-width="' + Math.max(1, r * 0.008).toFixed(1) + '"/>';
+      out += '<path d="' + arcPath(cx, cy, r * 0.90, -148, -58) + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".34" stroke-width="' + Math.max(1, r * 0.012).toFixed(1) + '" stroke-linecap="round"/>';
+      out += '<circle cx="' + (cx + r * 0.60).toFixed(1) + '" cy="' + (cy + r * 0.60).toFixed(1) + '" r="' + (r * 0.13).toFixed(1) + '" fill="' + T.emerald +
+        '" stroke="' + c.surface + '" stroke-width="' + (r * 0.04).toFixed(1) + '"/>';
+      return out;
+    }
+    /* Letterform classes: tall ascenders, descending loops and rounded x-height letters. */
+    function signaturePath(c) {
+      const rnd = mulberry32(c.seed * 97 + c.owner.length * 31 + 7);
+      const chars = Array.from(c.owner.replace(/\s+/g, "")) || ["y"];
+      const left = c.w * 0.075, right = c.w * 0.895, cw = (right - left) / Math.max(1, chars.length);
+      const base = c.h * 0.54, xh = c.h * 0.135, asc = c.h * 0.27, dsc = c.h * 0.11;
+      const tall = /[bdfhklt]/i, desc = /[gjpqyz]/i;
+      const f = (n) => n.toFixed(1);
+      let d = "M" + f(left) + " " + f(base + c.h * 0.02), x = left;
+      for (const ch of chars) {
+        const j = (rnd() - 0.5) * 0.18;
+        if (tall.test(ch)) {
+          d += "C" + f(x + cw * 0.05) + " " + f(base - asc * 0.88) + " " + f(x + cw * 0.11) + " " + f(base - asc * 1.04) + " " + f(x + cw * 0.21) + " " + f(base - asc * 0.94);
+          d += "C" + f(x + cw * 0.29) + " " + f(base - asc * 0.84) + " " + f(x + cw * 0.25) + " " + f(base - xh * 0.9) + " " + f(x + cw * 0.41) + " " + f(base - xh * (0.85 + j));
+        } else if (desc.test(ch)) {
+          d += "C" + f(x + cw * 0.10) + " " + f(base - xh) + " " + f(x + cw * 0.30) + " " + f(base - xh * 1.15) + " " + f(x + cw * 0.44) + " " + f(base - xh * 0.45);
+          d += "C" + f(x + cw * 0.54) + " " + f(base + dsc * 0.35) + " " + f(x + cw * 0.47) + " " + f(base + dsc * 1.1) + " " + f(x + cw * 0.35) + " " + f(base + dsc * 0.95);
+          d += "C" + f(x + cw * 0.24) + " " + f(base + dsc * 0.82) + " " + f(x + cw * 0.33) + " " + f(base + dsc * 0.15) + " " + f(x + cw * 0.53) + " " + f(base - xh * 0.15);
+        } else {
+          d += "C" + f(x + cw * 0.09) + " " + f(base - xh * (1.0 + j)) + " " + f(x + cw * 0.31) + " " + f(base - xh * 1.18) + " " + f(x + cw * 0.47) + " " + f(base - xh * 0.55);
+          d += "C" + f(x + cw * 0.58) + " " + f(base - xh * 0.10) + " " + f(x + cw * 0.50) + " " + f(base - xh * 0.62) + " " + f(x + cw * 0.63) + " " + f(base - xh * (0.72 + j));
+        }
+        d += "C" + f(x + cw * 0.77) + " " + f(base + xh * 0.30) + " " + f(x + cw * 0.92) + " " + f(base + xh * 0.22) + " " + f(x + cw) + " " + f(base - xh * 0.06);
+        x += cw;
+      }
+      d += "C" + f(x - cw * 0.05) + " " + f(base + dsc * 1.7) + " " + f(c.w * 0.58) + " " + f(base + dsc * 2.6) + " " + f(c.w * 0.90) + " " + f(base + dsc * 0.15);
+      return d;
+    }
+    function signatureArt(c) {
+      const w = c.w, h = c.h, d = signaturePath(c), stroke = h * 0.022;
+      let out = c.transparent && !photoGround(c) ? "" : frame(c, c.radius);
+      out += '<path d="' + d + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".12" stroke-width="' + (stroke * 1.45).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      out += '<path d="' + d + '" fill="none" stroke="' + T.ink + '" stroke-width="' + stroke.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      out += '<path d="M' + (w * 0.10).toFixed(1) + " " + (h * 0.80).toFixed(1) + "C" + (w * 0.30).toFixed(1) + " " + (h * 0.75).toFixed(1) + " " + (w * 0.56).toFixed(1) + " " + (h * 0.86).toFixed(1) + " " + (w * 0.80).toFixed(1) + " " + (h * 0.78).toFixed(1) +
+        '" fill="none" stroke="' + c.accent + '" stroke-opacity=".8" stroke-width="' + (h * 0.008).toFixed(1) + '" stroke-linecap="round"/>';
+      out += text(c.owner, { x: w * 0.10, y: h * 0.93, size: h * 0.048, weight: 400, family: MONO, fill: T.ink2, italic: true, tracking: h * 0.006 });
+      out += text(c.company.toUpperCase() + " // " + c.role.toUpperCase(), { x: w * 0.90, y: h * 0.93, size: h * 0.042, weight: 500, family: MONO, fill: T.ink2, anchor: "end" });
+      return out;
+    }
+    function sealArt(c) {
+      const w = c.w, h = c.h, cx = w / 2, cy = h / 2, R = (Math.min(w, h) / 2) * 0.95;
+      let out = "";
+      if (!c.transparent || photoGround(c)) {
+        const g = nid("sl");
+        out += '<defs><radialGradient id="' + g + '" cx="36%" cy="26%" r="78%"><stop offset="0" stop-color="' + T.ink + '" stop-opacity=".13"/><stop offset=".58" stop-color="' + T.ink + '" stop-opacity=".02"/><stop offset="1" stop-color="' + T.oled + '" stop-opacity=".52"/></radialGradient></defs>';
+        if (!c.transparent) out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * 1.02).toFixed(1) + '" fill="' + c.surface + '"/>';
+        if (photoGround(c)) out += photoLayer(c, { x: cx - R * 1.02, y: cy - R * 1.02, w: R * 2.04, h: R * 2.04 }, "circle");
+        out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * 1.02).toFixed(1) + '" fill="url(#' + g + ')"/>';
+      }
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R.toFixed(1) + '" fill="none" stroke="' + c.accent + '" stroke-opacity=".65" stroke-width="' + (R * 0.018).toFixed(1) + '"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * 0.80).toFixed(1) + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".18" stroke-width="1.5"/>';
+      if (photoMark(c)) out += photoLayer(c, { x: cx - R * 0.46, y: cy - R * 0.46, w: R * 0.92, h: R * 0.92 }, "circle");
+      let ticks = "";
+      for (let i = 0; i < 72; i++) {
+        const a = i * 5, long = i % 6 === 0;
+        const p0 = polar(cx, cy, R * 0.84, a), p1 = polar(cx, cy, R * (long ? 0.91 : 0.875), a);
+        ticks += '<line x1="' + p0[0].toFixed(1) + '" y1="' + p0[1].toFixed(1) + '" x2="' + p1[0].toFixed(1) + '" y2="' + p1[1].toFixed(1) +
+          '" stroke="' + c.accent + '" stroke-opacity="' + (long ? 0.55 : 0.24) + '" stroke-width="' + (long ? 2 : 1) + '" stroke-linecap="round"/>';
+      }
+      out += ticks;
+      const Rt = R * 0.695, Rb = R * 0.655, top = nid("tp"), bottom = nid("bp");
+      out += '<defs><path id="' + top + '" d="M' + (cx - Rt).toFixed(1) + " " + cy + "A" + Rt.toFixed(1) + " " + Rt.toFixed(1) + " 0 1,1 " + (cx + Rt).toFixed(1) + " " + cy + '" fill="none"/>' +
+        '<path id="' + bottom + '" d="M' + (cx - Rb).toFixed(1) + " " + cy + "A" + Rb.toFixed(1) + " " + Rb.toFixed(1) + " 0 1,0 " + (cx + Rb).toFixed(1) + " " + cy + '" fill="none"/></defs>';
+      out += '<text font-family="' + MONO + '" font-size="' + (R * 0.085).toFixed(1) + '" font-weight="600" fill="' + T.ink + '" letter-spacing="' + (R * 0.006).toFixed(1) + '">' +
+        '<textPath href="#' + top + '" startOffset="50%" text-anchor="middle">' + esc(c.company.toUpperCase()) + "</textPath></text>";
+      out += '<text font-family="' + MONO + '" font-size="' + (R * 0.055).toFixed(1) + '" font-weight="500" fill="' + T.ink2 + '" letter-spacing="' + (R * 0.003).toFixed(1) + '">' +
+        '<textPath href="#' + bottom + '" startOffset="50%" text-anchor="middle">' + esc("OWNER · " + c.owner.toUpperCase()) + "</textPath></text>";
+      out += '<circle cx="' + (cx - Rt).toFixed(1) + '" cy="' + cy + '" r="' + (R * 0.016).toFixed(1) + '" fill="' + c.accent + '"/>';
+      out += '<circle cx="' + (cx + Rt).toFixed(1) + '" cy="' + cy + '" r="' + (R * 0.016).toFixed(1) + '" fill="' + c.accent + '"/>';
+      const fs = R * 0.30;
+      out += text(c.mono || "GL", { x: cx, y: cy + fs * 0.34, size: fs, weight: 700, anchor: "middle", max: R * 0.9, tracking: -fs * 0.02 });
+      out += '<path d="M' + (cx - R * 0.24).toFixed(1) + " " + (cy + R * 0.30).toFixed(1) + "H" + (cx + R * 0.24).toFixed(1) + '" stroke="' + c.accent + '" stroke-opacity=".5"/>';
+      out += text("EST · MMXXVI", { x: cx, y: cy + R * 0.40, size: R * 0.058, weight: 500, family: MONO, fill: T.ink2, anchor: "middle", tracking: R * 0.004 });
+      return out;
+    }
+    function cardArt(c) {
+      const w = c.w, h = c.h, pad = w * 0.065, tile = h * 0.175;
+      let out = frame(c, c.radius);
+      out += '<rect x="0" y="0" width="' + (w * 0.010).toFixed(1) + '" height="' + h + '" rx="' + c.radius + '" fill="' + c.accent + '"/>';
+      out += markIn(c, pad, pad, tile, true);
+      out += text(c.company.toUpperCase(), { x: w - pad, y: pad + tile * 0.52, size: h * 0.030, weight: 600, family: MONO, fill: T.ink2, anchor: "end", tracking: h * 0.003 });
+      out += text("EST · OWNER", { x: w - pad, y: pad + tile * 0.86, size: h * 0.026, weight: 500, family: MONO, fill: c.accent, anchor: "end", tracking: h * 0.002 });
+      out += '<path d="M' + pad + " " + (h * 0.44).toFixed(1) + "H" + (w - pad) + '" stroke="' + T.ink + '" stroke-opacity=".14"/>';
+      out += '<circle cx="' + (pad + h * 0.012).toFixed(1) + '" cy="' + (h * 0.44).toFixed(1) + '" r="' + (h * 0.010).toFixed(1) + '" fill="' + c.accent + '"/>';
+      out += text(c.owner, { x: pad, y: h * 0.60, size: h * 0.098, weight: 700, max: w * 0.72, tracking: -h * 0.003 });
+      out += text(c.role, { x: pad, y: h * 0.675, size: h * 0.038, weight: 500, family: MONO, fill: c.accent, max: w * 0.55 });
+      const contacts = ["hello@groovelabs.dev", "@" + c.owner.toLowerCase().replace(/\s+/g, ""), "groovelabs.dev"];
+      contacts.forEach((row, i) => {
+        out += text(row, { x: pad, y: h * (0.785 + i * 0.062), size: h * 0.033, weight: 400, family: MONO, fill: T.ink2 });
+      });
+      out += text("SEED " + pad2(c.seed) + " · " + c.motif.toUpperCase(), { x: w - pad, y: h * 0.905, size: h * 0.026, weight: 500, family: MONO, fill: T.ink2, anchor: "end" });
+      out += '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="' + c.radius + '" fill="none" stroke="' + T.ink + '" stroke-opacity=".10"/>';
+      return out;
+    }
+    function emailsigArt(c) {
+      const w = c.w, h = c.h, av = h * 0.46, pad = h * 0.16;
+      let out = c.transparent && !photoGround(c) ? "" : frame(c, c.radius);
+      const clip = nid("ec"), grad = nid("eg");
+      out += '<defs><clipPath id="' + clip + '"><circle cx="' + (pad + av / 2) + '" cy="' + (h / 2) + '" r="' + (av / 2) + '"/></clipPath>' +
+        '<radialGradient id="' + grad + '" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="' + c.accent + '" stop-opacity=".28"/><stop offset="1" stop-color="' + T.oled + '" stop-opacity=".5"/></radialGradient></defs>' +
+        '<circle cx="' + (pad + av / 2) + '" cy="' + (h / 2) + '" r="' + (av / 2) + '" fill="' + T.elevated + '"/>';
+      if (photoMark(c)) out += photoLayer(c, { x: pad, y: (h - av) / 2, w: av, h: av }, "circle");
+      out += '<circle cx="' + (pad + av / 2) + '" cy="' + (h / 2) + '" r="' + (av / 2) + '" fill="url(#' + grad + ')"/>' +
+        '<g clip-path="url(#' + clip + ')">' +
+        '<path d="' + arcPath(pad + av / 2, h / 2, av * 0.34, 20, 200) + '" fill="none" stroke="' + c.accent2 + '" stroke-opacity=".4" stroke-width="' + (av * 0.02).toFixed(1) + '"/>' +
+        "</g>" +
+        text(c.mono || "YK", { x: pad + av / 2, y: h / 2 + av * 0.16, size: av * 0.42, weight: 700, anchor: "middle", max: av * 0.8 }) +
+        '<circle cx="' + (pad + av / 2) + '" cy="' + (h / 2) + '" r="' + (av / 2) + '" fill="none" stroke="' + c.accent + '" stroke-opacity=".5" stroke-width="2"/>';
+      const rx = pad + av + h * 0.16;
+      out += '<rect x="' + (rx - h * 0.07).toFixed(1) + '" y="' + (h * 0.22).toFixed(1) + '" width="' + (h * 0.008).toFixed(1) + '" height="' + (h * 0.56).toFixed(1) +
+        '" rx="' + (h * 0.004).toFixed(1) + '" fill="' + c.accent + '"/>';
+      out += text(c.owner, { x: rx, y: h * 0.38, size: h * 0.115, weight: 700, max: w - rx - pad, tracking: -h * 0.003 });
+      out += text(c.role, { x: rx, y: h * 0.50, size: h * 0.056, weight: 500, family: MONO, fill: c.accent, max: w - rx - pad });
+      out += text(c.company + " · hello@groovelabs.dev", { x: rx, y: h * 0.62, size: h * 0.050, weight: 400, family: MONO, fill: T.ink2, max: w - rx - pad });
+      out += text(c.tagline, { x: rx, y: h * 0.73, size: h * 0.050, weight: 400, fill: T.ink2, max: w - rx - pad });
+      out += '<path d="M' + rx + " " + (h * 0.84).toFixed(1) + "H" + (w - pad) + '" stroke="' + c.accent + '" stroke-opacity=".35"/>';
+      return out;
+    }
+    function tileArt(c) {
+      const w = c.w, h = c.h, u = Math.min(w, h), r = u * 0.225, size = u * 0.60;
+      const bare = { ...c, bare: true, w: u, h: u };
+      let out = "";
+      const g = nid("tg"), gl = nid("tgo");
+      out += '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + T.ink + '" stop-opacity=".16"/><stop offset=".5" stop-color="' + T.ink + '" stop-opacity="0"/>' +
+        '<stop offset="1" stop-color="' + T.oled + '" stop-opacity=".50"/></linearGradient>' +
+        '<radialGradient id="' + gl + '" cx="32%" cy="22%" r="72%"><stop offset="0" stop-color="' + c.accent + '" stop-opacity=".30"/><stop offset="1" stop-color="' + c.accent + '" stop-opacity="0"/></radialGradient></defs>' +
+        '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + c.surface + '"/>';
+      if (photoGround(c)) out += photoLayer(c, { x: 0, y: 0, w: w, h: h, r: r }, "rect");
+      out += '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="url(#' + gl + ')"/>' +
+        '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="url(#' + g + ')"/>';
+      out += markIn(bare, (w - size) / 2, (h - size) / 2, size);
+      out += '<rect x="2" y="2" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="' + (r - 2) + '" fill="none" stroke="' + c.accent + '" stroke-opacity=".34" stroke-width="2"/>';
+      return out;
+    }
+
+    const ART = {
+      badge: badgeArt, plaque: plaqueArt, icon: iconArt, wordmark: wordmarkArt, banner: bannerArt,
+      wallpaper: wallpaperArt, sticker: stickerArt, lockup: lockupArt, avatar: avatarArt,
+      signature: signatureArt, seal: sealArt, card: cardArt, emailsig: emailsigArt, tile: tileArt
+    };
+
+    /* ── resolve + build ────────────────────────────────────── */
+    const currentAsset = () => ASSET_BY_ID.get(state.itemId) || ASSETS[0];
+
+    function itemStyle(key) {
+      const it = itemState(state.itemId);
+      if (key === "motif") return it.overrides.motif || state.identity.motif;
+      if (key === "radius") return it.overrides.radius != null ? it.overrides.radius : currentAsset().radius;
+      if (key === "textScale") return it.overrides.textScale != null ? it.overrides.textScale : 1;
+      if (key === "glyphOn") return it.overrides.glyphOn != null ? it.overrides.glyphOn : true;
+      return it.overrides[key] != null ? it.overrides[key] : state.identity[key];
+    }
+
+    function resolve() {
+      const a = currentAsset(), it = itemState(a.id), id = state.identity;
+      const kit = a.group === "kit";
+      const w = kit ? a.w : Math.round(clamp(num(it.width, a.w), 128, 2400));
+      const h = kit ? a.h : Math.round(clamp(num(it.height, a.h), 64, 2400));
+      return {
+        asset: a,
+        kit,
+        w,
+        h,
+        radius: Math.round(clamp(num(itemStyle("radius"), a.radius), 0, 300)),
+        accent: itemStyle("accent"),
+        accent2: id.accent2,
+        surface: itemStyle("surface"),
+        motif: itemStyle("motif"),
+        pattern: it.pattern || "none",
+        depth: clamp(num(itemStyle("depth"), id.depth), 0, 100),
+        textScale: clamp(num(itemStyle("textScale"), 1), 0.6, 1.6),
+        glyphOn: !!itemStyle("glyphOn"),
+        glyph: it.glyph,
+        transparent: !!it.transparent,
+        label: (kit ? id.company : it.label).trim() || a.name,
+        subtitle: kit ? id.tagline : (it.subtitle || ""),
+        company: id.company,
+        owner: id.owner,
+        role: id.role,
+        tagline: id.tagline,
+        seed: num(id.seed, 21),
+        mono: initialsOf(id.owner, 2),
+        photo: state.photo,
+        photoPlacement: it.photoPlacement || "ground",
+        markAvailable: HAS_MARK[a.kind] !== false
+      };
+    }
+
+    function buildSVG() {
+      const c = resolve();
+      uid = 0;
+      const art = ART[c.asset.kind] || badgeArt;
+      const body = art(c);
+      const title = c.asset.name + " — " + (c.kit ? c.company + " / " + c.owner : c.label);
+      const words = [
+        c.asset.name + ", " + c.w + " × " + c.h + " px.",
+        hexName(ACCENTS, c.accent) + " accent on a " + hexName(SURFACES, c.surface) + " surface.",
+        c.pattern && c.pattern !== "none" ? c.pattern + " texture, seed " + c.seed + "." : "Seed " + c.seed + ".",
+        c.photo.data ? "Photo meshed into the " + (c.photoPlacement === "both" ? "ground and mark" : c.photoPlacement) + "." : "Generated vector artwork."
+      ];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + c.w + '" height="' + c.h + '" viewBox="0 0 ' + c.w + " " + c.h +
+        '" role="img" aria-labelledby="art-title art-desc"><title id="art-title">' + esc(title) + '</title><desc id="art-desc">' +
+        esc(words.join(" ")) + "</desc>" + body + "</svg>";
+    }
+
+    /* ── brief ──────────────────────────────────────────────── */
+    function brief() {
+      const c = resolve(), a = c.asset, it = itemState(a.id);
+      const bits = [];
+      const lines = [];
+      const noun = {
+        badge: "connection pill", plaque: "name plaque", icon: "square mark", wordmark: "horizontal wordmark",
+        wallpaper: "wallpaper", sticker: "circular emblem", banner: "banner", lockup: "company lockup",
+        avatar: "circular avatar", signature: "signature", seal: "monogram seal", card: "calling card",
+        emailsig: "email signature", tile: "app tile"
+      }[a.kind] || "graphic";
+      lines.push("Make a " + noun + " named “" + a.name + "” at " + c.w + " × " + c.h + " px as inline SVG.");
+      const brandAccent = state.identity.accent, brandSurface = state.identity.surface;
+      if (c.accent !== brandAccent) bits.push(hexName(ACCENTS, c.accent) + " instead of the brand accent");
+      if (c.surface !== brandSurface) bits.push("a " + hexName(SURFACES, c.surface) + " surface");
+      if (c.motif !== state.identity.motif) bits.push("the " + c.motif + " motif");
+      if (c.pattern && c.pattern !== "none") bits.push("a " + c.pattern + " texture at about 12% accent opacity");
+      if (c.radius !== a.radius) bits.push(Math.round(c.radius) + "px corners");
+      if (Math.abs(c.textScale - 1) > 0.01) bits.push("type at " + Math.round(c.textScale * 100) + "% of the base scale");
+      if (c.depth >= 88) bits.push("a pronounced machined bevel");
+      else if (c.depth <= 40) bits.push("near-flat panels with only a hairline edge");
+      if (c.transparent) bits.push("a transparent background");
+      if (!c.glyphOn && a.group === "lab") bits.push("no glyph, type only");
+      if (bits.length) lines.push("Use " + bits.join(", ") + ".");
+      lines.push("Set the headline “" + c.label + "”" + (c.subtitle ? " over the line “" + c.subtitle + "”" : "") +
+        " in SF Pro, with SF Mono for the metadata only.");
+      if (state.photo.data) {
+        const p = state.photo;
+        const where = c.photoPlacement === "both" ? "the plate and inside the mark"
+          : c.photoPlacement === "mark" ? "inside the mark" : c.photoPlacement === "off" ? "nowhere on this item" : "the plate";
+        lines.push("Mesh the supplied photo into " + where + ", " + p.fit + "-fitted at " + Math.round(p.zoom * 100) + "% zoom, focal " +
+          Math.round(p.fx * 100) + "% / " + Math.round(p.fy * 100) + "%, " + Math.round(p.opacity * 100) + "% opacity" +
+          (p.blend !== "normal" ? ", " + p.blend + " blend" : "") +
+          (p.tint ? ", duotoned from " + hexName(ACCENTS, p.tintA) + " to " + hexName(SURFACES, p.tintB) : ", in full colour") +
+          ". Keep the type on top of it at full contrast.");
+      }
+      lines.push("Keep every value on the canonical token set; no new hues, no gradients in the type.");
+      return lines.join("\n\n");
+    }
+
+    /* ── render ─────────────────────────────────────────────── */
+    let previewURL = null;
+    let currentSVG = "", currentW = 0, currentH = 0;
+
+    function render() {
+      let c, svg;
+      try {
+        c = resolve();
+        svg = buildSVG();
+      } catch (error) {
+        setStatus("Could not build this artwork: " + (error && error.message ? error.message : "unknown error") +
+          ". Reset the item and try again.", true);
+        return;
+      }
+      currentSVG = svg;
+      currentW = c.w;
+      currentH = c.h;
+      const old = previewURL;
+      previewURL = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
+      const img = $("preview");
+      img.onload = function () { if (old) URL.revokeObjectURL(old); };
+      img.onerror = function () {
+        if (old) URL.revokeObjectURL(old);
+        setStatus("The preview could not be drawn. Reset the item, or export the SVG to inspect it.", true);
+      };
+      img.setAttribute("width", String(c.w));
+      img.setAttribute("height", String(c.h));
+      img.src = previewURL;
+      img.alt = c.asset.name + " preview: " + c.label + (c.photo.data ? ", with photo" : "");
+      $("stage-title").textContent = c.asset.name;
+      $("stage-sub").textContent = (c.kit ? state.identity.company + " / " + state.identity.owner : c.label) +
+        " · " + (c.asset.group === "kit" ? "brand kit" : "asset lab");
+      $("dimensions").textContent = c.w + " × " + c.h + " px";
+      const photoChip = $("photo-chip");
+      photoChip.hidden = !state.photo.data;
+      if (state.photo.data) {
+        photoChip.textContent = c.photoPlacement === "off" ? "Photo off here"
+          : c.photoPlacement === "both" ? "Photo · ground + mark" : c.photoPlacement === "mark" ? "Photo · mark" : "Photo · ground";
+      }
+      $("stage-note").textContent = Math.round((c.w * c.h) / 1000) + "k px · " + hexName(ACCENTS, c.accent) +
+        (c.photo.data && c.photoPlacement !== "off" ? " · photo meshed" : "");
+      $("svg-source").value = currentSVG;
+      $("brief-text").textContent = brief();
+      const scale = state.scale;
+      const oversized = c.w * c.h * scale * scale > 32000000;
+      /* Never leave a click with no answer: the button stays live and the
+         export explains itself when the size is past the 32 MP cap. */
+      if (!exporting) $("download-png").disabled = false;
+      $("png-scale").value = String(scale);
+      $("png-scale").title = oversized ? "This size is over 32 million pixels" : "";
+      $("stats").innerHTML =
+        "<div><dt>Output</dt><dd>" + c.w + "×" + c.h + "</dd></div>" +
+        "<div><dt>Ratio</dt><dd>" + (c.w / c.h).toFixed(2) + ":1</dd></div>" +
+        "<div><dt>PNG " + scale + "×</dt><dd>" + c.w * scale + "×" + c.h * scale + (oversized ? " · too large" : "") + "</dd></div>" +
+        "<div><dt>Identity</dt><dd>seed " + pad2(c.seed) + "</dd></div>" +
+        "<div><dt>Item</dt><dd>" + c.asset.id + "</dd></div>" +
+        "<div><dt>Photo</dt><dd>" + (state.photo.data ? state.photo.w + "×" + state.photo.h : "none") + "</dd></div>";
+      $("id-tag").textContent = "seed " + pad2(c.seed);
+      $("item-tag").textContent = c.asset.id;
+      $("photo-tag").textContent = state.photo.data ? (c.photoPlacement === "off" ? "off here" : "meshed") : "none";
+      $("photo-name").textContent = state.photo.data ? state.photo.name : "No photo loaded";
+      $("photo-dims").textContent = state.photo.data
+        ? state.photo.w + " × " + state.photo.h + " px · " + (state.photo.tint ? "duotone" : "full colour")
+        : "Add one to mesh it into the artwork";
+      const pv = $("photo-pv");
+      pv.innerHTML = state.photo.data ? '<img alt="" src="' + state.photo.data + '">' : "none";
+      $("photo-clear").disabled = photoBusy || !state.photo.data;
+      document.querySelectorAll("#catalog .catalog-item").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.id === c.asset.id));
+      });
+      markOverrides();
+      updateItemNote();
+    }
+
+    function markOverrides() {
+      const it = itemState(state.itemId);
+      document.querySelectorAll('[data-bind^="it."]').forEach((el) => {
+        const key = el.dataset.bind.split(".")[1];
+        if (!OVERRIDE_KEYS.includes(key)) return;
+        const field = el.closest(".field");
+        if (field) field.classList.toggle("overridden", Object.prototype.hasOwnProperty.call(it.overrides, key));
+      });
+    }
+
+    /* ── control sync ───────────────────────────────────────── */
+    function fmtOut(el, value) {
+      const step = el.step ? Number(el.step) : 1;
+      if (step < 1) return Number(value).toFixed(2);
+      return String(value);
+    }
+    function syncControls() {
+      const it = itemState(state.itemId);
+      document.querySelectorAll("[data-bind]").forEach((el) => {
+        const [scope, key] = el.dataset.bind.split(".");
+        let value;
+        if (scope === "id") value = state.identity[key];
+        else if (scope === "photo") value = state.photo[key];
+        else if (scope === "it") {
+          if (OVERRIDE_KEYS.includes(key)) {
+            const followsBrand = ["accent", "surface", "motif"].includes(key);
+            value = it.overrides[key] != null ? it.overrides[key] : (followsBrand ? "" : itemStyle(key));
+          } else value = it[key];
+        }
+        if (el.type === "checkbox") el.checked = !!value;
+        else el.value = value;
+        if (el.dataset.out) {
+          const out = $(el.dataset.out);
+          if (out) out.textContent = fmtOut(el, el.type === "checkbox" ? value : el.value);
+        }
+      });
+      $("o-radius").textContent = Math.round(itemStyle("radius")) + "px";
+      updateItemNote();
+      if (!state.photo.data) $("photo-chip").hidden = true;
+      setWhenVisibility();
+    }
+
+    function updateItemNote() {
+      const it = itemState(state.itemId);
+      const detached = OVERRIDE_KEYS.filter((k) => Object.prototype.hasOwnProperty.call(it.overrides, k));
+      $("item-note").textContent = detached.length
+        ? "Detached from the brand: " + detached.join(", ") + ". “Follow brand again” clears them."
+        : "This item follows the brand identity in every field. Change one below to detach just that field.";
+    }
+
+    /* ── catalog ────────────────────────────────────────────── */
+    const thumbCache = new Map();
+    let thumbTimer = 0;
+    function scheduleThumbs() {
+      clearTimeout(thumbTimer);
+      thumbTimer = setTimeout(refreshThumbs, 120);
+    }
+
+    function thumbFor(a) {
+      if (thumbCache.size > 240) thumbCache.clear();
+      if (a.group === "kit") {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          (KIND_GLYPH[a.kind] || KIND_GLYPH.badge) + "</svg>";
+      }
+      const key = [a.id, state.identity.motif, state.identity.accent, state.identity.accent2, state.identity.seed, state.identity.surface, state.identity.owner].join("|");
+      if (thumbCache.has(key)) return thumbCache.get(key);
+      uid = 0;
+      const c = {
+        accent: state.identity.accent, accent2: state.identity.accent2, surface: state.identity.surface,
+        motif: a.motif || state.identity.motif, seed: num(state.identity.seed, 21), mono: initialsOf(state.identity.owner, 2), bare: true
+      };
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64">' +
+        '<rect width="100" height="100" fill="' + state.identity.surface + '"/>' +
+        '<g transform="translate(8 8) scale(.84)">' + motifContent(c) + "</g></svg>";
+      const uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      thumbCache.set(key, '<img alt="" src="' + uri + '">');
+      return thumbCache.get(key);
+    }
+
+    function buildCatalog() {
+      const host = $("catalog");
+      host.innerHTML = "";
+      ASSETS.forEach((a) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "catalog-item";
+        b.dataset.id = a.id;
+        b.dataset.group = a.group;
+        b.dataset.kind = a.kind;
+        b.setAttribute("aria-pressed", "false");
+        b.setAttribute("aria-label", "Edit " + a.name);
+        b.innerHTML = '<span class="thumb" aria-hidden="true">' + thumbFor(a) + "</span>" +
+          '<span class="meta"><strong>' + esc(a.name) + "</strong><small>" + a.w + "×" + a.h + "</small></span>";
+        b.addEventListener("click", () => selectItem(a.id));
+        host.append(b);
+      });
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const q = state.query.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll("#catalog .catalog-item").forEach((b) => {
+        const a = ASSET_BY_ID.get(b.dataset.id);
+        const f = state.filter;
+        const inFilter = f === "all" ? true
+          : f === "kit" ? b.dataset.group === "kit"
+            : f === "wide" ? ["banner", "wallpaper"].includes(b.dataset.kind)
+              : b.dataset.group === "lab" && !["banner", "wallpaper"].includes(b.dataset.kind);
+        const hit = !q || a.name.toLowerCase().includes(q) || a.id.includes(q) || a.kind.includes(q);
+        b.hidden = !(inFilter && hit);
+        if (!b.hidden) shown += 1;
+      });
+      $("catalog-count").textContent = String(shown);
+      const empty = document.getElementById("catalog-empty");
+      if (!shown && !empty) {
+        const p = document.createElement("p");
+        p.className = "catalog-empty";
+        p.id = "catalog-empty";
+        p.textContent = "No deliverable matches that search.";
+        $("catalog").after(p);
+      } else if (shown && empty) {
+        empty.remove();
+      }
+    }
+
+    function refreshThumbs() {
+      thumbCache.clear();
+      document.querySelectorAll("#catalog .catalog-item").forEach((b) => {
+        const a = ASSET_BY_ID.get(b.dataset.id);
+        const thumb = b.querySelector(".thumb");
+        if (thumb) thumb.innerHTML = thumbFor(a);
+      });
+    }
+
+    /* ── identity, selection, presets ───────────────────────── */
+    function selectItem(id) {
+      const a = ASSET_BY_ID.get(id);
+      if (!a) return;
+      state.itemId = id;
+      itemState(id);
+      syncControls();
+      render();
+      setStatus("Editing " + a.name + ".");
+    }
+
+    function buildPresets() {
+      const host = $("presets");
+      host.innerHTML = "";
+      PRESETS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "preset";
+        b.textContent = p.name;
+        b.addEventListener("click", () => {
+          Object.assign(state.identity, p.patch);
+          syncControls();
+          refreshThumbs();
+          render();
+          setStatus(p.name + " identity applied to every item that follows the brand.");
+        });
+        host.append(b);
+      });
+    }
+
+    function setStatus(msg, error) {
+      const el = $("status");
+      el.textContent = msg;
+      el.dataset.error = String(!!error);
+    }
+
+    /* ── files ──────────────────────────────────────────────── */
+    function download(url, name) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    function fileBase() {
+      const c = resolve();
+      const who = c.kit ? c.company + "-" + c.owner : c.label;
+      return (who + "-" + c.asset.id).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "asset";
+    }
+    function exportSVG() {
+      try {
+        download(URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" })), fileBase() + ".svg");
+        setStatus("SVG downloaded · " + currentW + " × " + currentH + " px, vector, editable.");
+      } catch (error) {
+        setStatus("The SVG could not be prepared in this browser: " + error.message + ".", true);
+      }
+    }
+
+    /* Every step of the raster path settles exactly once: load, encode, or a
+       named failure. Nothing can hang with the button busy and no message. */
+    function loadSvgImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        let settled = false;
+        const finish = (fn, value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          fn(value);
+        };
+        const timer = setTimeout(() => finish(reject, new Error("the renderer did not finish within 15 seconds")), 15000);
+        img.onload = () => finish(resolve, img);
+        img.onerror = () => finish(reject, new Error("the browser could not read the generated SVG"));
+        img.src = url;
+      });
+    }
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error("the PNG encoder did not answer within 15 seconds"));
+        }, 15000);
+        try {
+          canvas.toBlob((blob) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (blob && blob.size) resolve(blob);
+            else reject(new Error("the PNG encoder returned an empty file"));
+          }, "image/png");
+        } catch (error) {
+          settled = true;
+          clearTimeout(timer);
+          reject(error);
+        }
+      });
+    }
+
+    let exporting = false;
+    async function exportPNG() {
+      if (exporting) {
+        setStatus("A PNG is already rendering; give it a moment.", true);
+        return;
+      }
+      const scale = state.scale;
+      const w = currentW, h = currentH;
+      if (!w || !h || !currentSVG) {
+        setStatus("There is no artwork to export yet. Pick a deliverable first.", true);
+        return;
+      }
+      if (w * h * scale * scale > 32000000) {
+        setStatus("That is " + Math.round((w * h * scale * scale) / 1000000) + " million pixels; the cap is 32 million. Lower the PNG scale or the canvas.", true);
+        return;
+      }
+      exporting = true;
+      const btn = $("download-png");
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.textContent = "Rendering…";
+      setStatus("Rendering " + scale + "× PNG…");
+      const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
+      try {
+        const src = await loadSvgImage(url);
+        const canvas = document.createElement("canvas");
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("this browser would not open a 2D canvas");
+        ctx.imageSmoothingQuality = "high";
+        try {
+          ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        } catch (error) {
+          throw new Error("the SVG could not be drawn onto the canvas (" + error.message + ")");
+        }
+        const blob = await canvasToBlob(canvas);
+        download(URL.createObjectURL(blob), fileBase() + "-" + scale + "x.png");
+        setStatus(scale + "× PNG downloaded · " + canvas.width + " × " + canvas.height + " px.");
+      } catch (error) {
+        setStatus("PNG export failed: " + (error && error.message ? error.message : "unknown error") +
+          ". The SVG export still works.", true);
+      } finally {
+        URL.revokeObjectURL(url);
+        exporting = false;
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+        btn.textContent = label;
+      }
+    }
+
+    function saveProject() {
+      const project = {
+        format: "ivisualstudio-studio",
+        version: 4,
+        savedAt: new Date().toISOString(),
+        identity: state.identity,
+        photo: state.photo,
+        items: state.items,
+        itemId: state.itemId,
+        scale: state.scale
+      };
+      download(URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" })), "ivisualstudio-bench-v4.json");
+      setStatus("Project saved · identity, photo and every item override.");
+    }
+
+    const PHOTO_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+    const MOTIFS = ["groove", "orbit", "pulse", "monogram", "sigil"];
+    const OVERRIDE_TYPES = { accent: "string", surface: "string", motif: "string", radius: "number", textScale: "number", depth: "number", glyphOn: "boolean" };
+
+    /* A project file is untrusted input: keep only known ids, known tokens,
+       known keys and right types. Anything else is dropped, not rendered. */
+    function normaliseProject(data) {
+      if (!data || typeof data !== "object" || data.format !== "ivisualstudio-studio") return null;
+      const identity = { ...IDENTITY_DEFAULTS };
+      if (data.identity && typeof data.identity === "object") {
+        Object.keys(IDENTITY_DEFAULTS).forEach((key) => {
+          const value = data.identity[key];
+          if (typeof value !== typeof IDENTITY_DEFAULTS[key] || value === "") return;
+          if (key === "motif" && !MOTIFS.includes(value)) return;
+          if (key === "accent" && !ACCENTS.some((entry) => entry[0] === value)) return;
+          if (key === "accent2" && !ACCENTS.some((entry) => entry[0] === value)) return;
+          if (key === "surface" && !SURFACES.some((entry) => entry[0] === value)) return;
+          if (key === "seed") { identity.seed = clamp(num(value, 21), 1, 99); return; }
+          if (key === "depth") { identity.depth = clamp(num(value, 78), 0, 100); return; }
+          identity[key] = value.slice(0, 120);
+        });
+      }
+      const photo = { ...PHOTO_DEFAULTS };
+      if (data.photo && typeof data.photo === "object") {
+        Object.keys(PHOTO_DEFAULTS).forEach((key) => {
+          if (key === "data" || key === "name") return;
+          if (typeof data.photo[key] === typeof PHOTO_DEFAULTS[key]) photo[key] = data.photo[key];
+        });
+        if (!BLENDS.includes(photo.blend)) photo.blend = PHOTO_DEFAULTS.blend;
+        if (!ACCENTS.some((entry) => entry[0] === photo.tintA)) photo.tintA = PHOTO_DEFAULTS.tintA;
+        if (!SURFACES.some((entry) => entry[0] === photo.tintB)) photo.tintB = PHOTO_DEFAULTS.tintB;
+        photo.opacity = clamp(num(photo.opacity, PHOTO_DEFAULTS.opacity), 0.05, 1);
+        photo.zoom = clamp(num(photo.zoom, 1), 1, 3);
+        photo.fx = clamp(num(photo.fx, 0.5), 0, 1);
+        photo.fy = clamp(num(photo.fy, 0.45), 0, 1);
+        const raw = String(data.photo.data || "");
+        if (PHOTO_DATA.test(raw)) {
+          photo.data = raw;
+          photo.name = String(data.photo.name || "photo").slice(0, 120);
+          photo.w = Math.max(1, num(data.photo.w, 1));
+          photo.h = Math.max(1, num(data.photo.h, 1));
+        }
+      }
+      const items = {};
+      const source = data.items && typeof data.items === "object" ? data.items : {};
+      Object.keys(source).forEach((id) => {
+        const raw = source[id];
+        if (!ASSET_BY_ID.has(id) || !raw || typeof raw !== "object") return;
+        const next = freshItem(ASSET_BY_ID.get(id));
+        ["label", "subtitle", "glyph", "photoPlacement"].forEach((key) => {
+          if (typeof raw[key] === "string") next[key] = raw[key].slice(0, 160);
+        });
+        if (["ground", "mark", "both", "off"].includes(next.photoPlacement) === false) next.photoPlacement = "ground";
+        if (Number.isFinite(Number(raw.width))) next.width = clamp(num(raw.width, next.width), 128, 2400);
+        if (Number.isFinite(Number(raw.height))) next.height = clamp(num(raw.height, next.height), 64, 2400);
+        if (typeof raw.transparent === "boolean") next.transparent = raw.transparent;
+        if (raw.overrides && typeof raw.overrides === "object") {
+          OVERRIDE_KEYS.forEach((key) => {
+            const value = raw.overrides[key];
+            if (value == null || typeof value !== OVERRIDE_TYPES[key]) return;
+            if (key === "accent" && !ACCENTS.some((entry) => entry[0] === value)) return;
+            if (key === "surface" && !SURFACES.some((entry) => entry[0] === value)) return;
+            if (key === "motif" && !MOTIFS.includes(value)) return;
+            next.overrides[key] = value;
+          });
+        }
+        items[id] = next;
+      });
+      return {
+        identity,
+        photo,
+        items,
+        itemId: ASSET_BY_ID.has(data.itemId) ? data.itemId : null,
+        scale: [2, 4, 8].includes(Number(data.scale)) ? Number(data.scale) : null
+      };
+    }
+
+    function loadProject(file) {
+      if (!file) { setStatus("No project file was chosen.", true); return; }
+      if (file.size > 8 * 1024 * 1024) {
+        setStatus("That project is larger than 8 MB, so nothing was loaded.", true);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => setStatus("The project file could not be read from disk.", true);
+      reader.onabort = () => setStatus("Reading the project was interrupted; nothing changed.", true);
+      reader.onload = () => {
+        let data;
+        try {
+          data = JSON.parse(String(reader.result));
+        } catch (error) {
+          setStatus("That file is not valid JSON, so nothing was loaded.", true);
+          return;
+        }
+        const loaded = normaliseProject(data);
+        if (!loaded) {
+          setStatus("That file is not a bench project, so nothing was loaded.", true);
+          return;
+        }
+        if (loaded.itemId) state.itemId = loaded.itemId;
+        if (loaded.scale) state.scale = loaded.scale;
+        state.identity = loaded.identity;
+        state.items = loaded.items;
+        state.photo = loaded.photo;
+        /* Count before rendering: render adds the current item to the map. */
+        const restored = Object.keys(loaded.items).length;
+        syncControls();
+        refreshThumbs();
+        render();
+        const offered = Object.keys(data.items && typeof data.items === "object" ? data.items : {}).length;
+        const skipped = Math.max(0, offered - restored);
+        setStatus("Project opened · " + restored + (restored === 1 ? " item" : " items") + " restored" +
+          (skipped ? ", " + skipped + " unknown or invalid entr" + (skipped === 1 ? "y" : "ies") + " ignored" : "") + ".");
+      };
+      reader.readAsText(file);
+    }
+
+    /* Downscale once so the embedded data URI stays workable. Every path either
+       replaces the photo or says why it did not, and a failure restores the
+       previous photo instead of leaving half-loaded state behind. */
+    let ingestToken = 0;
+    let photoBusy = false;
+    function setPhotoBusy(busy) {
+      photoBusy = !!busy;
+      $("photo-file").disabled = photoBusy;
+      $("photo-clear").disabled = photoBusy || !state.photo.data;
+    }
+
+    function ingestPhoto(file) {
+      if (!file) { setStatus("No image file was chosen.", true); return; }
+      if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+        setStatus("That file is not a PNG, JPEG, WebP or GIF image. Pick an image file.", true);
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        setStatus("That image is " + Math.round(file.size / 1048576) + " MB; the bench takes up to 25 MB. Resize it first.", true);
+        return;
+      }
+      const token = ++ingestToken;
+      const previous = { ...state.photo };
+      setPhotoBusy(true);
+      setStatus("Reading " + file.name + "…");
+      const fail = (message) => {
+        if (token !== ingestToken) return;
+        state.photo = previous;
+        setPhotoBusy(false);
+        syncControls();
+        render();
+        setStatus(message + (previous.data ? " The previous photo is still in place." : " No photo was added."), true);
+      };
+      const reader = new FileReader();
+      reader.onerror = () => fail("The image could not be read from disk.");
+      reader.onabort = () => fail("Reading the image was interrupted.");
+      reader.onload = () => {
+        if (token !== ingestToken) return;
+        const source = String(reader.result || "");
+        if (!/^data:image\/[a-z+]+;base64,/i.test(source)) { fail("That file did not produce image data."); return; }
+        const img = new Image();
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          fail("The image took more than 20 seconds to decode. Try a smaller file.");
+        }, 20000);
+        img.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          fail("That image could not be decoded. Re-export it as PNG or JPEG and try again.");
+        };
+        img.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (token !== ingestToken) return;
+          try {
+            if (!img.naturalWidth || !img.naturalHeight) throw new Error("the image has no pixels");
+            const max = 1400;
+            const ratio = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+            const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("this browser would not open a 2D canvas");
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, w, h);
+            const keepAlpha = /png|webp|gif/i.test(file.type);
+            const attempts = keepAlpha
+              ? [["image/webp", 0.9], ["image/jpeg", 0.85], ["image/png", 1]]
+              : [["image/jpeg", 0.85], ["image/webp", 0.85], ["image/png", 1]];
+            let data = "";
+            for (const [type, quality] of attempts) {
+              try {
+                const candidate = canvas.toDataURL(type, quality);
+                if (/^data:image\/[a-z+]+;base64,.{64,}/i.test(candidate)) { data = candidate; break; }
+              } catch (error) { /* try the next encoder */ }
+            }
+            if (!data) throw new Error("the browser would not encode the photo");
+            state.photo = { ...previous, data, name: file.name, w, h };
+            setPhotoBusy(false);
+            syncControls();
+            render();
+            setStatus("Photo added · " + w + " × " + h + " px" +
+              (ratio < 1 ? ", resized so the export stays portable" : "") + ".");
+          } catch (error) {
+            fail("The photo could not be prepared: " + error.message + ".");
+          }
+        };
+        img.src = source;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ── wiring ─────────────────────────────────────────────── */
+    function fillSelects() {
+      document.querySelectorAll("[data-accents]").forEach((sel) => {
+        const follow = sel.hasAttribute("data-allow-follow");
+        sel.innerHTML = (follow ? '<option value="">Follow brand</option>' : "") +
+          ACCENTS.map((a) => '<option value="' + a[0] + '">' + a[1] + "</option>").join("");
+      });
+      document.querySelectorAll("[data-surfaces]").forEach((sel) => {
+        const follow = sel.hasAttribute("data-allow-follow");
+        sel.innerHTML = (follow ? '<option value="">Follow brand</option>' : "") +
+          SURFACES.map((s) => '<option value="' + s[0] + '">' + s[1] + "</option>").join("");
+      });
+    }
+
+    function setWhenVisibility() {
+      const a = currentAsset();
+      document.querySelectorAll("[data-when]").forEach((el) => {
+        el.hidden = el.dataset.when === "lab" && a.group !== "lab";
+      });
+      const placement = document.querySelector('select[data-bind="it.photoPlacement"]');
+      if (placement) {
+        const markOk = HAS_MARK[a.kind] !== false;
+        Array.from(placement.options).forEach((o) => {
+          if (o.value === "mark" || o.value === "both") o.disabled = !markOk;
+        });
+      }
+    }
+
+    fillSelects();
+    buildCatalog();
+    buildPresets();
+
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      const handler = () => {
+        const [scope, key] = el.dataset.bind.split(".");
+        const value = el.type === "checkbox" ? el.checked
+          : el.type === "range" || el.type === "number" ? num(el.value, 0)
+            : el.value;
+        if (scope === "id") {
+          state.identity[key] = value;
+          if (["accent", "accent2", "surface", "motif", "seed", "owner"].includes(key)) scheduleThumbs();
+        } else if (scope === "photo") {
+          state.photo[key] = value;
+        } else if (scope === "it") {
+          if (OVERRIDE_KEYS.includes(key)) {
+            const it = itemState(state.itemId);
+            if (["accent", "surface", "motif"].includes(key)) {
+              if (value) it.overrides[key] = value;
+              else delete it.overrides[key];
+            } else {
+              it.overrides[key] = value;
+            }
+          } else {
+            itemState(state.itemId)[key] = value;
+          }
+        }
+        if (el.dataset.out) {
+          const out = $(el.dataset.out);
+          if (out) out.textContent = fmtOut(el, el.value);
+        }
+        render();
+      };
+      el.addEventListener("input", handler);
+      el.addEventListener("change", handler);
+    });
+
+    document.querySelectorAll("[data-filter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.filter = b.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        applyFilter();
+      });
+    });
+    $("q").addEventListener("input", (e) => { state.query = e.target.value; applyFilter(); });
+
+    $("zoom-fit").addEventListener("click", () => {
+      $("stage").classList.remove("actual");
+      $("zoom-fit").setAttribute("aria-pressed", "true");
+      $("zoom-actual").setAttribute("aria-pressed", "false");
+    });
+    $("zoom-actual").addEventListener("click", () => {
+      $("stage").classList.add("actual");
+      $("zoom-fit").setAttribute("aria-pressed", "false");
+      $("zoom-actual").setAttribute("aria-pressed", "true");
+    });
+
+    $("png-scale").addEventListener("change", (e) => { state.scale = Number(e.target.value); render(); });
+    $("download-svg").addEventListener("click", exportSVG);
+    $("quick-svg").addEventListener("click", exportSVG);
+    $("download-png").addEventListener("click", exportPNG);
+    $("save-project").addEventListener("click", saveProject);
+    $("load-project").addEventListener("change", (e) => { if (e.target.files && e.target.files[0]) loadProject(e.target.files[0]); e.target.value = ""; });
+    $("photo-file").addEventListener("change", (e) => { if (e.target.files && e.target.files[0]) ingestPhoto(e.target.files[0]); e.target.value = ""; });
+    $("photo-clear").addEventListener("click", () => {
+      state.photo = { ...PHOTO_DEFAULTS };
+      syncControls();
+      render();
+      setStatus("Photo removed. The artwork is vector again.");
+    });
+
+    $("reset-item").addEventListener("click", () => {
+      const a = currentAsset();
+      state.items[a.id] = freshItem(a);
+      syncControls();
+      render();
+      setStatus(a.name + " reset to its defaults.");
+    });
+
+    $("follow-brand").addEventListener("click", () => {
+      itemState(state.itemId).overrides = {};
+      syncControls();
+      setStatus("This item follows the brand identity again.");
+      render();
+    });
+
+    $("apply-photo-all").addEventListener("click", () => {
+      const placement = itemState(state.itemId).photoPlacement;
+      ASSETS.forEach((a) => { itemState(a.id).photoPlacement = placement; });
+      render();
+      setStatus("Photo placement set to “" + placement + "” on all " + ASSETS.length + " deliverables.");
+    });
+
+    $("copy-brief").addEventListener("click", async () => {
+      const btn = $("copy-brief");
+      const value = $("brief-text").textContent;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents($("brief-text"));
+        const sel = window.getSelection();
+        if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+        try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+        if (sel) sel.removeAllRanges();
+      }
+      if (!copied) {
+        setStatus("The clipboard is blocked in this browser. Select the brief text and copy it by hand.", true);
+        return;
+      }
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+    });
+
+    selectItem(state.itemId);
+    setStatus("Identity set. Pick a deliverable, add a photo, export.");
+  })();
+  </script>
+</body>
+</html>
