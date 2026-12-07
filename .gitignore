@@ -2,7 +2,8 @@
 
 # Codex system skills linked into project (discovered via ~/.config/opencode/skills)
 .opencode/skills/*
-.gitlab/duo/
+.gitlab/duo/*
+!.gitlab/duo/agent-config.yml
 
 # SwiftPM build products for the ios test harness
 ios/.build/
