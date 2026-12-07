@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="64" viewBox="0 0 144 32" role="img" aria-labelledby="visual-studio-title" aria-describedby="visual-studio-desc">
+  <title id="visual-studio-title">Visual Studio</title>
+  <desc id="visual-studio-desc">Generic code-window glyph; Visual Studio is a Windows desktop IDE, not an iOS integration.</desc>
+  <rect x="0.5" y="0.5" width="143" height="31" rx="15.5" fill="#05080E" stroke="#007ACC"/>
+  <g transform="translate(12 8)" fill="none" stroke="#007ACC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1" y="2" width="14" height="12" rx="2"/>
+    <path d="M1 6h14m-11 3 2 2-2 2m4 0h3"/>
+  </g>
+  <text x="40" y="20" fill="#F4F9FD" font-family="'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600">Visual Studio</text>
+</svg>

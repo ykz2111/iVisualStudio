@@ -287,3 +287,35 @@ Check with `ollama ps`: the `CONTEXT` column should read 64000+, and `PROCESSOR`
 - Token/s figures for local models are estimates from memory bandwidth, not measured benchmarks.
 - Hydrogen (Deep Principle) details come from secondary coverage; the Hugging Face page is gated and the "beats GPT-6-Astra" claim is flagged unverified by one source.
 - `ollama launch opencode` and the `providers.ollama` schema were read from docs, not executed on this device.
+
+
+
+## Turn 5 — Native iOS integration, CI failure, and handoff
+
+**User:** Analyse the iVisualStudio handoff, then “Your choice start work,” and later “All” for the CI-fix/merge/mirror sequence.
+
+**Assistant:**
+
+Integrated the native iOS work from `origin/work` (`5df163d`) onto a new branch based on the latest fetched `origin/main` (`1df5e5d`), preserving the existing published `main` history. The merge covered 51 paths. Conflict resolutions retained both main's LSP override confirmation and legacy SSH fingerprint migration, and work's editor export, document versioning, and SSH session-generation guard.
+
+The integration branch is `integration/native-ios-studio`. The merge commit is `3f27d78` (`Merge origin/work native iOS into integration branch`). A follow-up commit, `40972e6` (`fix(ios): skip LSP open when language sheet is cancelled`), fixed the language sheet cancellation guard in `ios/iDE/EditorScreenView.swift`. The branch was pushed to GitHub and PR #3 was opened against `main`: <https://github.com/ykz2111/iVisualStudio/pull/3>.
+
+**CI result at the handoff**
+
+The PR's “Simulator build and regression suites” check failed on the PR head `40972e6`. The compiler reported a malformed `reject` declaration in `ios/iDE/SSHConnection.swift`, followed by a scope error and a missing closing brace. That syntax was repaired locally, restoring the `reject` method declaration and braces while retaining `acceptedFingerprint = fingerprint`. The repair is uncommitted and unpushed, so CI has not tested it. At the last check, job `145644641889` had failed and Copilot job `145645715499` was still running.
+
+**GitHub/GitLab state and constraints**
+
+The user authorized merging PR #3 only after CI passes, then mirroring `main` to GitLab. Neither action has happened. The GitLab integration could not list pipelines or merge requests. `bin/double-push` targets the current branch name on both hosts, so it must not be used from the integration branch to update `main`.
+
+Two GitLab tokens were pasted in chat, and a token was also exposed in the local GitLab remote URL. No token value is included in this export; the exposed tokens should be revoked and credentials entered through the GitLab integration instead.
+
+**State at the subsequent stop-work handoff**
+
+- Current repository branch: `integration/native-ios-studio`, tracking `origin/integration/native-ios-studio`.
+- Uncommitted change: `ios/iDE/SSHConnection.swift` syntax repair.
+- PR #3 remains open; its last observed CI run is for the older, malformed commit `40972e6`.
+- Nothing has been merged to GitHub `main` or mirrored to GitLab.
+- The user then asked to stop work and provide the exact state. No build, commit, push, merge, or GitLab mirror was performed after that instruction.
+
+---

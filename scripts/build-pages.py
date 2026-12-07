@@ -1,13 +1,12 @@
-"""Build the static site and interactive studio for Pages (GitHub + GitLab)."""
-
+"""Build the static site and interactive studio for Pages (GitHub + GitLab + ChatGPT Sites)."""
+import json
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 from urllib.parse import urlparse
 
-
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "public"
+OUTPUT = ROOT / "dist"
 SITE_URL = os.environ.get(
     "SITE_URL",
     os.environ.get("CI_PAGES_URL", "https://ykz2111.github.io/iVisualStudio"),
@@ -21,6 +20,7 @@ if OUTPUT.exists():
 shutil.copytree(ROOT / "site", OUTPUT)
 index = OUTPUT / "index.html"
 index.write_text(index.read_text().replace("@@SITE_URL@@", SITE_URL))
+
 studio = (ROOT / "ide-mobile-studio.html").read_text()
 studio = studio.replace(
     "</head>", '<link rel="stylesheet" href="./studio.css">\n</head>'
@@ -31,6 +31,9 @@ studio = studio.replace(
 )
 (OUTPUT / "ide-mobile-studio.html").write_text(studio)
 
+# Standalone Groove Labs / ykz21 studio; keep the original IDE playground intact.
+shutil.copy2(ROOT / "groove-labs-brand-studio.html", OUTPUT / "groove-labs-brand-studio.html")
+
 # Keep the button editor and the SVGs it previews at the same relative URLs.
 shutil.copytree(ROOT / "brand" / "buttons", OUTPUT / "brand" / "buttons", ignore=shutil.ignore_patterns("*.md"))
 
@@ -40,15 +43,57 @@ shutil.copytree(ROOT / "brand" / "studio", OUTPUT / "brand" / "studio")
 (OUTPUT / "brand").mkdir(exist_ok=True)
 for name in (
     "tokens.css",
+    "favicon.ico",
     "ide-icon-16.png",
     "ide-icon-32.png",
     "ide-icon-64.png",
     "apple-touch-icon.png",
     "og-image.png",
 ):
-    shutil.copy2(ROOT / "brand" / name, OUTPUT / "brand" / name)
-(OUTPUT / "docs").mkdir()
+    src = ROOT / "brand" / name
+    if src.exists():
+        shutil.copy2(src, OUTPUT / "brand" / name)
+(OUTPUT / "docs").mkdir(exist_ok=True)
 for name in ("IOS-PORT-PLAN.md", "CONVERSATION-EXPORT.md", "PROJECT-CHAT-SUMMARY.md"):
-    shutil.copy2(ROOT / "docs" / name, OUTPUT / "docs" / name)
+    src = ROOT / "docs" / name
+    if src.exists():
+        shutil.copy2(src, OUTPUT / "docs" / name)
+
+# Resolve visible slots from slots.json: decided/ first, then placeholders.
+slots_path = ROOT / "site" / "assets" / "slots.json"
+if slots_path.exists():
+    slots = json.loads(slots_path.read_text())
+    decided_dir = ROOT / "site" / "assets" / "decided"
+    visible_out = OUTPUT / "assets" / "visible"
+    visible_out.mkdir(parents=True, exist_ok=True)
+    for slot, info in (slots.get("visible") or {}).items():
+        asset = info.get("asset")
+        decided = info.get("decided")
+        src = None
+        if decided:
+            cand = decided_dir / decided
+            if cand.exists():
+                src = cand
+        if src is None and asset:
+            # look in decided dir for <asset>.svg first
+            cand = decided_dir / (asset + ".svg")
+            if cand.exists():
+                src = cand
+        if src is None:
+            # placeholder
+            cand = ROOT / "site" / "assets" / "placeholders" / (asset + ".svg")
+            if cand.exists():
+                src = cand
+        if src is None:
+            cand = ROOT / "site" / "assets" / "placeholders" / (slot + ".svg")
+            if cand.exists():
+                src = cand
+        if src is not None:
+            shutil.copy2(src, visible_out / (slot + ".svg"))
+
+# ChatGPT Sites hosting manifest.
+openai_dir = OUTPUT / ".openai"
+openai_dir.mkdir(exist_ok=True)
+(openai_dir / "hosting.json").write_text('{"static":{"directory":"dist"},"d1":null,"r2":null}\n')
 
 print(f"Built Pages site in {OUTPUT} for {SITE_URL}")

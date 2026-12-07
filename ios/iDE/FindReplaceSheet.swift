@@ -40,25 +40,36 @@ struct FindReplaceSheet: View {
                         }
                         .disabled(handle.matchCount == 0)
                     }
+                    .listRowBackground(IDETheme.chassis)
+                    .listRowSeparatorTint(IDETheme.border)
+
                     HStack(spacing: 12) {
                         Toggle(isOn: $isRegex) {
                             Text(".*")
                                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         }
                         .toggleStyle(.button)
+                        .tint(IDETheme.azure)
                         Toggle(isOn: $isCaseSensitive) {
                             Text("Aa")
                                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         }
                         .toggleStyle(.button)
+                        .tint(IDETheme.azure)
                         Spacer()
                     }
+                    .listRowBackground(IDETheme.chassis)
+                    .listRowSeparatorTint(IDETheme.border)
                 }
                 Section("Replace") {
                     TextField("Replace with", text: $replacement)
                         .font(.system(.body, design: .monospaced))
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
+                        .foregroundStyle(IDETheme.primary)
+                        .listRowBackground(IDETheme.chassis)
+                        .listRowSeparatorTint(IDETheme.border)
+
                     HStack(spacing: 12) {
                         Button("Replace") {
                             handle.replaceCurrent(with: replacement)
@@ -69,12 +80,14 @@ struct FindReplaceSheet: View {
                         }
                         .disabled(handle.matchCount == 0)
                     }
+                    .listRowBackground(IDETheme.chassis)
                 }
                 Section("Jump to line") {
                     HStack(spacing: 12) {
                         TextField("Line", text: $jumpText)
                             .font(.system(.body, design: .monospaced))
                             .keyboardType(.numberPad)
+                            .foregroundStyle(IDETheme.primary)
                         Button("Go") {
                             if let line = Int(jumpText) {
                                 handle.jump(toLine: line)
@@ -82,12 +95,14 @@ struct FindReplaceSheet: View {
                         }
                         .disabled(Int(jumpText) == nil)
                     }
+                    .listRowBackground(IDETheme.chassis)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(IDETheme.canvas)
             .navigationTitle("Find & Replace")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

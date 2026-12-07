@@ -6,10 +6,10 @@ deploy-pages:
   stage: deploy
   script:
     - python scripts/build-pages.py
-    - test -s public/index.html
-    - test -s public/ide-mobile-studio.html
+    - test -s dist/index.html
+    - test -s dist/ide-mobile-studio.html
   pages:
-    publish: public
+    publish: dist
     expire_in: never
   environment:
     name: gitlab-pages
