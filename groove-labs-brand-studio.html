@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#edf1f4">
+  <meta name="description" content="An independent identity playground for Groove Labs and ykz21. Create and export logos, banners, avatars, sigils, wallpapers and signatures locally.">
+  <title>Groove Labs / ykz21 — Brand Studio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #edf1f4; --surface: #ffffff; --ink: #172e42;
+      --muted: #536879; --line: #becbd5; --action: #304dc4;
+      --display: "Avenir Next", "Trebuchet MS", sans-serif;
+      --body: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; }
+    button, select { cursor: pointer; }
+    button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+    button, .button { min-height: 44px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--surface); font-weight: 600; }
+    button:hover, .button:hover { border-color: var(--action); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button[aria-pressed="true"] { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+    a { color: var(--action); text-underline-offset: 4px; }
+    :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .skip { position: absolute; left: 16px; top: -100px; z-index: 10; padding: 12px; background: white; }
+    .skip:focus { top: 12px; }
+    .shell { max-width: 1540px; margin: auto; padding-inline: clamp(16px, 3vw, 48px); }
+    .masthead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding-block: 22px; border-bottom: 1px solid var(--line); }
+    .identity { display: flex; align-items: center; gap: 13px; }
+    .identity svg { width: 43px; height: 43px; flex: none; }
+    .identity strong { font: 750 23px/1.2 var(--display); letter-spacing: -.8px; }
+    .identity small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .header-actions a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px; font-size: 13px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding-block: 28px; }
+    h1 { margin: 0; font: 700 clamp(28px, 4vw, 46px)/1.12 var(--display); letter-spacing: -1.5px; }
+    .intro p { margin: 8px 0 0; max-width: 58ch; color: var(--muted); }
+    .local-status { white-space: nowrap; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .local-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #327159; }
+    .workbench { display: grid; grid-template-columns: 196px minmax(0, 1fr) 296px; gap: 24px; align-items: start; }
+    .catalog, .preview-panel, .inspector { min-width: 0; }
+    h2 { font-size: 15px; margin: 0 0 14px; font-weight: 700; }
+    .catalog-group { color: var(--muted); font-size: 12px; font-weight: 600; margin: 18px 0 6px 12px; }
+    .catalog-group:first-child { margin-top: 0; }
+    .format { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 7px; margin-bottom: 3px; font-weight: 500; }
+    .format[aria-pressed="true"] { box-shadow: none; background: var(--action); color: white; }
+    .format[aria-pressed="true"] small { color: #e4e9ff; }
+    .format small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .format-shape { width: 23px; height: 23px; display: grid; place-items: center; flex: none; }
+    .format-shape span { display: block; border: 1.6px solid currentColor; width: 21px; height: 17px; border-radius: 2px; }
+    .format-shape .square { width: 18px; height: 18px; }
+    .format-shape .portrait { width: 12px; height: 23px; }
+    .format-shape .round { width: 20px; height: 20px; border-radius: 50%; }
+    .preview-panel { position: sticky; top: 18px; }
+    .preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .preview-heading h2 { margin: 0; font-size: 18px; }
+    .preview-heading span { font-size: 12px; color: var(--muted); }
+    .backdrop-toggle { font-size: 12px; padding: 7px 10px; }
+    .stage {
+      display: grid; place-items: center; height: clamp(300px, 36vw, 470px); padding: 24px;
+      border: 1px solid #718398; border-radius: 12px;
+      background-color: #203447;
+      background-image: conic-gradient(#293f51 25%, transparent 0 50%, #293f51 0 75%, transparent 0);
+      background-size: 20px 20px; overflow: hidden;
+    }
+    .stage.light { background-color: #f7fafb; background-image: conic-gradient(#e0e7eb 25%, transparent 0 50%, #e0e7eb 0 75%, transparent 0); }
+    .stage img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+    .preview-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-block: 9px 16px; color: var(--muted); font-size: 12px; }
+    .export-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .export-bar button { flex: 1; white-space: nowrap; }
+    .primary { color: white; border-color: var(--action); background: var(--action); }
+    .primary:hover { background: #253fae; }
+    .export-options { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .export-options label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .export-options select { width: 80px; min-height: 44px; }
+    #png-dimensions { font-size: 12px; color: var(--muted); }
+    #status { min-height: 44px; margin: 12px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+    #status[data-error="true"] { color: #a33238; }
+    .proof { padding-block: 18px; border-top: 1px solid var(--line); }
+    .proof h3 { margin: 0 0 10px; font-size: 12px; color: var(--muted); font-weight: 500; }
+    .size-ladder { display: flex; align-items: end; gap: 24px; }
+    .size-ladder figure { margin: 0; text-align: center; }
+    .size-ladder img { display: block; }
+    .size-ladder figcaption { margin-top: 7px; font-size: 11px; color: var(--muted); }
+    .inspector { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    details.control-section { border-bottom: 1px solid var(--line); }
+    details.control-section:last-child { border-bottom: 0; }
+    summary { cursor: pointer; padding: 16px; min-height: 48px; font-size: 14px; font-weight: 700; }
+    .control-body { padding: 0 16px 18px; display: grid; gap: 13px; }
+    .control-body label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+    .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-pair > * { min-width: 0; }
+    input, select, textarea { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #9aafbf; border-radius: 6px; padding: 9px 10px; color: var(--ink); background: #f8fafc; font-size: 16px; }
+    input[type="range"] { accent-color: var(--action); padding: 0; background: none; border: none; }
+    input[type="color"] { padding: 4px; height: 44px; cursor: pointer; }
+    .range-label { display: flex; justify-content: space-between; gap: 10px; }
+    .check-label { display: flex !important; align-items: center; gap: 9px !important; min-height: 44px; }
+    input[type="checkbox"] { width: 19px; height: 19px; min-height: 19px; flex: none; accent-color: var(--action); }
+    .hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .palettes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .palette { text-align: left; font-size: 11px; padding: 8px; font-weight: 500; }
+    .palette-colors { display: flex; height: 15px; margin-bottom: 5px; border-radius: 3px; overflow: hidden; border: 1px solid #aebac7; }
+    .palette-colors i { flex: 1; }
+    .color-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .color-fields output { font-size: 10px; color: var(--muted); }
+    .source { margin-top: 8px; border-top: 1px solid var(--line); }
+    .source summary { padding-inline: 0; font-weight: 500; font-size: 12px; }
+    .source textarea { min-height: 180px; resize: vertical; font: 12px/1.5 ui-monospace, monospace; }
+    .mobile-picker { display: none; }
+    footer { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; padding-block: 28px; margin-top: 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    footer p { margin: 0; max-width: 72ch; }
+    .noscript { padding: 24px; background: #fff2ce; color: #49320b; }
+    @media (max-width: 1200px) {
+      .workbench { grid-template-columns: 164px minmax(0, 1fr) 270px; gap: 16px; }
+      .shell { padding-inline: 22px; }
+      .format { padding-inline: 8px; font-size: 13px; }
+      .format-shape { display: none; }
+    }
+    @media (max-width: 1000px) {
+      .workbench { grid-template-columns: minmax(0, 1fr) 290px; }
+      .catalog { display: none; }
+      .mobile-picker { display: grid; gap: 7px; margin-bottom: 20px; font-size: 13px; color: var(--muted); }
+      .local-status { display: none; }
+    }
+    @media (max-width: 700px) {
+      .shell { padding-inline: 16px; }
+      .masthead { padding-block: 16px; gap: 12px; }
+      .header-actions { width: 100%; }
+      .header-actions button { padding: 8px 12px; font-size: 13px; }
+      .header-actions a { margin-left: auto; font-size: 12px; }
+      .intro { padding-block: 22px; }
+      .intro p { font-size: 14px; }
+      .workbench { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .preview-panel { position: static; }
+      .stage { height: 310px; padding: 18px; }
+      .preview-note { font-size: 11px; }
+      .proof { display: none; }
+      .inspector { border-radius: 10px; }
+      .control-body { grid-template-columns: 1fr 1fr; gap: 16px; }
+      .control-body .wide, .control-body .palettes, .control-body .color-fields, .control-body .hint { grid-column: 1 / -1; }
+      footer { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 370px) {
+      .control-body { grid-template-columns: 1fr; }
+      .header-actions a { margin-left: 0; }
+      .export-bar { display: grid; grid-template-columns: 1fr 1fr; }
+      .export-bar #copy-svg { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#editor">Skip to editor</a>
+  <div class="shell">
+    <header class="masthead">
+      <div class="identity">
+        <svg viewBox="0 0 100 100" fill="none" stroke="#304dc4" stroke-width="6" aria-hidden="true"><path d="M80 24A40 40 0 1 0 89 60H66M70 33A27 27 0 1 0 76 57H59M60 42A14 14 0 1 0 63 54"/><circle cx="86" cy="38" r="3" fill="#304dc4" stroke="none"/></svg>
+        <div><strong>Groove Labs</strong><small>Identity playground / ykz21</small></div>
+      </div>
+      <div class="header-actions">
+        <button id="load-project" type="button">Load project</button>
+        <button id="save-project" type="button">Save project</button>
+        <a href="./ide-mobile-studio.html">Original playground</a>
+        <input id="project-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </header>
+    <div class="intro">
+      <div><h1>A whole world of Groove.</h1><p>Your lab. Your signature. One identity across every surface.</p></div>
+      <span class="local-status" id="save-status">Stored in this browser</span>
+    </div>
+    <noscript><p class="noscript">Enable JavaScript to edit and export artwork. No files are uploaded to a server.</p></noscript>
+    <main class="workbench" id="editor" tabindex="-1">
+      <nav class="catalog" aria-label="Asset formats"><h2>Make something</h2><div id="catalog"></div></nav>
+      <section class="preview-panel" aria-labelledby="preview-title">
+        <label class="mobile-picker">Make something<select id="preset-select"></select></label>
+        <div class="preview-heading"><div><h2 id="preview-title">Primary logo</h2><span id="preset-description">The signature Groove Labs lockup.</span></div><button id="backdrop" class="backdrop-toggle" type="button" aria-pressed="false">Light preview</button></div>
+        <div class="stage" id="stage"><img id="preview" alt="Groove Labs logo preview"></div>
+        <div class="preview-note"><span id="dimensions"></span><span id="background-note"></span></div>
+        <div class="export-bar">
+          <button type="button" class="primary" id="download-svg">Download SVG</button>
+          <button type="button" id="download-png">Download PNG</button>
+          <button type="button" id="copy-svg">Copy SVG</button>
+        </div>
+        <div class="export-options"><label>PNG scale<select id="png-scale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><span id="png-dimensions"></span></div>
+        <p id="status" role="status" aria-live="polite">Choose a format, make it yours, then export.</p>
+        <div class="proof"><h3>The same mark, at actual size</h3><div class="size-ladder" id="size-ladder"></div></div>
+        <details class="source" id="source-details"><summary>Inspect the exported SVG</summary><textarea id="svg-source" readonly spellcheck="false" aria-label="Generated SVG source"></textarea></details>
+      </section>
+      <aside class="inspector" aria-label="Artwork controls">
+        <details class="control-section" open>
+          <summary>Shared identity</summary>
+          <div class="control-body">
+            <label>Company<input id="company" maxlength="48" autocomplete="organization" value="Groove Labs"></label>
+            <label>Owner<input id="owner" maxlength="32" autocomplete="off" spellcheck="false" value="ykz21"></label>
+            <label class="wide">Tagline<input id="tagline" maxlength="90" value="Ideas in rhythm."></label>
+            <label class="wide">Typography<select id="typeface"><option value="sans">Geometric sans</option><option value="serif">Editorial serif</option><option value="mono">Monospace</option></select></label>
+            <p class="hint">Names, type, colors and the mark are shared by all formats. Each format keeps its own copy and dimensions.</p>
+          </div>
+        </details>
+        <details class="control-section" open>
+          <summary>This artwork</summary>
+          <div class="control-body">
+            <label>Identity<select id="target"><option value="company">Company</option><option value="owner">Owner</option></select></label>
+            <label>Title<input id="title" maxlength="64" autocomplete="off"></label>
+            <label class="wide">Caption<input id="caption" maxlength="100" autocomplete="off"></label>
+            <div class="field-pair wide"><label>Width (px)<input id="width" type="number" min="16" max="4096" step="1" inputmode="numeric"></label><label>Height (px)<input id="height" type="number" min="16" max="4096" step="1" inputmode="numeric"></label></div>
+            <label>Canvas shape<select id="shape"><option value="rectangle">Rectangle</option><option value="rounded">Rounded</option><option value="circle">Ellipse / circle</option></select></label>
+            <label class="check-label"><input id="transparent" type="checkbox">Transparent background</label>
+            <label class="check-label"><input id="inverted" type="checkbox">Invert ink &amp; background</label>
+            <button type="button" id="reset-format" class="wide">Reset this format</button>
+          </div>
+        </details>
+        <details class="control-section" open>
+          <summary>Mark &amp; rhythm</summary>
+          <div class="control-body">
+            <label>Mark direction<select id="motif"><option value="groove">Cut groove</option><option value="orbit">Lab orbit</option><option value="pulse">Waveform</option><option value="monogram">Monogram</option><option value="sigil">Personal sigil</option></select></label>
+            <label>Variation seed<input id="seed" type="number" min="0" max="99999" step="1" inputmode="numeric"></label>
+            <label><span class="range-label">Rotation <output id="rotation-value"></output></span><input id="rotation" type="range" min="-45" max="45" step="1"></label>
+            <label><span class="range-label">Line weight <output id="weight-value"></output></span><input id="weight" type="range" min="4" max="14" step="1"></label>
+            <label>Background pattern<select id="pattern"><option value="none">None</option><option value="grooves">Concentric grooves</option><option value="grid">Lab grid</option><option value="dots">Dot field</option></select></label>
+            <button type="button" id="new-variation">New variation</button>
+            <p class="hint" id="motif-note">Procedural vectors, not AI images. The same seed gives the same geometry.</p>
+          </div>
+        </details>
+        <details class="control-section" open>
+          <summary>Color family</summary>
+          <div class="control-body">
+            <div class="palettes" id="palettes" role="group" aria-label="Color palettes"></div>
+            <div class="color-fields">
+              <label>Background<input id="color-bg" type="color"><output id="hex-bg"></output></label>
+              <label>Ink<input id="color-ink" type="color"><output id="hex-ink"></output></label>
+              <label>Accent<input id="color-accent" type="color"><output id="hex-accent"></output></label>
+            </div>
+            <p class="hint" id="contrast-note"></p>
+          </div>
+        </details>
+      </aside>
+    </main>
+    <footer><p>Made for Groove Labs and ykz21. Artwork stays in your browser. SVG keeps editable text; font appearance can vary between devices. Signatures are visual marks, not digital authentication.</p><p>RGB artwork. Check printer bleed and color requirements before printing.</p></footer>
+  </div>
+  <script>
+    (function () {
+      "use strict";
+
+      // A standalone adaptation of brand/studio/playground.html. No network dependencies.
+      const PRESETS = [
+        { id: "logo", name: "Primary logo", group: "Marks", kind: "logo", width: 1200, height: 420, description: "The signature Groove Labs lockup." },
+        { id: "stacked", name: "Stacked logo", group: "Marks", kind: "stacked", width: 900, height: 1000, description: "A centered identity for taller spaces." },
+        { id: "wordmark", name: "Wordmark", group: "Marks", kind: "wordmark", width: 1400, height: 320, transparent: true, description: "Type first. A small groove finishes the line." },
+        { id: "app-icon", name: "App icon", group: "Marks", kind: "icon", width: 1024, height: 1024, description: "Full square artwork; your platform applies its mask." },
+        { id: "favicon", name: "Favicon", group: "Marks", kind: "icon", width: 64, height: 64, description: "A compact mark. Inspect the actual-size ladder." },
+        { id: "avatar", name: "Owner avatar", group: "Social", kind: "avatar", width: 512, height: 512, target: "owner", shape: "circle", description: "ykz21, with room for a circular profile crop." },
+        { id: "banner", name: "Repository banner", group: "Social", kind: "banner", width: 1280, height: 360, pattern: "grooves", description: "A wide identity for GitHub, GitLab or your site." },
+        { id: "profile-header", name: "Profile header", group: "Social", kind: "banner", width: 1500, height: 500, target: "owner", pattern: "grooves", description: "A personal header. Check each platform’s crop." },
+        { id: "social", name: "Social post", group: "Social", kind: "social", width: 1080, height: 1080, pattern: "grooves", description: "A square canvas for a thought, launch or announcement." },
+        { id: "sigil", name: "Personal sigil", group: "Personal", kind: "sigil", width: 1024, height: 1024, target: "owner", transparent: true, description: "Original radial geometry derived from your name and seed." },
+        { id: "signature", name: "Signature", group: "Personal", kind: "signature", width: 1000, height: 300, target: "owner", transparent: true, inverted: true, description: "A visual sign-off for artwork and correspondence." },
+        { id: "desktop-wallpaper", name: "Desktop wallpaper", group: "Wallpapers", kind: "desktop", width: 1920, height: 1080, pattern: "grooves", description: "Space for your workspace. Set 3840 × 2160 for 4K." },
+        { id: "phone-wallpaper", name: "Phone wallpaper", group: "Wallpapers", kind: "phone", width: 1179, height: 2556, pattern: "grooves", description: "The mark sits below the clock area." },
+        { id: "business-card", name: "Business card", group: "Brand items", kind: "card", width: 1050, height: 600, target: "owner", description: "A digital calling card; add contact details in the caption." },
+        { id: "sticker", name: "Sticker", group: "Brand items", kind: "sticker", width: 700, height: 700, shape: "circle", description: "A circular emblem for your lab’s objects." },
+        { id: "brand-board", name: "Brand board", group: "Brand items", kind: "board", width: 1600, height: 1200, description: "A compact identity sheet with mark, palette and sign-off." }
+      ];
+      const PALETTES = [
+        { name: "Ultramarine", bg: "#304bc6", ink: "#f4f3ed", accent: "#bbcaff" },
+        { name: "Night shift", bg: "#142c3c", ink: "#f1f5ee", accent: "#7ce4d2" },
+        { name: "Print room", bg: "#e8e5df", ink: "#263b4c", accent: "#9c3d56" },
+        { name: "Monochrome", bg: "#ffffff", ink: "#17252f", accent: "#5c6872" }
+      ];
+      const FONTS = {
+        sans: '"Avenir Next", "Trebuchet MS", Arial, sans-serif',
+        serif: 'Georgia, "Times New Roman", serif',
+        mono: '"Courier New", Courier, monospace'
+      };
+      const SIGNATURE_FONT = '"Snell Roundhand", "Brush Script MT", cursive';
+      const STORAGE_KEY = "groove-labs-brand-studio-v1";
+      const MAX_PIXELS = 16000000;
+      const $ = (id) => document.getElementById(id);
+      const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+      const record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      const choose = (value, values, fallback) => values.includes(value) ? value : fallback;
+      const clamp = (value, fallback, min, max) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Math.round(Number(value)))) : fallback;
+      const text = (value, fallback, max) => typeof value === "string" ? value.slice(0, max) : fallback;
+      const hex = (value, fallback) => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value) ? value.toLowerCase() : fallback;
+      const findPreset = (id) => PRESETS.find((preset) => preset.id === id) || PRESETS[0];
+      const measuringContext = document.createElement("canvas").getContext("2d");
+      let currentSVG = "";
+      let currentDimensions = { width: 1200, height: 420 };
+      let previewURL = null;
+      let exportBusy = false;
+      let previewBackdrop = null;
+      let storageAvailable = true;
+      let restored = false;
+
+      function defaults() {
+        return {
+          app: "groove-labs-brand-studio", version: 1,
+          company: "Groove Labs", owner: "ykz21", tagline: "Ideas in rhythm.",
+          preset: "logo", motif: "groove", seed: 21, rotation: 0, weight: 8,
+          typeface: "sans", colors: { bg: PALETTES[0].bg, ink: PALETTES[0].ink, accent: PALETTES[0].accent },
+          pngScale: 1, assets: {}
+        };
+      }
+
+      function cleanAsset(input, preset) {
+        const raw = record(input);
+        return {
+          width: clamp(raw.width, preset.width, 16, 4096), height: clamp(raw.height, preset.height, 16, 4096),
+          target: choose(raw.target, ["company", "owner"], preset.target || "company"),
+          title: typeof raw.title === "string" ? raw.title.slice(0, 64) : null,
+          caption: typeof raw.caption === "string" ? raw.caption.slice(0, 100) : null,
+          shape: choose(raw.shape, ["rectangle", "rounded", "circle"], preset.shape || "rectangle"),
+          pattern: choose(raw.pattern, ["none", "grooves", "grid", "dots"], preset.pattern || "none"),
+          transparent: typeof raw.transparent === "boolean" ? raw.transparent : !!preset.transparent,
+          inverted: typeof raw.inverted === "boolean" ? raw.inverted : !!preset.inverted
+        };
+      }
+
+      function cleanProject(input) {
+        const raw = record(input), base = defaults(), colors = record(raw.colors), assets = record(raw.assets);
+        const result = {
+          ...base,
+          company: text(raw.company, base.company, 48), owner: text(raw.owner, base.owner, 32), tagline: text(raw.tagline, base.tagline, 90),
+          preset: findPreset(raw.preset).id,
+          motif: choose(raw.motif, ["groove", "orbit", "pulse", "monogram", "sigil"], base.motif),
+          seed: clamp(raw.seed, 21, 0, 99999), rotation: clamp(raw.rotation, 0, -45, 45), weight: clamp(raw.weight, 8, 4, 14),
+          typeface: choose(raw.typeface, Object.keys(FONTS), "sans"), pngScale: choose(raw.pngScale, [1, 2, 4], 1),
+          colors: { bg: hex(colors.bg, base.colors.bg), ink: hex(colors.ink, base.colors.ink), accent: hex(colors.accent, base.colors.accent) }, assets: {}
+        };
+        PRESETS.forEach((preset) => { if (has(assets, preset.id)) result.assets[preset.id] = cleanAsset(assets[preset.id], preset); });
+        return result;
+      }
+
+      let project = defaults();
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && saved.app === project.app && saved.version === 1) { project = cleanProject(saved); restored = true; }
+      } catch (error) { /* Unavailable storage or an invalid draft never blocks the editor. */ }
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); storageAvailable = true; }
+        catch (error) { storageAvailable = false; }
+        $("save-status").textContent = storageAvailable ? "Stored in this browser" : "Use Save project to keep edits";
+      }
+      function status(message, error = false) { $("status").textContent = message; $("status").dataset.error = String(error); }
+      function esc(value) {
+        return String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu, "\uFFFD")
+          .replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]);
+      }
+      function assetFor(preset = findPreset(project.preset)) { return cleanAsset(project.assets[preset.id], preset); }
+      function names(asset) {
+        const company = project.company.trim() || "Groove Labs", owner = project.owner.trim() || "ykz21";
+        return {
+          company, owner,
+          title: asset.title === null ? (asset.target === "owner" ? owner : company) : asset.title,
+          caption: asset.caption === null ? (asset.target === "owner" ? company : project.tagline) : asset.caption
+        };
+      }
+      function colorsFor(asset) {
+        const colors = project.colors;
+        return asset.inverted ? { bg: colors.ink, ink: colors.bg, accent: colors.accent } : colors;
+      }
+      function random(seed) {
+        let n = 2166136261;
+        for (const char of String(seed)) n = Math.imul(n ^ char.codePointAt(0), 16777619);
+        return () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 4294967296; };
+      }
+      function point(radius, angle, cx = 500, cy = 500) {
+        const radians = angle * Math.PI / 180;
+        return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)];
+      }
+      function arc(radius, start, end) {
+        const a = point(radius, start), b = point(radius, end);
+        return `M${a[0]} ${a[1]}A${radius} ${radius} 0 ${end - start > 180 ? 1 : 0} 1 ${b[0]} ${b[1]}`;
+      }
+      function line(value, x, y, size, color, maxWidth, options = {}) {
+        if (!value) return "";
+        const font = options.font || FONTS[project.typeface];
+        const weight = options.weight || 600, style = options.italic ? "italic" : "normal";
+        let measured = Array.from(value).length * size * .65;
+        if (measuringContext) { measuringContext.font = `${style} ${weight} ${size}px ${font}`; measured = measuringContext.measureText(value).width; }
+        const fitted = Math.min(size, size * maxWidth / Math.max(1, measured));
+        return `<text x="${x}" y="${y}" fill="${color}" font-family="${esc(font)}" font-size="${fitted}" font-weight="${weight}" font-style="${style}" text-anchor="${options.center ? "middle" : "start"}">${esc(value)}</text>`;
+      }
+
+      // All marks share a 1000-unit design space and remain self-contained vectors.
+      function mark(motif, colors, identity) {
+        const next = random(identity + ":" + project.seed), stroke = project.weight * 5;
+        let shapes = "";
+        if (motif === "groove") {
+          const gap = 48 + next() * 22;
+          for (let i = 0; i < 3; i++) shapes += `<path d="${arc(400 - i * 108, gap, 360 - gap)}" stroke="${i === 1 ? colors.accent : colors.ink}"/>`;
+          shapes += `<path d="M510 500H870" stroke="${colors.ink}"/><circle cx="500" cy="500" r="${stroke * .72}" fill="${colors.accent}" stroke="none"/>`;
+        } else if (motif === "orbit") {
+          for (const angle of [0, 60, 120]) shapes += `<ellipse cx="500" cy="500" rx="385" ry="172" transform="rotate(${angle} 500 500)" stroke="${angle === 60 ? colors.accent : colors.ink}"/>`;
+          const pos = point(385, Math.floor(next() * 360));
+          shapes += `<circle cx="500" cy="500" r="60" fill="${colors.ink}" stroke="none"/><circle cx="${pos[0]}" cy="${pos[1]}" r="38" fill="${colors.accent}" stroke="none"/>`;
+        } else if (motif === "pulse") {
+          for (let i = 0; i < 7; i++) {
+            const height = 130 + next() * 560, x = 170 + i * 110;
+            shapes += `<path d="M${x} ${500 - height / 2}V${500 + height / 2}" stroke="${i % 3 === 1 ? colors.accent : colors.ink}" stroke-width="${stroke * 1.6}"/>`;
+          }
+        } else if (motif === "monogram") {
+          const words = identity.trim().split(/\s+/), initials = words.length > 1 ? words.map((word) => Array.from(word)[0] || "").join("").slice(0, 3) : Array.from(identity).slice(0, 3).join("");
+          const opening = 25 + next() * 30;
+          shapes += `<path d="${arc(408, opening, 360 - opening)}" stroke="${colors.accent}"/>`;
+          shapes += line(initials, 500, 610, 340, colors.ink, 630, { center: true, weight: 700 });
+        } else {
+          const rays = 4 + Math.floor(next() * 4) * 2;
+          shapes += `<circle cx="500" cy="500" r="420" stroke="${colors.ink}" stroke-width="${stroke * .5}"/><circle cx="500" cy="500" r="178" stroke="${colors.accent}" stroke-width="${stroke * .6}"/>`;
+          const inner = 65 + next() * 65, outer = 280 + next() * 70, branch = 24 + next() * 35;
+          for (let i = 0; i < rays; i++) {
+            const angle = i * 360 / rays - 90, a = point(inner, angle), b = point(outer, angle), c = point(outer * .72, angle + branch), d = point(outer * .72, angle - branch);
+            shapes += `<path d="M${a.join(" ")}L${b.join(" ")}M${c.join(" ")}L${b.join(" ")}L${d.join(" ")}" stroke="${i % 2 ? colors.accent : colors.ink}" stroke-width="${stroke * .6}"/>`;
+            if (i % 2 === 0) { const dot = point(382, angle); shapes += `<circle cx="${dot[0]}" cy="${dot[1]}" r="17" fill="${colors.ink}" stroke="none"/>`; }
+          }
+          shapes += `<path d="M500 452L548 500L500 548L452 500Z" fill="${colors.accent}" stroke="none"/>`;
+        }
+        return `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${stroke}" transform="rotate(${project.rotation} 500 500)">${shapes}</g>`;
+      }
+      function markAt(x, y, size, colors, identity, motif = project.motif) {
+        return `<g transform="translate(${x} ${y}) scale(${size / 1000})">${mark(motif, colors, identity)}</g>`;
+      }
+      function backgroundPattern(asset, colors) {
+        if (asset.transparent || asset.pattern === "none") return "";
+        const w = asset.width, h = asset.height, s = Math.min(w, h);
+        if (asset.pattern === "grooves") {
+          let rings = "";
+          for (let i = 0; i < 13; i++) rings += `<circle cx="${w * .9}" cy="${h * .16}" r="${s * (.18 + i * .13)}"/>`;
+          return `<g fill="none" stroke="${colors.accent}" stroke-opacity=".16" stroke-width="${Math.max(1, s * .003)}">${rings}</g>`;
+        }
+        const unit = Math.max(8, s / 12);
+        const geometry = asset.pattern === "grid" ? `<path d="M${unit} 0H0V${unit}" fill="none"/>` : `<circle cx="${unit / 2}" cy="${unit / 2}" r="${unit * .035}"/>`;
+        return `<defs><pattern id="texture" width="${unit}" height="${unit}" patternUnits="userSpaceOnUse"><g fill="${colors.accent}" stroke="${colors.accent}" opacity=".18" stroke-width="${Math.max(.5, unit * .025)}">${geometry}</g></pattern></defs><rect width="${w}" height="${h}" fill="url(#texture)"/>`;
+      }
+
+      function buildSVG(preset, asset) {
+        const w = asset.width, h = asset.height, s = Math.min(w, h), pad = s * .1;
+        const colors = colorsFor(asset), copy = names(asset), identity = asset.target === "owner" ? copy.owner : copy.company;
+        const title = copy.title, caption = copy.caption, kind = preset.kind;
+        const selectedMotif = kind === "sigil" ? "sigil" : project.motif;
+        const drawMark = (x, y, size, ink = colors, motif = selectedMotif) => markAt(x, y, size, ink, identity, motif);
+        const titleLine = (x, y, size, max, center = false) => line(title, x, y, size, colors.ink, max, { center, weight: 700 });
+        const captionLine = (x, y, size, max, center = false) => line(caption, x, y, size, colors.ink, max, { center, weight: 400 });
+        let content = "";
+        if (kind === "icon") {
+          const size = s * .8;
+          content = drawMark((w - size) / 2, (h - size) / 2, size);
+        } else if (kind === "avatar" || kind === "sticker" || kind === "sigil") {
+          const size = s * (kind === "sigil" ? .76 : .66), y = (h - s) / 2 + s * .08;
+          content = drawMark((w - size) / 2, y, size);
+          content += titleLine(w / 2, (h + s) / 2 - s * .14, s * .085, w * .62, true);
+          if (kind === "sticker") content += `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w * .46}" ry="${h * .46}" fill="none" stroke="${colors.accent}" stroke-width="${s * .004}"/>`;
+        } else if (kind === "signature") {
+          const x = w * .1, baseline = h * .53, fontSize = Math.min(h * .42, w * .2);
+          content = line(title, x, baseline, fontSize, colors.ink, w * .8, { font: SIGNATURE_FONT, italic: true, weight: 400 });
+          content += `<path d="M${x} ${h * .66}C${w * .34} ${h * .51} ${w * .55} ${h * .82} ${w * .86} ${h * .57}" fill="none" stroke="${colors.ink}" stroke-width="${s * .009}" stroke-linecap="round"/>`;
+          content += captionLine(x, h * .85, s * .065, w * .8);
+        } else if (kind === "wordmark") {
+          content = titleLine(pad, h * .54, s * .36, w - pad * 2);
+          content += captionLine(pad, h * .79, s * .075, w - pad * 2);
+          content += `<path d="M${pad} ${h * .91}H${w - pad}" stroke="${colors.accent}" stroke-width="${s * .012}"/>`;
+        } else if (kind === "phone") {
+          const size = s * .78;
+          content = drawMark((w - size) / 2, h * .47 - size / 2, size);
+          content += titleLine(w / 2, h * .69, s * .1, w * .8, true);
+          content += captionLine(w / 2, h * .73, s * .035, w * .75, true);
+          content += line(copy.owner, w / 2, h * .9, s * .027, colors.ink, w * .6, { center: true, weight: 400 });
+        } else if (kind === "desktop") {
+          const size = s * .72;
+          content = drawMark(w * .67 - size / 2, h * .42 - size / 2, size);
+          content += titleLine(w * .07, h * .8, s * .12, w * .73);
+          content += captionLine(w * .07, h * .88, s * .032, w * .73);
+        } else if (kind === "board") {
+          const gap = s * .04, header = h * .18, tile = Math.min(w * .36, h * .46), left = w * .06;
+          content = titleLine(left, h * .11, s * .065, w * .88);
+          content += `<rect x="${left}" y="${header}" width="${tile}" height="${tile}" rx="${s * .02}" fill="${colors.ink}"/>`;
+          content += drawMark(left + tile * .1, header + tile * .1, tile * .8, { bg: colors.ink, ink: colors.bg, accent: colors.bg });
+          const tx = left + tile + gap, available = Math.max(1, w - tx - left);
+          content += titleLine(tx, header + tile * .36, s * .075, available);
+          content += captionLine(tx, header + tile * .52, s * .025, available);
+          content += line(copy.owner, tx, header + tile * .79, s * .075, colors.ink, available, { font: SIGNATURE_FONT, italic: true, weight: 400 });
+          const swatchWidth = (w * .88 - gap * 2) / 3, swatchY = h * .76;
+          [colors.bg, colors.ink, colors.accent].forEach((color, i) => {
+            const x = left + i * (swatchWidth + gap);
+            content += `<rect x="${x}" y="${swatchY}" width="${swatchWidth}" height="${h * .09}" fill="${color}" stroke="${colors.ink}" stroke-width="${s * .001}"/>`;
+            content += line(color.toUpperCase(), x, h * .9, s * .022, colors.ink, swatchWidth, { weight: 400, font: FONTS.mono });
+          });
+        } else if (kind === "card") {
+          const size = s * .24;
+          content = drawMark(pad, pad, size);
+          content += line(copy.company, w - pad, pad + size * .6, s * .045, colors.ink, w * .5, { weight: 500 }).replace('text-anchor="start"', 'text-anchor="end"');
+          content += titleLine(pad, h * .66, s * .13, w - pad * 2);
+          content += captionLine(pad, h * .81, s * .045, w - pad * 2);
+          content += `<path d="M${pad} ${h * .9}H${w - pad}" stroke="${colors.accent}" stroke-width="${s * .006}"/>`;
+        } else if (kind === "social" || kind === "stacked" || w / h < 1.4) {
+          const size = s * .56;
+          content = drawMark((w - size) / 2, h * .12, size);
+          content += titleLine(w / 2, h * .77, s * .115, w * .8, true);
+          content += captionLine(w / 2, h * .86, s * .035, w * .78, true);
+        } else {
+          // Horizontal logos and headers keep typography away from the mark.
+          const size = s * .76, x = w * .055, tx = x + size + s * .12, available = Math.max(1, w - tx - x);
+          content = drawMark(x, (h - size) / 2, size);
+          content += titleLine(tx, h * .51, s * .24, available);
+          content += captionLine(tx, h * .68, s * .065, available);
+          if (kind === "banner") content += line(asset.target === "owner" ? copy.company : copy.owner, tx, h * .85, s * .038, colors.ink, available, { weight: 400 });
+        }
+        const shape = asset.shape === "circle" ? `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}"/>` : `<rect width="${w}" height="${h}" rx="${asset.shape === "rounded" ? s * .18 : 0}"/>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="art-title art-description"><title id="art-title">${esc(title || identity)} — ${esc(preset.name)}</title><desc id="art-description">${esc(copy.company)} / ${esc(copy.owner)}. ${esc(caption)} Original geometric artwork, variation ${project.seed}.</desc><defs><clipPath id="canvas-clip">${shape}</clipPath></defs><g clip-path="url(#canvas-clip)">${asset.transparent ? "" : `<rect width="${w}" height="${h}" fill="${colors.bg}"/>`}${backgroundPattern(asset, colors)}${content}</g></svg>`;
+      }
+
+      function luminance(color) {
+        const channels = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255).map((value) => value <= .04045 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4));
+        return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+      }
+      function setPreviewBackdrop(light) {
+        $("stage").classList.toggle("light", light);
+        $("backdrop").setAttribute("aria-pressed", String(light));
+        $("backdrop").textContent = light ? "Dark preview" : "Light preview";
+      }
+      function render() {
+        const preset = findPreset(project.preset), asset = assetFor(preset), copy = names(asset), colors = colorsFor(asset);
+        setPreviewBackdrop(previewBackdrop === null ? luminance(colors.ink) < .4 : previewBackdrop);
+        currentSVG = buildSVG(preset, asset);
+        currentDimensions = { width: asset.width, height: asset.height };
+        const oldURL = previewURL;
+        previewURL = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
+        $("preview").src = previewURL;
+        if (oldURL) URL.revokeObjectURL(oldURL);
+        $("preview").alt = `${copy.title || copy.company} ${preset.name} preview`;
+        $("preview-title").textContent = preset.name;
+        $("preset-description").textContent = preset.description;
+        $("dimensions").textContent = `${asset.width} × ${asset.height} px / ${asset.target === "owner" ? copy.owner : copy.company}`;
+        $("background-note").textContent = asset.transparent ? "Transparent / checkerboard not exported" : "Background included";
+        $("svg-source").value = currentSVG;
+        $("png-dimensions").textContent = `${asset.width * project.pngScale} × ${asset.height * project.pngScale} px`;
+        const oversized = asset.width * asset.height * project.pngScale ** 2 > MAX_PIXELS;
+        $("download-png").disabled = oversized || exportBusy;
+        if (oversized) $("png-dimensions").textContent += " — choose a lower scale (16 MP limit)";
+        document.querySelectorAll("[data-preset]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.preset === project.preset)));
+        document.querySelectorAll("[data-palette]").forEach((button) => {
+          const palette = PALETTES[Number(button.dataset.palette)];
+          button.setAttribute("aria-pressed", String(["bg", "ink", "accent"].every((key) => palette[key] === project.colors[key])));
+        });
+        ["bg", "ink", "accent"].forEach((key) => { $("hex-" + key).textContent = project.colors[key].toUpperCase(); });
+        $("rotation-value").textContent = `${project.rotation}°`;
+        $("weight-value").textContent = project.weight;
+        const l1 = luminance(colors.ink), l2 = luminance(colors.bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+        $("contrast-note").textContent = asset.transparent ? "Transparent artwork: check ink contrast on its final background." : `Ink/background: ${ratio.toFixed(1)}:1. ${ratio < 4.5 ? "Low contrast for small text; try another palette." : "Meets 4.5:1 for normal text on the solid background."}`;
+        $("motif-note").textContent = preset.kind === "sigil" ? "This format always uses the personal sigil. Your name and seed determine its geometry." : "Procedural vectors, not AI images. The same seed gives the same geometry.";
+        const proofAsset = cleanAsset({ target: asset.target, inverted: asset.inverted, width: 128, height: 128, shape: "rounded" }, findPreset("app-icon"));
+        const proofSVG = buildSVG({ ...findPreset("app-icon"), kind: preset.kind === "sigil" ? "sigil" : "icon" }, proofAsset);
+        const proofData = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(proofSVG);
+        $("size-ladder").querySelectorAll("img").forEach((image) => { image.src = proofData; });
+        save();
+      }
+
+      function syncControls() {
+        const asset = assetFor(), copy = names(asset);
+        ["company", "owner", "tagline", "motif", "seed", "rotation", "weight", "typeface"].forEach((key) => { $(key).value = project[key]; });
+        ["target", "width", "height", "shape", "pattern"].forEach((key) => { $(key).value = asset[key]; });
+        ["transparent", "inverted"].forEach((key) => { $(key).checked = asset[key]; });
+        $("title").value = copy.title; $("caption").value = copy.caption;
+        $("preset-select").value = project.preset;
+        $("png-scale").value = String(project.pngScale);
+        ["bg", "ink", "accent"].forEach((key) => { $("color-" + key).value = project.colors[key]; });
+      }
+      function selectPreset(id) {
+        project.preset = findPreset(id).id;
+        previewBackdrop = null;
+        syncControls(); render();
+        status(`Editing ${findPreset(id).name.toLowerCase()}. Edits to other formats are kept.`);
+      }
+      function updateAsset(key, value) {
+        const preset = findPreset(project.preset), next = assetFor(preset);
+        next[key] = value;
+        if (key === "target") { next.title = null; next.caption = null; }
+        project.assets[preset.id] = cleanAsset(next, preset);
+        if (key === "target") syncControls();
+        render();
+      }
+
+      // Build navigation once so live edits do not discard keyboard focus.
+      let group = "";
+      PRESETS.forEach((preset) => {
+        if (preset.group !== group) {
+          group = preset.group;
+          const heading = document.createElement("p"); heading.className = "catalog-group"; heading.textContent = group; $("catalog").append(heading);
+        }
+        const button = document.createElement("button"); button.type = "button"; button.className = "format"; button.dataset.preset = preset.id; button.setAttribute("aria-pressed", "false");
+        const shape = preset.shape === "circle" ? "round" : preset.width === preset.height ? "square" : preset.height > preset.width ? "portrait" : "";
+        button.innerHTML = `<span class="format-shape" aria-hidden="true"><span class="${shape}"></span></span><span>${esc(preset.name)}<small>${preset.width} × ${preset.height}</small></span>`;
+        button.addEventListener("click", () => selectPreset(preset.id)); $("catalog").append(button);
+        const option = document.createElement("option"); option.value = preset.id; option.textContent = `${preset.name} — ${preset.width} × ${preset.height}`; $("preset-select").append(option);
+      });
+      PALETTES.forEach((palette, index) => {
+        const button = document.createElement("button"); button.type = "button"; button.className = "palette"; button.dataset.palette = index; button.setAttribute("aria-pressed", "false");
+        button.innerHTML = `<span class="palette-colors" aria-hidden="true">${[palette.bg, palette.ink, palette.accent].map((color) => `<i style="background:${color}"></i>`).join("")}</span>${esc(palette.name)}`;
+        button.addEventListener("click", () => { project.colors = { bg: palette.bg, ink: palette.ink, accent: palette.accent }; syncControls(); render(); });
+        $("palettes").append(button);
+      });
+      [16, 32, 64].forEach((size) => {
+        const figure = document.createElement("figure"), image = document.createElement("img"), caption = document.createElement("figcaption");
+        image.width = size; image.height = size; image.alt = `Mark at ${size} pixels`; caption.textContent = `${size} px`;
+        figure.append(image, caption); $("size-ladder").append(figure);
+      });
+      $("preset-select").addEventListener("change", (event) => selectPreset(event.target.value));
+      ["company", "owner", "tagline"].forEach((key) => $(key).addEventListener("input", (event) => {
+        project[key] = event.target.value;
+        const copy = names(assetFor()); $("title").value = copy.title; $("caption").value = copy.caption;
+        render();
+      }));
+      ["motif", "typeface"].forEach((key) => $(key).addEventListener("change", (event) => { project[key] = event.target.value; render(); }));
+      ["seed", "rotation", "weight"].forEach((key) => $(key).addEventListener("input", (event) => {
+        const limits = { seed: [0, 99999, 21], rotation: [-45, 45, 0], weight: [4, 14, 8] }[key];
+        project[key] = clamp(event.target.valueAsNumber, limits[2], limits[0], limits[1]); render();
+      }));
+      $("seed").addEventListener("change", () => { $("seed").value = project.seed; });
+      ["title", "caption"].forEach((key) => $(key).addEventListener("input", (event) => updateAsset(key, event.target.value)));
+      ["target", "shape", "pattern"].forEach((key) => $(key).addEventListener("change", (event) => updateAsset(key, event.target.value)));
+      ["width", "height"].forEach((key) => {
+        $(key).addEventListener("input", (event) => updateAsset(key, event.target.valueAsNumber));
+        $(key).addEventListener("change", () => { $(key).value = assetFor()[key]; });
+      });
+      ["transparent", "inverted"].forEach((key) => $(key).addEventListener("change", (event) => updateAsset(key, event.target.checked)));
+      ["bg", "ink", "accent"].forEach((key) => $("color-" + key).addEventListener("input", (event) => { project.colors[key] = hex(event.target.value, project.colors[key]); render(); }));
+      $("png-scale").addEventListener("change", (event) => { project.pngScale = Number(event.target.value); render(); });
+      $("new-variation").addEventListener("click", () => {
+        project.seed = (project.seed + 1) % 100000; $("seed").value = project.seed; render();
+        status(`Variation ${project.seed}. Identity, palette and format settings are unchanged.`);
+      });
+      $("reset-format").addEventListener("click", () => { delete project.assets[project.preset]; syncControls(); render(); status("This format is reset. Your shared identity and colors are unchanged."); });
+      $("backdrop").addEventListener("click", () => {
+        previewBackdrop = !$("stage").classList.contains("light"); setPreviewBackdrop(previewBackdrop);
+      });
+      $("preview").addEventListener("error", () => status("The SVG preview could not load. Reset this format and try again.", true));
+
+      function filename(extension, dimensions = currentDimensions, preset = findPreset(project.preset), identity = names(assetFor(preset))) {
+        const slug = (assetFor(preset).target === "owner" ? identity.owner : identity.company).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "groove-labs";
+        return `${slug}-${preset.id}-${dimensions.width}x${dimensions.height}.${extension}`;
+      }
+      function download(blob, name) {
+        const url = URL.createObjectURL(blob), link = document.createElement("a");
+        link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      $("download-svg").addEventListener("click", () => { download(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }), filename("svg")); status("SVG download prepared. It matches the preview, without the checkerboard."); });
+      $("copy-svg").addEventListener("click", async () => {
+        const snapshot = currentSVG;
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+          await navigator.clipboard.writeText(snapshot); status("SVG copied to the clipboard.");
+        } catch (error) {
+          $("source-details").open = true; $("svg-source").value = snapshot; $("svg-source").focus(); $("svg-source").select();
+          status("Clipboard access is unavailable. Copy the selected SVG source below.", true);
+        }
+      });
+      function rasterize(svg, width, height) {
+        return new Promise((resolve, reject) => {
+          const source = new Image(), url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+          const timer = setTimeout(() => { URL.revokeObjectURL(url); reject(new Error("PNG rendering timed out. Try SVG export.")); }, 15000);
+          source.onerror = () => { clearTimeout(timer); URL.revokeObjectURL(url); reject(new Error("Could not load the artwork for PNG. Try SVG export.")); };
+          source.onload = () => {
+            URL.revokeObjectURL(url);
+            const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+            try {
+              const context = canvas.getContext("2d");
+              if (!context) throw new Error("Not enough memory to create the PNG. Reduce the scale or export SVG.");
+              context.drawImage(source, 0, 0, width, height);
+              canvas.toBlob((blob) => {
+                clearTimeout(timer); canvas.width = 0; canvas.height = 0;
+                if (blob) resolve(blob); else reject(new Error("Could not create the PNG. Reduce the scale or export SVG."));
+              }, "image/png");
+            } catch (error) { clearTimeout(timer); canvas.width = 0; canvas.height = 0; reject(error); }
+          };
+          source.src = url;
+        });
+      }
+      $("download-png").addEventListener("click", async () => {
+        if (exportBusy) return;
+        const width = currentDimensions.width * project.pngScale, height = currentDimensions.height * project.pngScale;
+        if (width * height > MAX_PIXELS) { status("Choose a lower PNG scale or use SVG (16 million pixel limit).", true); return; }
+        // Snapshot both artwork and name before asynchronous image decoding.
+        const snapshot = currentSVG, name = filename("png", { width, height });
+        exportBusy = true; $("download-png").disabled = true; status("Rendering PNG…");
+        try { const blob = await rasterize(snapshot, width, height); download(blob, name); status(`PNG download prepared: ${width} × ${height} px.`); }
+        catch (error) { status(error.message || "PNG export failed. Try a lower scale or SVG.", true); }
+        finally { exportBusy = false; render(); }
+      });
+      $("save-project").addEventListener("click", () => {
+        download(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), "groove-labs-brand-project.json");
+        status("Project download prepared. Load this JSON to restore all formats and brand settings.");
+      });
+      $("load-project").addEventListener("click", () => $("project-file").click());
+      $("project-file").addEventListener("change", async (event) => {
+        const file = event.target.files[0]; event.target.value = "";
+        if (!file) return;
+        if (file.size > 200000) { status("That file is too large. Choose a project JSON saved by this studio.", true); return; }
+        try {
+          const loaded = JSON.parse(await file.text());
+          if (!loaded || loaded.app !== "groove-labs-brand-studio" || loaded.version !== 1) throw new Error("Choose a project JSON saved by this Groove Labs studio.");
+          project = cleanProject(loaded); syncControls(); render(); status("Project loaded. All formats and brand settings restored.");
+        } catch (error) { status(error instanceof SyntaxError ? "Invalid JSON. Your current design has not been changed." : error.message, true); }
+      });
+      window.addEventListener("pagehide", () => { if (previewURL) URL.revokeObjectURL(previewURL); });
+      window.addEventListener("pageshow", (event) => { if (event.persisted) render(); });
+      syncControls(); render();
+      if (restored) status("Restored your previous design from this browser.");
+      if (!storageAvailable) status("Browser storage is unavailable. Use Save project to keep your edits.", true);
+    })();
+  </script>
+</body>
+</html>

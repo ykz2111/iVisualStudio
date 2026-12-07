@@ -167,6 +167,14 @@ struct SettingsScreen: View {
                         .frame(minHeight: IDETheme.minimumHitTarget)
                 }
                 .listRowBackground(IDETheme.chassis)
+
+                NavigationLink {
+                    NextStepsView()
+                } label: {
+                    Label("Next steps research", systemImage: "map")
+                        .frame(minHeight: IDETheme.minimumHitTarget)
+                }
+                .listRowBackground(IDETheme.chassis)
             }
             .font(.system(size: 13, design: .monospaced))
             .listRowSeparatorTint(IDETheme.border)

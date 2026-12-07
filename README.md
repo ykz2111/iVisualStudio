@@ -41,6 +41,14 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 ## Interactive Playground & Brand Studio
 
+### Groove Labs / ykz21 identity studio
+
+[Open the standalone Groove Labs studio](./groove-labs-brand-studio.html). This separate adaptation of the asset playground leaves both original studios intact. It creates logos, wordmarks, banners, avatars, app icons, favicons, seeded geometric sigils, phone/desktop wallpapers, signatures, business cards, stickers and brand boards.
+
+Choose a format, edit the shared company/owner identity, then customize its mark, palette, composition and dimensions. SVG and PNG exports use the same artwork as the preview. PNG export shows its exact pixel dimensions and limits rasterization to 16 million pixels; SVG remains resolution-independent. Text stays editable SVG text and uses system font fallbacks, not embedded fonts. Business cards are digital RGB artwork, not a CMYK/bleed-ready print file; signatures are visual marks, not cryptographic signatures.
+
+Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external libraries. The root `index.html` opens it for FreeMilk Run; the existing Pages build still publishes the iVisualStudio homepage and links to this new studio.
+
 <[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
 Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html), or [edit the connection buttons](./brand/buttons/playground.html).

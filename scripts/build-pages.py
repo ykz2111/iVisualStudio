@@ -31,6 +31,9 @@ studio = studio.replace(
 )
 (OUTPUT / "ide-mobile-studio.html").write_text(studio)
 
+# Standalone Groove Labs / ykz21 studio; keep the original IDE playground intact.
+shutil.copy2(ROOT / "groove-labs-brand-studio.html", OUTPUT / "groove-labs-brand-studio.html")
+
 # Keep the button editor and the SVGs it previews at the same relative URLs.
 shutil.copytree(ROOT / "brand" / "buttons", OUTPUT / "brand" / "buttons", ignore=shutil.ignore_patterns("*.md"))
 
