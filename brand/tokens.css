@@ -41,6 +41,16 @@
   --ide-text-primary: var(--ide-ink-primary);
   --ide-text-secondary: var(--ide-ink-secondary);
   --ide-text-disabled: var(--ide-ink-muted);
+  --ide-border-subtle: rgba(155, 176, 197, 0.18);
+  --ide-border-strong: rgba(155, 176, 197, 0.28);
+
+  /* Pocket Code Radii & Row Rhythm (ios/iDE/IDETheme.swift) */
+  --ide-radius-tile: 12px;
+  --ide-radius-card: 14px;
+  --ide-radius-group: 18px;
+  --ide-size-tile: 40px;
+  --ide-size-row: 68px;
+  --ide-size-button: 54px;
 
   /* iOS HIG Touch & Safe-Area Ergonomics (@mobile-design) */
   --ide-hit-min-ios: 44px;

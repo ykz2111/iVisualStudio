@@ -8,5 +8,12 @@
 ios/.build/
 ios/Harness/*/.build/
 
-<# Pages build output (GitHub Pages + GitLab Pages)
-/public/
+# Pages build output (GitHub Pages + GitLab Pages)
+/dist/
+
+# Plugin settings (user-managed, per project)
+.claude/*.local.md
+.claude/*.local.json
+
+# node-gyp configure output (stray build artifacts)
+build/

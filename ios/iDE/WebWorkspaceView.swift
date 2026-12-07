@@ -72,6 +72,7 @@ struct WebWorkspaceView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .alert("Open externally?", isPresented: Binding(
             get: { externalURL != nil },
             set: { if !$0 { externalURL = nil } }
@@ -99,7 +100,9 @@ private struct WebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
-        configuration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
+        // Reuse this app's own browser session for provider Web IDEs. WebKit
+        // manages the cookies; OAuth API tokens are never injected into them.
+        configuration.websiteDataStore = WKWebsiteDataStore.default()
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false
@@ -180,6 +183,7 @@ private struct WebView: UIViewRepresentable {
 struct OnboardingView: View {
     let onFinish: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = 0
 
     private struct Page {
@@ -217,62 +221,76 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            IDETheme.editorSurface.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: IDETheme.minimumGap * 3) {
-                HStack {
-                    Text("iVisualStudio")
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .tracking(2)
-                        .foregroundStyle(IDETheme.secondary)
+            IDETheme.canvas.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: IDETheme.iconTileRadius, style: .continuous)
+                            .fill(IDETheme.azure)
+                            .frame(width: IDETheme.iconTileSize, height: IDETheme.iconTileSize)
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            .font(.system(size: 18, weight: .bold, design: .monospaced))
+                            .foregroundStyle(IDETheme.onAccent)
+                    }
+                    Text("Pocket Code")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(IDETheme.primary)
                     Spacer()
                     Button("Skip") { onFinish() }
-                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(IDETheme.secondary)
                         .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
                 }
 
                 Spacer(minLength: 0)
 
-                Image(systemName: pages[page].glyph)
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(IDETheme.azure)
+                VStack(alignment: .leading, spacing: 18) {
+                    PocketIconTile(systemImage: pages[page].glyph, color: IDETheme.azure)
 
-                Text(pages[page].title)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(IDETheme.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(pages[page].title)
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .foregroundStyle(IDETheme.primary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(pages[page].body, id: \.self) { line in
-                        Text(line)
-                            .font(.system(size: 14, design: .monospaced))
-                            .foregroundStyle(IDETheme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(pages[page].body, id: \.self) { line in
+                            Text(line)
+                                .font(.body)
+                                .foregroundStyle(IDETheme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .pocketCard(radius: IDETheme.groupRadius)
 
                 Spacer(minLength: 0)
 
                 HStack(spacing: IDETheme.minimumGap) {
                     ForEach(pages.indices, id: \.self) { index in
-                        Circle()
-                            .fill(index == page ? IDETheme.azure : IDETheme.muted)
-                            .frame(width: 6, height: 6)
+                        Capsule()
+                            .fill(index == page ? IDETheme.azure : IDETheme.elevated)
+                            .frame(width: index == page ? 20 : 8, height: 8)
                     }
                     Spacer()
                     Button {
                         Haptics.light()
                         if page == pages.count - 1 {
                             onFinish()
+                        } else if reduceMotion {
+                            page += 1
                         } else {
-                            withAnimation(.easeInOut(duration: 0.12)) { page += 1 }
+                            withAnimation(.easeInOut(duration: 0.14)) { page += 1 }
                         }
                     } label: {
-                        Text(page == pages.count - 1 ? "START" : "NEXT")
-                            .font(.system(size: 14, weight: .bold, design: .monospaced))
-                            .tracking(0.5)
-                            .frame(width: 148, height: IDETheme.recommendedHitTarget)
-                            .background(IDETheme.emerald, in: RoundedRectangle(cornerRadius: 10))
+                        Text(page == pages.count - 1 ? "Get Started" : "Next")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 156, height: IDETheme.buttonHeight)
+                            .background(
+                                IDETheme.azure,
+                                in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
+                            )
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(IDETheme.onAccent)

@@ -171,8 +171,8 @@ criteria are binary — do not advance on "looks fine".
 
 **Source status (2026-12).** The native editor, GitHub and SSH workspaces, and
 the studio enter device validation with the changes below. The GitHub CI
-workflow pins Xcode 26.6 and builds the simulator app and five offline SwiftPM
-suites. Live provider round trips, accessibility sign-off, and signed release
+workflow selects the newest Xcode installed on `macos-latest` and builds the app
+for a generic iOS device, then runs seven offline SwiftPM suites. Live provider round trips, accessibility sign-off, and signed release
 remain separate gates.
 
 - **Codespaces** discovery uses GitHub's device flow with the public client ID

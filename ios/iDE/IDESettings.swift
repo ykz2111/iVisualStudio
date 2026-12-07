@@ -5,13 +5,25 @@ import SwiftUI
 enum IDESettings {
     private static let hapticsKey = "ide.haptics.enabled"
     private static let codeSizeKey = "ide.editor.codeSize"
+    private static let themeKey = "ide.theme"
     private static let advancedWebKey = "ide.advanced.webview"
     private static let webURLKey = "ide.advanced.webURL"
     private static let onboardingKey = "ide.onboarding.complete"
+    private static let editorAccessoryKeysKey = "ide.keyboard.editorKeys"
+    private static let terminalAccessoryKeysKey = "ide.keyboard.terminalKeys"
+    private static let accessoryToolbarEnabledKey = "ide.keyboard.toolbarEnabled"
 
     static var hapticsEnabled: Bool {
         get { UserDefaults.standard.object(forKey: hapticsKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: hapticsKey) }
+    }
+
+    /// The app-wide palette (Machined Obsidian by default).
+    static var theme: IDEThemeName {
+        get {
+            IDEThemeName(rawValue: UserDefaults.standard.string(forKey: themeKey) ?? "") ?? .obsidian
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: themeKey) }
     }
 
     static var codeSize: Double {
@@ -38,4 +50,36 @@ enum IDESettings {
         get { UserDefaults.standard.bool(forKey: onboardingKey) }
         set { UserDefaults.standard.set(newValue, forKey: onboardingKey) }
     }
+
+    static var keyboardToolbarEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: accessoryToolbarEnabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: accessoryToolbarEnabledKey) }
+    }
+
+    static func accessoryKeys(for context: KeyboardAccessoryContext) -> [KeyboardAccessoryKey] {
+        let key = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let decoded = try? JSONDecoder().decode([KeyboardAccessoryKey].self, from: data),
+              !decoded.isEmpty else {
+            return KeyboardAccessoryKey.defaults(for: context)
+        }
+        return decoded
+    }
+
+    static func setAccessoryKeys(_ keys: [KeyboardAccessoryKey], for context: KeyboardAccessoryContext) {
+        let storageKey = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        guard let data = try? JSONEncoder().encode(keys) else { return }
+        UserDefaults.standard.set(data, forKey: storageKey)
+        NotificationCenter.default.post(name: .ideKeyboardAccessoryChanged, object: context)
+    }
+
+    static func resetAccessoryKeys(for context: KeyboardAccessoryContext) {
+        let storageKey = context == .editor ? editorAccessoryKeysKey : terminalAccessoryKeysKey
+        UserDefaults.standard.removeObject(forKey: storageKey)
+        NotificationCenter.default.post(name: .ideKeyboardAccessoryChanged, object: context)
+    }
+}
+
+extension Notification.Name {
+    static let ideKeyboardAccessoryChanged = Notification.Name("ide.keyboardAccessoryChanged")
 }
