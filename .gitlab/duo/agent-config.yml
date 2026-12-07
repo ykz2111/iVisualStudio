@@ -1,0 +1,14 @@
+# Duo Agent Platform execution environment for CI-launched flows.
+# Schema: https://docs.gitlab.com/user/duo_agent_platform/flows/execution/#create-the-configuration-file
+image: node:20-bookworm
+setup_script:
+  - cd brand && npm ci --silent
+  - cd brand && npx playwright install --with-deps chromium
+cache:
+  paths:
+    - brand/node_modules/
+  key:
+    files:
+      - brand/package-lock.json
+network_policy:
+  include_recommended_allowed: true
