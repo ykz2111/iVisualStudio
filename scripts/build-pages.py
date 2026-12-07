@@ -43,6 +43,7 @@ shutil.copytree(ROOT / "brand" / "studio", OUTPUT / "brand" / "studio")
 (OUTPUT / "brand").mkdir(exist_ok=True)
 for name in (
     "tokens.css",
+    "favicon.ico",
     "ide-icon-16.png",
     "ide-icon-32.png",
     "ide-icon-64.png",
