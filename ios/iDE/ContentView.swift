@@ -93,20 +93,20 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showConnections) {
-            NavigationStack {
-                ConnectScreen(
-                    onWorkspace: { workspace in
-                        library = WorkspaceLibrary.load()
-                        if library.isArchived(id: workspace.id) {
-                            restore(workspace)
-                        }
-                        navigationPath.append(.workspace(workspace))
-                    },
-                    onOpenWebIDE: { url in
-                        navigationPath.append(.web(url))
+            WelcomeView(
+                onOpenWorkspace: { workspace in
+                    library = WorkspaceLibrary.load()
+                    if library.isArchived(id: workspace.id) {
+                        restore(workspace)
                     }
-                )
-            }
+                    showConnections = false
+                    navigationPath.append(.workspace(workspace))
+                },
+                onOpenWebIDE: { url in
+                    showConnections = false
+                    navigationPath.append(.web(url))
+                }
+            )
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
@@ -116,16 +116,22 @@ struct ContentView: View {
         .sheet(isPresented: $showArchivedWorkspaces) {
             NavigationStack {
                 List(archivedWorkspaces) { workspace in
-                    Button {
-                        restore(workspace)
-                        showArchivedWorkspaces = false
-                    } label: {
-                        Label(workspace.name, systemImage: "arrow.uturn.backward")
-                            .frame(minHeight: IDETheme.minimumHitTarget)
-                    }
-                    .accessibilityHint("Restore this workspace to the list")
+                Button {
+                    restore(workspace)
+                    showArchivedWorkspaces = false
+                } label: {
+                    Label(workspace.name, systemImage: "arrow.uturn.backward")
+                        .foregroundStyle(IDETheme.primary)
+                        .frame(minHeight: IDETheme.minimumHitTarget)
                 }
+                .listRowBackground(IDETheme.chassis)
+                .accessibilityHint("Restore this workspace to the list")
+                }
+                .scrollContentBackground(.hidden)
+                .background(IDETheme.canvas)
                 .navigationTitle("Archived Workspaces")
+                .navigationBarTitleDisplayMode(.inline)
+                .pocketNavigationChrome()
                 .toolbar {
                     Button("Done") { showArchivedWorkspaces = false }
                 }
@@ -177,18 +183,29 @@ struct ContentView: View {
                         .frame(minHeight: IDETheme.minimumHitTarget)
                     }
                 }
+                .listRowBackground(IDETheme.chassis)
+                .listRowSeparatorTint(IDETheme.border)
                 .swipeActions {
                     Button("Discard", systemImage: "trash", role: .destructive) {
                         discardSharedFile(item)
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(IDETheme.canvas)
             .overlay {
                 if shareInboxItems.isEmpty {
-                    ContentUnavailableView("No shared files", systemImage: "tray")
+                    PocketEmptyStateCard(
+                        title: "No shared files",
+                        systemImage: "tray",
+                        description: "Files sent from the share sheet will appear here."
+                    )
+                    .padding(.horizontal, IDETheme.pageGutter)
                 }
             }
             .navigationTitle("Shared Files")
+            .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar { Button("Done") { showShareInbox = false } }
         }
         .alert("Couldn't process shared file", isPresented: Binding(
@@ -298,69 +315,122 @@ private struct HomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center) {
-                    Text("Workspaces")
-                        .font(.system(size: 34, weight: .bold))
-                        .tracking(-0.7)
-                        .foregroundStyle(IDETheme.primary)
+                HStack(alignment: .center, spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: IDETheme.iconTileRadius, style: .continuous)
+                            .fill(IDETheme.azure)
+                            .frame(width: IDETheme.iconTileSize, height: IDETheme.iconTileSize)
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            .font(.system(size: 18, weight: .bold, design: .monospaced))
+                            .foregroundStyle(IDETheme.onAccent)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pocket Code")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(IDETheme.secondary)
+                        Text("Workspaces")
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .foregroundStyle(IDETheme.primary)
+                    }
                     Spacer()
                     Button(action: onSettings) {
                         Image(systemName: "gearshape")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: 17, weight: .medium))
                             .frame(width: IDETheme.minimumHitTarget, height: IDETheme.minimumHitTarget)
+                            .background(IDETheme.chassis, in: Circle())
+                            .overlay(Circle().stroke(IDETheme.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(IDETheme.secondary)
+                    .foregroundStyle(IDETheme.primary)
                     .accessibilityLabel("Settings")
                 }
                 .padding(.top, 12)
-                .padding(.bottom, 8)
+                .padding(.bottom, 16)
 
-                ForEach(workspaces) { workspace in
-                    NavigationLink(value: NavigationRoute.workspace(workspace)) {
-                        WorkspaceRow(workspace: workspace)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        if !workspace.isSample {
-                            Button(
-                                workspace.isGitHub || workspace.isSSH ? "Archive workspace" : "Remove from list",
-                                systemImage: workspace.isGitHub || workspace.isSSH ? "archivebox" : "trash"
-                            ) {
-                                onRemove(workspace)
+                VStack(spacing: 0) {
+                    ForEach(Array(workspaces.enumerated()), id: \.element.id) { index, workspace in
+                        if index > 0 {
+                            rowDivider
+                        }
+                        NavigationLink(value: NavigationRoute.workspace(workspace)) {
+                            WorkspaceRow(workspace: workspace)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            if !workspace.isSample {
+                                Button(
+                                    workspace.isGitHub || workspace.isSSH ? "Archive workspace" : "Remove from list",
+                                    systemImage: workspace.isGitHub || workspace.isSSH ? "archivebox" : "trash"
+                                ) {
+                                    onRemove(workspace)
+                                }
                             }
                         }
                     }
-                    rowDivider
                 }
+                .pocketCard(radius: IDETheme.groupRadius)
 
-                if let onShowArchive {
-                    Button(action: onShowArchive) {
-                        Label("Archived workspaces", systemImage: "archivebox")
-                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
-                    }
-                    .padding(.top, 8)
-                }
+                if onShowArchive != nil || onShowInbox != nil || webURL != nil {
+                    Text("OTHER")
+                        .font(.caption.weight(.semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(IDETheme.secondary)
+                        .padding(.top, 22)
+                        .padding(.bottom, 8)
+                        .padding(.leading, 4)
 
-                if let onShowInbox {
-                    Button(action: onShowInbox) {
-                        Label("Shared files", systemImage: "tray")
-                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
-                    }
-                    .padding(.top, 8)
-                }
+                    VStack(spacing: 0) {
+                        if let onShowArchive {
+                            Button(action: onShowArchive) {
+                                HStack(spacing: 14) {
+                                    PocketIconTile(systemImage: "archivebox", color: IDETheme.secondary)
+                                    Text("Archived workspaces")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(IDETheme.primary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(IDETheme.muted)
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: IDETheme.rowHeight)
+                            }
+                            .buttonStyle(.plain)
+                        }
 
-                if let webURL {
-                    NavigationLink(value: NavigationRoute.web(webURL)) {
-                        RecentFileRow(
-                            icon: "globe",
-                            title: URL(string: webURL)?.host ?? "Web workspace",
-                            subtitle: "Remote editor · WebKit",
-                            accent: IDETheme.secondary
-                        )
+                        if let onShowInbox {
+                            if onShowArchive != nil { rowDivider }
+                            Button(action: onShowInbox) {
+                                HStack(spacing: 14) {
+                                    PocketIconTile(systemImage: "tray", color: IDETheme.azure)
+                                    Text("Shared files")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(IDETheme.primary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(IDETheme.muted)
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: IDETheme.rowHeight)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if let webURL {
+                            if onShowArchive != nil || onShowInbox != nil { rowDivider }
+                            NavigationLink(value: NavigationRoute.web(webURL)) {
+                                RecentFileRow(
+                                    icon: "globe",
+                                    title: URL(string: webURL)?.host ?? "Web workspace",
+                                    subtitle: "Remote editor · WebKit",
+                                    accent: IDETheme.azure
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    rowDivider
+                    .pocketCard(radius: IDETheme.groupRadius)
                 }
             }
             .padding(.horizontal, IDETheme.pageGutter)
@@ -369,21 +439,22 @@ private struct HomeScreen: View {
         .background(IDETheme.canvas)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: IDETheme.minimumGap) {
-                bottomButton("Open a folder", systemImage: "folder.badge.plus", isPrimary: false, action: onOpenFolder)
-                bottomButton("Connect", systemImage: "antenna.radiowaves.left.and.right", isPrimary: true, action: onConnect)
+                bottomButton("Open folder", systemImage: "folder.badge.plus", isPrimary: false, action: onOpenFolder)
+                bottomButton("Connect", systemImage: "plus", isPrimary: true, action: onConnect)
             }
             .padding(.horizontal, IDETheme.pageGutter)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-            .background(IDETheme.canvas)
+            .padding(.vertical, 10)
+            .background(IDETheme.thumbBar)
+            .overlay(alignment: .top) {
+                Rectangle().fill(IDETheme.border).frame(height: 1)
+            }
         }
     }
 
     private var rowDivider: some View {
         Rectangle()
-            .fill(IDETheme.secondary.opacity(0.10))
+            .fill(IDETheme.border)
             .frame(height: 1)
-            .padding(.leading, 56)
     }
 
     private func bottomButton(
@@ -400,20 +471,20 @@ private struct HomeScreen: View {
                 .font(.system(size: 16, weight: .semibold))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-                .frame(height: IDETheme.recommendedHitTarget)
+                .frame(height: IDETheme.buttonHeight)
                 .background(
-                    isPrimary ? IDETheme.emerald : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 10)
+                    isPrimary ? IDETheme.azure : IDETheme.elevated,
+                    in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
                 )
                 .overlay {
                     if !isPrimary {
-                        RoundedRectangle(cornerRadius: 10)
-                            .strokeBorder(IDETheme.secondary.opacity(0.18), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
+                            .strokeBorder(IDETheme.borderStrong, lineWidth: 1)
                     }
                 }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isPrimary ? IDETheme.onAccent : IDETheme.secondary)
+        .foregroundStyle(isPrimary ? IDETheme.onAccent : IDETheme.primary)
     }
 }
 
@@ -427,17 +498,20 @@ private struct WorkspaceRow: View {
         return "folder.fill"
     }
 
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: glyph)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(IDETheme.secondary)
-                .frame(width: 44, height: 44)
-                .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius))
+    private var glyphColor: Color {
+        if workspace.isSample { return IDETheme.azure }
+        if workspace.isGitHub { return IDETheme.azure }
+        if workspace.isSSH { return IDETheme.emerald }
+        return IDETheme.secondary
+    }
 
-            VStack(alignment: .leading, spacing: 4) {
+    var body: some View {
+        HStack(spacing: 14) {
+            PocketIconTile(systemImage: glyph, color: glyphColor)
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text(workspace.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(IDETheme.primary)
                     .lineLimit(1)
                 Text(workspace.transportLabel)
@@ -447,10 +521,11 @@ private struct WorkspaceRow: View {
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(IDETheme.muted)
         }
-        .frame(height: 72)
+        .padding(.horizontal, 16)
+        .frame(minHeight: IDETheme.rowHeight)
         .contentShape(Rectangle())
     }
 }
@@ -462,12 +537,8 @@ private struct RecentFileRow: View {
     let accent: Color
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(accent)
-                .frame(width: 44, height: 44)
-                .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius))
+        HStack(spacing: 14) {
+            PocketIconTile(systemImage: icon, color: accent)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: IDETheme.codeSize, weight: .medium, design: .monospaced))
@@ -480,10 +551,11 @@ private struct RecentFileRow: View {
             }
             Spacer(minLength: 4)
             Image(systemName: "arrow.up.right")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(IDETheme.muted)
         }
-        .frame(height: 72)
+        .padding(.horizontal, 16)
+        .frame(minHeight: IDETheme.rowHeight)
         .contentShape(Rectangle())
     }
 }
@@ -537,12 +609,13 @@ private struct WorkspaceBrowserView: View {
             }
 
             if entries.isEmpty {
-                ContentUnavailableView(
-                    "No files here",
+                PocketEmptyStateCard(
+                    title: "No files here",
                     systemImage: "folder",
-                    description: Text("This folder is empty or iOS couldn't read its contents.")
+                    description: "This folder is empty or iOS couldn't read its contents."
                 )
                 .listRowBackground(IDETheme.canvas)
+                .listRowSeparator(.hidden)
             } else {
                 Section {
                     ForEach(entries) { entry in
@@ -552,7 +625,7 @@ private struct WorkspaceBrowserView: View {
                             FileEntryRow(entry: entry)
                         }
                         .listRowBackground(IDETheme.chassis)
-                        .listRowSeparatorTint(IDETheme.elevated)
+                        .listRowSeparatorTint(IDETheme.border)
                         .contextMenu {
                             if horizontalSizeClass == .regular && !entry.isDirectory {
                                 Button("Edit beside files", systemImage: "sidebar.right") {
@@ -577,6 +650,7 @@ private struct WorkspaceBrowserView: View {
         .background(IDETheme.canvas)
         .navigationTitle(directoryPath.isEmpty ? workspace.name : URL(fileURLWithPath: directoryPath).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -767,10 +841,10 @@ private struct FileEntryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: entry.isDirectory ? "folder.fill" : "doc.text")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(entry.isDirectory ? IDETheme.azure : fileAccent)
-                .frame(width: 28)
+            PocketIconTile(
+                systemImage: entry.isDirectory ? "folder.fill" : "doc.text",
+                color: entry.isDirectory ? IDETheme.azure : fileAccent
+            )
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.name)
                     .font(.system(size: IDETheme.codeSize, weight: entry.isDirectory ? .medium : .regular, design: .monospaced))
@@ -819,8 +893,13 @@ private struct QuickOpenSheet: View {
         NavigationStack {
             List {
                 if filteredFiles.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                        .listRowBackground(IDETheme.canvas)
+                    PocketEmptyStateCard(
+                        title: query.isEmpty ? "No text files" : "No matches",
+                        systemImage: "magnifyingglass",
+                        description: query.isEmpty ? "Add or clone files to search." : "No files matched \"\(query)\"."
+                    )
+                    .listRowBackground(IDETheme.canvas)
+                    .listRowSeparator(.hidden)
                 } else {
                     ForEach(filteredFiles) { file in
                         Button {
@@ -828,9 +907,7 @@ private struct QuickOpenSheet: View {
                             dismiss()
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "doc.text")
-                                    .foregroundStyle(IDETheme.azure)
-                                    .frame(width: 24)
+                                PocketIconTile(systemImage: "doc.text", color: IDETheme.azure)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(file.name)
                                         .font(.system(size: 15, weight: .medium, design: .monospaced))
@@ -845,6 +922,7 @@ private struct QuickOpenSheet: View {
                             .contentShape(Rectangle())
                         }
                         .listRowBackground(IDETheme.chassis)
+                        .listRowSeparatorTint(IDETheme.border)
                     }
                 }
             }
@@ -852,6 +930,7 @@ private struct QuickOpenSheet: View {
             .background(IDETheme.canvas)
             .navigationTitle("Quick Open")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

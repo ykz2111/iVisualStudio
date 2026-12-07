@@ -52,7 +52,7 @@ struct CodespacesClient {
             case .denied:
                 return "Codespaces sign-in was declined."
             case .unauthorized:
-                return "GitHub no longer accepts this token. Sign in to Codespaces again."
+                return "GitHub no longer accepts this session. Sign in again in Connections."
             case .unexpectedResponse:
                 return "GitHub returned an unexpected response for Codespaces."
             case .requestFailed(403):
@@ -66,6 +66,8 @@ struct CodespacesClient {
     private struct OAuthReply: Decodable {
         let error: String?
         let accessToken: String?
+        let refreshToken: String?
+        let expiresIn: Int?
         let interval: Int?
     }
 
@@ -93,8 +95,8 @@ struct CodespacesClient {
 
     /// `repo` for the REST Git token, `codespace` for the Codespaces list. One
     /// OAuth App with device flow enabled backs both sign-ins.
-    static let gitScope = "repo"
-    static let codespacesScope = "codespace"
+    static let gitScope = "repo offline_access"
+    static let codespacesScope = "codespace offline_access"
 
     func beginSignIn(clientID: String, scope: String = codespacesScope) async throws -> DeviceCode {
         let data = try await oauth("device/code", fields: [
@@ -113,7 +115,7 @@ struct CodespacesClient {
         return code
     }
 
-    func accessToken(clientID: String, code: DeviceCode) async throws -> String {
+    func accessToken(clientID: String, code: DeviceCode) async throws -> OAuthSessionStore.Credential {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(code.expiresIn))
         var interval = code.interval
@@ -136,11 +138,30 @@ struct CodespacesClient {
             case let error?:
                 throw oauthFailure(error)
             case nil:
-                guard let token = reply.accessToken, !token.isEmpty else { throw Failure.unexpectedResponse }
-                return token
+                return try credential(from: reply, clientID: clientID)
             }
         }
         throw Failure.expired
+    }
+
+    func refresh(clientID: String, token: String) async throws -> OAuthSessionStore.Credential {
+        let data = try await oauth("oauth/access_token", fields: [
+            "client_id": clientID,
+            "grant_type": "refresh_token",
+            "refresh_token": token
+        ])
+        let reply = try decode(OAuthReply.self, data: data)
+        if reply.error != nil { throw Failure.unauthorized }
+        return try credential(from: reply, clientID: clientID)
+    }
+
+    private func credential(from reply: OAuthReply, clientID: String) throws -> OAuthSessionStore.Credential {
+        guard let token = reply.accessToken, !token.isEmpty,
+              reply.expiresIn.map({ $0 > 0 }) ?? true else {
+            throw Failure.unexpectedResponse
+        }
+        return OAuthSessionStore.Credential(accessToken: token, refreshToken: reply.refreshToken,
+                                             expiresIn: reply.expiresIn, clientID: clientID)
     }
 
     func login(token: String) async throws -> String {
@@ -198,6 +219,7 @@ struct CodespacesClient {
         let (data, response) = try await send(request)
         if !(200..<300).contains(response.statusCode) {
             if let reply = try? decode(OAuthReply.self, data: data), let error = reply.error {
+                if error == "authorization_pending" || error == "slow_down" { return data }
                 throw oauthFailure(error)
             }
             throw Failure.requestFailed(response.statusCode)
@@ -237,6 +259,7 @@ struct CodespacesClient {
         case "incorrect_client_credentials", "device_flow_disabled": return .invalidClient
         case "expired_token", "token_expired": return .expired
         case "access_denied": return .denied
+        case "bad_refresh_token": return .unauthorized
         default: return .unexpectedResponse
         }
     }

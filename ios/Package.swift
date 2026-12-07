@@ -70,6 +70,11 @@ let package = Package(
                 .product(name: "Crypto", package: "swift-crypto")
             ],
             path: "Harness/SSHWorkspaceUpgradeTests"
+        ),
+        .executableTarget(
+            name: "KeyboardAccessoryTests",
+            dependencies: [],
+            path: "Harness/KeyboardAccessoryTests"
         )
     ]
 )
