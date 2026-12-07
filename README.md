@@ -152,7 +152,7 @@ The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses
 - SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.
 - The local-folder workspace path does not expose Git actions in the app; Git UI is available for GitHub and SSH workspaces.
 - Syntax colouring is a lightweight token/regex pass, not Tree-sitter or a language-aware parser. The editor is not Runestone-based.
-- The [macOS CI workflow](./.github/workflows/ios.yml) builds the simulator app and runs the five [SwiftPM suites](./ios/Package.swift) against controlled transports and temporary workspaces. Device editing, live GitHub and SSH round trips, and signed distribution are separate acceptance gates.
+- The [macOS CI workflow](./.github/workflows/ios.yml) builds the app target for a generic iOS device and runs the seven [SwiftPM suites](./ios/Package.swift) against controlled transports and temporary workspaces. Device editing, live GitHub and SSH round trips, and signed distribution are separate acceptance gates.
 
 ### Repository state and source of truth
 
