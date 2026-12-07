@@ -80,7 +80,7 @@ struct GitScreen: View {
                             .buttonStyle(.plain)
                         }
                         .listRowBackground(IDETheme.chassis)
-                        .listRowSeparatorTint(IDETheme.elevated)
+                        .listRowSeparatorTint(IDETheme.border)
                     }
                 }
             } header: {
@@ -108,6 +108,7 @@ struct GitScreen: View {
         .background(IDETheme.canvas)
         .navigationTitle("Git")
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") { dismiss() }
@@ -192,10 +193,10 @@ struct GitScreen: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(minHeight: IDETheme.recommendedHitTarget, alignment: .leading)
-                .background(IDETheme.chassis, in: RoundedRectangle(cornerRadius: 10))
+                .background(IDETheme.chassis, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(IDETheme.elevated, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
+                        .strokeBorder(IDETheme.borderStrong, lineWidth: 1)
                 }
 
             Button {
@@ -204,8 +205,8 @@ struct GitScreen: View {
                 Text(isBusy ? "Pushing…" : "Commit & push")
                     .font(.system(size: 17, weight: .semibold))
                     .frame(maxWidth: .infinity)
-                    .frame(height: IDETheme.recommendedHitTarget)
-                    .background(canCommit ? IDETheme.emerald : IDETheme.elevated, in: RoundedRectangle(cornerRadius: 10))
+                    .frame(height: IDETheme.buttonHeight)
+                    .background(canCommit ? IDETheme.emerald : IDETheme.elevated, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous))
             }
             .buttonStyle(.plain)
             .foregroundStyle(canCommit ? IDETheme.onAccent : IDETheme.muted)
@@ -213,11 +214,10 @@ struct GitScreen: View {
             .accessibilityHint("Commits the selected changes and pushes to the branch")
         }
         .padding(.horizontal, IDETheme.pageGutter)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(IDETheme.canvas)
+        .padding(.vertical, 10)
+        .background(IDETheme.thumbBar)
         .overlay(alignment: .top) {
-            Rectangle().fill(IDETheme.elevated).frame(height: 1)
+            Rectangle().fill(IDETheme.border).frame(height: 1)
         }
     }
 
@@ -416,17 +416,23 @@ struct DiffScreen: View {
     var body: some View {
         Group {
             if tooLarge {
-                ContentUnavailableView(
-                    "Too large to diff",
+                PocketEmptyStateCard(
+                    title: "Too large to diff",
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text("Files over \(LineDiff.maximumLines) lines open in the editor instead.")
+                    description: "Files over \(LineDiff.maximumLines) lines open in the editor instead."
                 )
+                .padding(IDETheme.pageGutter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(IDETheme.canvas)
             } else if hunks.isEmpty {
-                ContentUnavailableView(
-                    "No differences",
+                PocketEmptyStateCard(
+                    title: "No differences",
                     systemImage: "equal.circle",
-                    description: Text("This file matches the version it was compared against.")
+                    description: "This file matches the version it was compared against."
                 )
+                .padding(IDETheme.pageGutter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(IDETheme.canvas)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -451,6 +457,7 @@ struct DiffScreen: View {
         .background(IDETheme.editorSurface)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
         .task(id: title + current.hashValue.description) { load() }
     }
 
