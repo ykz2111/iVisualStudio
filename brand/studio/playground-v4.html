@@ -1018,7 +1018,7 @@
         '<stop offset=".55" stop-color="' + c.accent + '" stop-opacity=".05"/>' +
         '<stop offset="1" stop-color="' + T.oled + '" stop-opacity=".55"/></radialGradient>' +
         '<clipPath id="' + clip + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath></defs>' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + c.surface + '"/>';
+        (c.transparent ? "" : '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + c.surface + '"/>');
       if (photoAny(c)) out += photoLayer(c, { x: cx - r, y: cy - r, w: r * 2, h: r * 2 }, "circle");
       out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + grad + ')"/>' +
         '<g clip-path="url(#' + clip + ')">';
