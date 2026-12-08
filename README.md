@@ -47,7 +47,7 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 Choose a format, edit the shared company/owner identity, then customize its mark, palette, composition and dimensions. SVG and PNG exports use the same artwork as the preview. PNG export shows its exact pixel dimensions and limits rasterization to 16 million pixels; SVG remains resolution-independent. Text stays editable SVG text and uses system font fallbacks, not embedded fonts. Business cards are digital RGB artwork, not a CMYK/bleed-ready print file; signatures are visual marks, not cryptographic signatures.
 
-Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external libraries. The root `index.html` opens it for FreeMilk Run; the existing Pages build still publishes the iVisualStudio homepage and links to this new studio.
+Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external libraries. The root `index.html` opens it for FreeMilk Run; the Pages build publishes the [asset forge](./brand/studio/asset-forge.html) as the landing page and keeps the earlier homepage at `/home.html`.
 
 <[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
@@ -166,7 +166,7 @@ For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.m
 
 <## Website
 
-The repository includes a responsive product site and interactive studio, published from the `main` branch to both GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Either deploy builds the site without installing third-party packages.
+The repository includes a responsive product site and interactive studio, published from the `main` branch to both GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Either deploy builds the site without installing third-party packages. The landing page at `/` is the [asset forge](./brand/studio/asset-forge.html), rebuilt from that same file with its links rewritten for the site root; the studio, the playgrounds and the earlier homepage (`/home.html`) sit around it.
 
 ```sh
 python3 scripts/build-pages.py
