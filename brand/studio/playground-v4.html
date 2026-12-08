@@ -802,7 +802,9 @@
         "</defs>";
       if (!c.transparent) {
         out += '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="' + c.surface + '"/>';
-        if (photoGround(c)) out += photoLayer(c, { x: 0, y: 0, w: w, h: h, r: radius }, "rect");
+      }
+      if (photoGround(c)) out += photoLayer(c, { x: 0, y: 0, w: w, h: h, r: radius }, "rect");
+      if (!c.transparent) {
         out += '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="url(#' + g + ')"/>' +
           '<rect width="' + w + '" height="' + h + '" rx="' + radius + '" fill="url(#' + s + ')"/>';
       }
