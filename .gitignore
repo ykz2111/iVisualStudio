@@ -9,7 +9,7 @@ ios/.build/
 ios/Harness/*/.build/
 
 # Pages build output (GitHub Pages + GitLab Pages)
-/public/
+/dist/
 
 # Plugin settings (user-managed, per project)
 .claude/*.local.md
