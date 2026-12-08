@@ -1165,7 +1165,7 @@
         '<stop offset="0" stop-color="' + T.ink + '" stop-opacity=".16"/><stop offset=".5" stop-color="' + T.ink + '" stop-opacity="0"/>' +
         '<stop offset="1" stop-color="' + T.oled + '" stop-opacity=".50"/></linearGradient>' +
         '<radialGradient id="' + gl + '" cx="32%" cy="22%" r="72%"><stop offset="0" stop-color="' + c.accent + '" stop-opacity=".30"/><stop offset="1" stop-color="' + c.accent + '" stop-opacity="0"/></radialGradient></defs>' +
-        '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + c.surface + '"/>';
+        (c.transparent ? "" : '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + c.surface + '"/>');
       if (photoGround(c)) out += photoLayer(c, { x: 0, y: 0, w: w, h: h, r: r }, "rect");
       out += '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="url(#' + gl + ')"/>' +
         '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="url(#' + g + ')"/>';
@@ -1766,7 +1766,9 @@
         if (loaded.scale) state.scale = loaded.scale;
         state.identity = loaded.identity;
         state.items = loaded.items;
+        ++ingestToken;
         state.photo = loaded.photo;
+        setPhotoBusy(false);
         /* Count before rendering: render adds the current item to the map. */
         const restored = Object.keys(loaded.items).length;
         syncControls();
@@ -1895,7 +1897,9 @@
     function setWhenVisibility() {
       const a = currentAsset();
       document.querySelectorAll("[data-when]").forEach((el) => {
-        el.hidden = el.dataset.when === "lab" && a.group !== "lab";
+        const badgeOnly = el.querySelector('[data-bind="it.glyph"], [data-bind="it.glyphOn"]');
+        el.hidden = (el.dataset.when === "lab" && a.group !== "lab") ||
+          (!!badgeOnly && a.kind !== "badge");
       });
       const placement = document.querySelector('select[data-bind="it.photoPlacement"]');
       if (placement) {
@@ -1995,9 +1999,11 @@
 
     $("apply-photo-all").addEventListener("click", () => {
       const placement = itemState(state.itemId).photoPlacement;
-      ASSETS.forEach((a) => { itemState(a.id).photoPlacement = placement; });
+      ASSETS.forEach((a) => {
+        itemState(a.id).photoPlacement = HAS_MARK[a.kind] === false && (placement === "mark" || placement === "both") ? "ground" : placement;
+      });
       render();
-      setStatus("Photo placement set to “" + placement + "” on all " + ASSETS.length + " deliverables.");
+      setStatus("Photo placement applied to all " + ASSETS.length + " deliverables.");
     });
 
     $("copy-brief").addEventListener("click", async () => {
