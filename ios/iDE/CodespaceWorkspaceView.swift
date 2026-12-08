@@ -534,9 +534,11 @@ struct CodespaceWorkspaceView: View {
                         showJumpSheet = true
                     }
                     Button("Save File", systemImage: "square.and.arrow.down") { _ = flushSave() }
-                    Button("lpBOT Assist", systemImage: "wand.and.stars") {
-                        selectionForAssist = handle.captureSelection()
-                        showAssistSheet = true
+                    if BetaScope.aiAndLanguageEnabled {
+                        Button("lpBOT Assist", systemImage: "wand.and.stars") {
+                            selectionForAssist = handle.captureSelection()
+                            showAssistSheet = true
+                        }
                     }
                     Button("Keyboard Toolbar", systemImage: "keyboard") { showKeyboardSettings = true }
                     Button("Close File", systemImage: "xmark") { closeActiveFileToExplorer() }

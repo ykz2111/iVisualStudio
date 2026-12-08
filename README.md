@@ -101,7 +101,9 @@ validates the identity with `/user` before saving each credential and refreshes
 tokens where refresh tokens are issued. The external browser may already know
 your account, but its cookies cannot be imported; the Web IDE reuses only this
 app's own WebKit cookie store. A native GitLab.com OAuth session does not
-automatically sign into GitLab Web IDE.
+automatically sign into GitLab Web IDE. Native GitLab sign-in is gated off for
+the beta (`BetaScope.nativeGitLabEnabled`): its controls are hidden, and a stored
+GitLab credential is neither refreshed nor used until the gate is on.
 
 ---
 
@@ -146,7 +148,8 @@ The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses
 
 ### Current boundaries and important constraints
 
-- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery; editing and execution happen in the Web IDE. GitLab OAuth (authorization code + PKCE) authenticates profile only, not native Git operations or the Web IDE browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
+- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery, lifecycle controls and the local mirror; execution happens in the Web IDE. Native GitLab OAuth (authorization code + PKCE) is gated off for this beta and authenticates profile only; GitLab Web IDE opens in the browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
+- Beta scope is set in one place, `ios/iDE/IDESettings.swift` (`BetaScope`). Off for the beta: lpBOT, the language server, and native GitLab sign-in. The labels for each capability are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md#capability-labels-for-this-beta).
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
 - Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
 - SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.
