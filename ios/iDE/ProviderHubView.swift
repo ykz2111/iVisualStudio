@@ -285,6 +285,10 @@ struct ProviderHubView: View {
             }
 
         case .gitlab:
+            guard BetaScope.nativeGitLabEnabled else {
+                errorMessage = "Native GitLab sign-in is not part of this beta. Use GitLab Web IDE instead."
+                return
+            }
             let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clientID.isEmpty else {
                 errorMessage = "Enter your GitLab Application ID above to sign in with PKCE."

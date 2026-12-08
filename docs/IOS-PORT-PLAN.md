@@ -183,6 +183,11 @@ remain separate gates.
 - **GitLab Web IDE** opens from a project URL or namespace path using GitLab's
   Web IDE route in WebKit. It uses the user's browser session and adds neither a
   GitLab API client nor a native workspace provider.
+- **Native GitLab OAuth** exists in source (`GitLabOAuthClient.swift`) and is gated
+  off for the beta by `BetaScope.nativeGitLabEnabled`. While it is off, the sign-in
+  controls are hidden in Connections and the provider hub, and a stored GitLab
+  credential is neither refreshed nor used. Post-beta owner and acceptance: see §6
+  Phase 5.
 - **SSH** uses one credential at a time (the last key or password saved). On first
   contact, the app shows the SHA-256 host-key fingerprint and asks for explicit
   verification before sending credentials; later key changes require re-trust.
@@ -192,8 +197,10 @@ remain separate gates.
 - **GitHub git** goes through blobs → tree → commit → ref with `force: false`,
   so a moved branch produces the "pull, then push" state instead of a silent
   overwrite.
-- **lpBOT** has no bundled endpoint; it is off until a model endpoint and name are
-  set in Settings, and it only ever sends the selection.
+- **lpBOT** has no bundled endpoint and is gated off for the beta
+  (`BetaScope.aiAndLanguageEnabled`). Its Settings fields and palette entries appear
+  only when the gate is on. When enabled, it sends only the selection, and needs a
+  first-send consent sheet naming the host before the first request.
 - **Terminal and tasks** use a SwiftTerm SSH PTY and a separate cancellable
   streamed task view. The embedded widget supports task status and elapsed time
   as a Live Activity. Shell, interruption and lifecycle need device verification.
