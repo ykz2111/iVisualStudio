@@ -12,6 +12,8 @@ const contentTypes = new Map([
   ["/groove-labs-brand-studio.html", "text/html; charset=utf-8"],
   ["/brand/buttons/playground.html", "text/html; charset=utf-8"],
   ["/brand/studio/playground-v5.html", "text/html; charset=utf-8"],
+  ["/brand/studio/asset-workbench-engine.js", "text/javascript; charset=utf-8"],
+  ["/brand/studio/asset-workbench.js", "text/javascript; charset=utf-8"],
   ["/brand/tokens.css", "text/css; charset=utf-8"],
   ["/brand/ide-icon-16.png", "image/png"],
   ["/brand/ide-icon-32.png", "image/png"],
@@ -102,6 +104,166 @@ for (const width of [320, 390, 1280]) {
     assert.deepEqual(failures, []);
   });
 }
+
+test("Asset Workbench covers all five sections and applies changes", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  t.after(() => page.close());
+  page.setDefaultTimeout(8000);
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("requestfailed", (request) => failures.push(request.url()));
+  page.on("response", (response) => {
+    if (!response.ok()) failures.push(response.status() + " " + response.url());
+  });
+
+  await page.goto(studioURL);
+  assert.equal(await page.locator("#awOpenBtn").count(), 1);
+  await page.locator("#awOpenBtn").click();
+  assert.equal(await page.locator(".aw-backdrop").count(), 1);
+  assert.equal(await page.locator("#awLibList .aw-lib-item").count(), 34);
+  assert.equal(await page.locator("#awCanvas img").count(), 1);
+
+  for (const tab of ["imagine", "tweak", "customise", "edit", "prompt"]) {
+    await page.locator(`.aw-tabs [role="tab"][data-tab="${tab}"]`).click();
+    const panel = page.locator(`#awPanel${tab[0].toUpperCase() + tab.slice(1)}`);
+    assert.equal(await panel.isVisible(), true, tab + " panel is visible");
+  }
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="tweak"]').click();
+  const before = await page.locator("#awCanvas img").getAttribute("src");
+  await page.locator("#tw-radius").evaluate((el) => {
+    el.value = "80";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const after = await page.locator("#awCanvas img").getAttribute("src");
+  assert.notEqual(before, after, "changing a tweak value re-renders the stage");
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="imagine"]').click();
+  await page.locator("#imPrompt").fill("dark aurora, minimal, single accent, grid");
+  await page.locator("#imGenerate").click();
+  assert.equal(await page.locator("#imResults .aw-result").count(), 4, "four directions are generated");
+  await page.locator('#imResults [data-apply-direction="0"]').click();
+  await page.waitForFunction(() => document.querySelector(".aw-toast")?.textContent === "Direction applied.");
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="customise"]').click();
+  await page.locator('[data-preset="Split tag"]').click();
+  assert.equal(await page.locator("#awCanvas img").count(), 1);
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="edit"]').click();
+  const customSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" rx="24" fill="#05080E"/><circle cx="100" cy="100" r="40" fill="#38BDF8"/></svg>';
+  await page.locator("#edSvg").fill(customSvg);
+  await page.locator("#edApply").click();
+  await page.waitForFunction(() => document.querySelector("#awMarkupBadge")?.hidden === false);
+  await page.locator("#edClear").click();
+  await page.waitForFunction(() => document.querySelector("#awMarkupBadge")?.hidden === true);
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="prompt"]').click();
+  await page.locator("#promptText").fill("amber, rounded, no glow, centered");
+  await page.locator("#promptApply").click();
+  await page.waitForFunction(() => document.querySelector(".aw-toast")?.textContent.startsWith("Applied cues"));
+
+  await page.locator("#promptText").fill("saved distinctive prompt");
+  await page.locator("#promptSave").click();
+  await page.waitForFunction(() => document.querySelectorAll("#promptHistory .aw-history-item").length === 1);
+  await page.locator("#promptText").fill("draft prompt that should not persist");
+  await page.locator('[data-use-prompt="0"]').click();
+  assert.equal(await page.locator("#promptText").inputValue(), "saved distinctive prompt", "saved prompt loads back into the editor");
+
+  await page.locator("#awUndo").click();
+  await page.locator("#awRedo").click();
+  assert.deepEqual(failures, []);
+});
+
+test("Asset Workbench prompt history and PNG export", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  t.after(() => page.close());
+  page.setDefaultTimeout(8000);
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("response", (response) => { if (!response.ok()) failures.push(response.status() + " " + response.url()); });
+
+  await page.goto(studioURL);
+  await page.locator("#awOpenBtn").click();
+  await page.locator('.aw-tabs [role="tab"][data-tab="prompt"]').click();
+  await page.locator("#promptText").fill("saved distinctive prompt");
+  await page.locator("#promptSave").click();
+  await page.waitForFunction(() => document.querySelectorAll("#promptHistory .aw-history-item").length === 1);
+  await page.locator("#promptText").fill("draft prompt that should not persist");
+  await page.locator('[data-use-prompt="0"]').click();
+  assert.equal(await page.locator("#promptText").inputValue(), "saved distinctive prompt", "saved prompt loads back into the editor");
+
+  await page.locator('.aw-tabs [role="tab"][data-tab="customise"]').click();
+  await page.locator("#exScale").selectOption("2");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#exPng").click(),
+  ]);
+  assert.match(download.suggestedFilename(), /@2x\.png$/);
+  assert.deepEqual(failures, []);
+});
+
+test("Asset Workbench undo, redo, and SVG export", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  t.after(() => page.close());
+  page.setDefaultTimeout(8000);
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("response", (response) => { if (!response.ok()) failures.push(response.status() + " " + response.url()); });
+
+  await page.goto(studioURL);
+  await page.keyboard.press("w");
+  assert.equal(await page.locator(".aw-backdrop").isVisible(), true, "W opens the workbench");
+  await page.keyboard.press("w");
+  assert.equal(await page.locator(".aw-backdrop").isHidden(), true, "W closes the workbench");
+  await page.locator("#awOpenBtn").click();
+  await page.locator('.aw-tabs [role="tab"][data-tab="tweak"]').click();
+  const radiusBefore = await page.locator("#tw-radius").inputValue();
+  await page.locator("#tw-radius").evaluate((el) => {
+    el.value = "80";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.waitForFunction(() => window.assetWorkbench.state.past.length === 1);
+  assert.equal(await page.locator("#awUndo").isEnabled(), true);
+
+  await page.locator("#awUndo").click();
+  assert.equal(await page.locator("#tw-radius").inputValue(), radiusBefore, "undo restores the previous value");
+  await page.locator("#awRedo").click();
+  assert.equal(await page.locator("#tw-radius").inputValue(), "80", "redo restores the new value");
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#awDownloadSvg").click(),
+  ]);
+  assert.match(download.suggestedFilename(), /\.svg$/);
+  const stream = await download.createReadStream();
+  let svg = "";
+  for await (const chunk of stream) svg += chunk;
+  assert.match(svg, /^<svg/);
+  assert.deepEqual(failures, []);
+});
+
+test("Asset Workbench fits phone viewports", async (t) => {
+  for (const width of [320, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    t.after(() => page.close());
+    page.setDefaultTimeout(8000);
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    page.on("response", (response) => { if (!response.ok()) failures.push(response.status() + " " + response.url()); });
+    await page.goto(studioURL);
+    await page.locator("#awOpenBtn").click();
+    const layout = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+      shell: document.querySelector(".aw-shell").getBoundingClientRect().width,
+      stage: document.querySelector(".aw-stage-col").getBoundingClientRect().height,
+    }));
+    assert.equal(layout.documentWidth, layout.viewportWidth, "the workbench stays within a " + width + "px viewport");
+    assert.ok(layout.shell <= layout.viewportWidth + 1, "the shell fits the viewport at " + width + "px");
+    assert.ok(layout.stage > 200, "the stage keeps usable height at " + width + "px");
+    assert.deepEqual(failures, []);
+  }
+});
 
 test("Studio sheets, brand persistence, and asset downloads", async (t) => {
   const page = await browser.newPage({ acceptDownloads: true });

@@ -100,17 +100,21 @@
     .segmented button { min-height: 34px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 600; }
     .segmented button:hover { color: var(--ink); }
     .segmented button[aria-pressed="true"] { color: var(--ink); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hair-strong); }
-    .stage-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stage-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .guide-toggle { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--oled); color: var(--ink2); font-size: 12.5px; font-weight: 600; }
+    .guide-toggle:hover { color: var(--ink); border-color: var(--hair-strong); }
+    .guide-toggle[aria-pressed="true"] { color: var(--ink); border-color: rgba(56, 189, 248, .55); background: rgba(56, 189, 248, .12); }
 
-    .stage-frame { border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair), 0 24px 44px -38px #000; }
-    .stage { display: grid; place-items: center; height: clamp(300px, 50vh, 540px); padding: clamp(14px, 2.6vw, 34px); overflow: auto; overscroll-behavior: contain; background: var(--chassis); transition: background .18s ease; }
+    .stage-frame { border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair), 0 28px 56px -38px #000; background: var(--chassis); }
+    .stage { position: relative; display: grid; place-items: center; height: clamp(300px, 50vh, 540px); padding: clamp(14px, 2.6vw, 34px); overflow: auto; overscroll-behavior: contain; background: radial-gradient(65% 55% at 50% 0%, var(--stage-glow, rgba(56, 189, 248, .10)), transparent 75%), var(--chassis); transition: background .18s ease; }
     .stage[data-bg="light"] { background: #E9EEF4; }
     .stage[data-bg="checker"] { background-color: var(--canvas); background-image: linear-gradient(45deg, rgba(155, 176, 197, .10) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .10) 75%), linear-gradient(45deg, rgba(155, 176, 197, .10) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .10) 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
-    .art { margin: auto; }
-    .art img { display: block; width: auto; height: auto; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .5)); }
+    .art { position: relative; margin: auto; }
+    .art img { display: block; width: auto; height: auto; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .55)); }
     .stage[data-zoom="fit"] .art img { max-width: 100%; max-height: min(44vh, 470px); }
     .stage:not([data-zoom="fit"]) .art img { max-width: none; max-height: none; filter: none; }
-    .stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--hair); background: var(--chassis); }
+    .stage[data-guides="true"] .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px dashed rgba(56, 189, 248, .55); background: linear-gradient(to right, transparent calc(50% - .5px), rgba(56, 189, 248, .35) 50%, transparent calc(50% + .5px)), linear-gradient(to bottom, transparent calc(50% - .5px), rgba(56, 189, 248, .35) 50%, transparent calc(50% + .5px)); }
+    .stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--hair); background: rgba(10, 15, 24, .92); }
     .stage-foot .note { color: var(--ink2); font: 11.5px/1.4 var(--mono); overflow-wrap: anywhere; }
     .toolbar { display: inline-flex; gap: 4px; }
     .toolbar button { min-height: 34px; padding: 0 11px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 600; }
@@ -252,11 +256,12 @@
               <button type="button" data-bg="light" aria-pressed="false">Light</button>
               <button type="button" data-bg="checker" aria-pressed="false">Checker</button>
             </div>
+            <button type="button" class="guide-toggle" id="guides-btn" aria-pressed="false">Guides</button>
           </div>
         </div>
 
         <div class="stage-frame">
-          <div class="stage" id="stage" data-bg="dark" data-zoom="fit">
+          <div class="stage" id="stage" data-bg="dark" data-zoom="fit" data-guides="false">
             <div class="art"><img id="preview" alt=""></div>
           </div>
           <div class="stage-foot">
@@ -279,6 +284,7 @@
             </select>
           </label>
           <button class="btn" id="download-png" type="button">Download PNG</button>
+          <button class="btn" id="download-zip" type="button">Download All (.zip)</button>
           <button class="btn quiet" id="copy-svg" type="button">Copy SVG</button>
         </div>
         <p id="status" role="status" aria-live="polite">Pick an asset to start. Every change is live.</p>
@@ -320,6 +326,8 @@
             <div class="field wide"><span class="flabel">Text</span>
               <div class="colour-row"><input type="color" data-key="ink" aria-label="Text colour"><div class="swatches" data-swatches="ink"></div></div></div>
             <label class="switch-row"><span>Transparent surface</span><input class="switch" type="checkbox" data-key="transparent"></label>
+            <label class="switch-row"><span>Ambient glow</span><input class="switch" type="checkbox" data-key="glow"></label>
+            <label class="switch-row"><span>Inner frame</span><input class="switch" type="checkbox" data-key="innerFrame"></label>
           </div>
         </details>
 
@@ -429,7 +437,7 @@
       };
       const RANGES = { width: [16, 4000], height: [16, 4000], radius: [0, 120], fontSize: [12, 160], glyphSize: [5, 90], stroke: [0, 8], patternOpacity: [0, 40] };
       const COLOUR_KEYS = ["accent", "surface", "ink"];
-      const STYLE_KEYS = ["accent", "surface", "ink", "radius", "stroke", "pattern", "patternOpacity", "fontFamily", "fontWeight"];
+      const STYLE_KEYS = ["accent", "surface", "ink", "radius", "stroke", "pattern", "patternOpacity", "fontFamily", "fontWeight", "glow", "innerFrame"];
       const ENUMS = {
         glyph: Object.keys(GLYPHS),
         pattern: Object.keys(PATTERNS),
@@ -438,12 +446,12 @@
         fontWeight: [500, 650, 800]
       };
       const LOOKS = {
-        Obsidian: { accent: "#38bdf8", surface: "#05080e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, fontFamily: "system", fontWeight: 650 },
-        Paper: { accent: "#007acc", surface: "#f4f9fd", ink: "#05080e", radius: 24, stroke: 1.5, pattern: "lines", patternOpacity: 8, fontFamily: "system", fontWeight: 650 },
-        "Coral launch": { accent: "#fc6d26", surface: "#0a0f18", ink: "#f4f9fd", radius: 40, stroke: 2, pattern: "dots", patternOpacity: 22, fontFamily: "system", fontWeight: 800 },
-        "Emerald grid": { accent: "#34d399", surface: "#000000", ink: "#f4f9fd", radius: 12, stroke: 1, pattern: "grid", patternOpacity: 14, fontFamily: "mono", fontWeight: 650 },
-        "Editorial serif": { accent: "#fbbf24", surface: "#111926", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "rings", patternOpacity: 10, fontFamily: "serif", fontWeight: 500 },
-        "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, fontFamily: "mono", fontWeight: 500 }
+        Obsidian: { accent: "#38bdf8", surface: "#05080e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, fontFamily: "system", fontWeight: 650, glow: true, innerFrame: true },
+        Paper: { accent: "#007acc", surface: "#f4f9fd", ink: "#05080e", radius: 24, stroke: 1.5, pattern: "lines", patternOpacity: 8, fontFamily: "system", fontWeight: 650, glow: false, innerFrame: true },
+        "Coral launch": { accent: "#fc6d26", surface: "#0a0f18", ink: "#f4f9fd", radius: 40, stroke: 2, pattern: "dots", patternOpacity: 22, fontFamily: "system", fontWeight: 800, glow: true, innerFrame: true },
+        "Emerald grid": { accent: "#34d399", surface: "#000000", ink: "#f4f9fd", radius: 12, stroke: 1, pattern: "grid", patternOpacity: 14, fontFamily: "mono", fontWeight: 650, glow: true, innerFrame: true },
+        "Editorial serif": { accent: "#fbbf24", surface: "#111926", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "rings", patternOpacity: 10, fontFamily: "serif", fontWeight: 500, glow: true, innerFrame: false },
+        "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, fontFamily: "mono", fontWeight: 500, glow: false, innerFrame: true }
       };
       const PALETTE = {
         accent: [["#38BDF8", "Azure"], ["#14F1D9", "Cyan"], ["#34D399", "Emerald"], ["#FBBF24", "Amber"], ["#FC6D26", "Coral"], ["#A855F7", "Violet"], ["#007ACC", "Legacy blue"], ["#F4F9FD", "Ink"]],
@@ -455,28 +463,40 @@
       /* kind: "icon" centres the glyph and label; "card" sets them left (or centred) */
       const def = (id, name, group, kind, width, height, label, sub, glyph, extra = {}) => ({ id, name, group, kind, width, height, label, sub, glyph, ...extra });
       const ASSETS = [
-        def("connection-codespaces", "Codespaces", "badges", "card", 480, 96, "Codespaces", "Connection design · original glyph", "terminal", { size: 28 }),
-        def("connection-gitlab", "GitLab IDE", "badges", "card", 480, 96, "GitLab IDE", "Connection design · original glyph", "code", { size: 28 }),
-        def("connection-openvscode", "OpenVSCode Server", "badges", "card", 480, 96, "OpenVSCode Server", "Connection design · original glyph", "brackets", { size: 28 }),
-        def("connection-ssh", "SSH DevContainers", "badges", "card", 480, 96, "SSH DevContainers", "Connection design · original glyph", "container", { size: 28 }),
-        def("connection-visualstudio", "Visual Studio note", "badges", "card", 480, 96, "Visual Studio", "Windows desktop IDE · not a browser link", "desktop", { size: 28 }),
+        def("connection-codespaces", "Codespaces", "badges", "card", 480, 96, "Codespaces", "Connection design · original glyph", "terminal", { size: 28, layout: "pill" }),
+        def("connection-gitlab", "GitLab IDE", "badges", "card", 480, 96, "GitLab IDE", "Connection design · original glyph", "code", { size: 28, layout: "pill" }),
+        def("connection-openvscode", "OpenVSCode Server", "badges", "card", 480, 96, "OpenVSCode Server", "Connection design · original glyph", "brackets", { size: 28, layout: "pill" }),
+        def("connection-ssh", "SSH DevContainers", "badges", "card", 480, 96, "SSH DevContainers", "Connection design · original glyph", "container", { size: 28, layout: "pill" }),
+        def("connection-visualstudio", "Visual Studio note", "badges", "card", 480, 96, "Visual Studio", "Windows desktop IDE · not a browser link", "desktop", { size: 28, layout: "pill" }),
         def("name-badge", "Name badge", "badges", "card", 640, 240, "iVisualStudio", "Your code. Within reach.", "desktop", { size: 44 }),
         def("team-badge", "Team badge", "badges", "card", 640, 240, "Team", "Groove Labs // ykz21", "branch", { size: 44 }),
-        def("app-icon", "App icon", "icons", "icon", 512, 512, "iV", "", "code"),
+        def("email-sig", "Email signature", "badges", "card", 520, 140, "ykz21 · Groove Labs", "iVisualStudio · Pocket iOS IDE", "code", { size: 26, layout: "pill" }),
+        def("changelog-badge", "Changelog pill", "badges", "card", 320, 64, "v1.0 Alpha", "iOS · Codespaces · SSH", "bolt", { size: 20, layout: "pill", radius: 32 }),
+        def("app-icon", "App icon", "icons", "icon", 512, 512, "iV", "", "code", { radius: 112 }),
+        def("app-tile", "App tile", "icons", "icon", 512, 512, "iDE", "", "terminal", { radius: 88, layout: "ring" }),
         def("monogram", "Monogram", "icons", "icon", 512, 512, "iV", "", "brackets"),
-        def("sticker", "Sticker", "icons", "icon", 512, 512, "ship it", "", "spark"),
-        def("avatar", "Avatar", "icons", "icon", 512, 512, "iV", "", "shield"),
-        def("favicon", "Favicon", "icons", "icon", 32, 32, "", "", "code", { glyphSize: 80 }),
+        def("sticker", "Sticker", "icons", "icon", 512, 512, "ship it", "", "spark", { radius: 120 }),
+        def("avatar", "Avatar", "icons", "icon", 512, 512, "iV", "", "shield", { radius: 120 }),
+        def("owner-avatar", "Owner avatar", "icons", "icon", 512, 512, "ykz21", "", "terminal", { radius: 120 }),
+        def("seal", "Groove Labs seal", "icons", "icon", 512, 512, "GROOVE LABS", "", "cube", { radius: 120, layout: "ring", size: 36 }),
+        def("watch-complication", "Watch badge", "icons", "icon", 256, 256, "iV", "", "bolt", { radius: 120, layout: "ring", size: 36 }),
+        def("menubar-icon", "Menu bar icon", "icons", "icon", 64, 64, "", "", "terminal", { glyphSize: 70, radius: 16, glow: false, innerFrame: false }),
+        def("favicon", "Favicon", "icons", "icon", 32, 32, "", "", "code", { glyphSize: 80, radius: 8, glow: false, innerFrame: false }),
         def("wordmark", "Wordmark", "banners", "card", 1000, 240, "iVisualStudio", "", "code", { size: 96, glyphSize: 30 }),
-        def("repo-banner", "Repository banner", "banners", "card", 1280, 360, "iVisualStudio", "Your code. Within reach.", "code", { size: 64 }),
-        def("social-card", "Social card", "banners", "card", 1200, 630, "iVisualStudio", "Your code. Within reach.", "terminal", { size: 60 }),
-        def("square-post", "Square announcement", "banners", "card", 1080, 1080, "New in iVisualStudio", "Edit, build and ship from the iPhone.", "spark", { size: 84 }),
-        def("story", "Story", "banners", "card", 1080, 1920, "Your code.", "Within reach.", "desktop", { size: 96 }),
-        def("profile-header", "Profile header", "banners", "card", 1500, 500, "Groove Labs", "ykz21 · iVisualStudio", "cube", { size: 72 }),
-        def("release-card", "Release card", "banners", "card", 1200, 630, "Release notes", "What shipped this week", "bolt", { size: 64 }),
+        def("lockup", "Brand lockup", "banners", "card", 960, 240, "iVisualStudio", "Groove Labs · Pocket iOS IDE", "code", { size: 64, glyphSize: 28 }),
+        def("repo-banner", "Repository banner", "banners", "card", 1280, 360, "iVisualStudio", "Your code. Within reach.", "code", { size: 64, pattern: "grid", patternOpacity: 10 }),
+        def("readme-header", "README hero", "banners", "card", 1280, 400, "iVisualStudio", "Pocket iOS IDE for VS Code, Codespaces & SSH.", "terminal", { size: 68, pattern: "dots", patternOpacity: 16 }),
+        def("social-card", "Social card", "banners", "card", 1200, 630, "iVisualStudio", "Your code. Within reach.", "terminal", { size: 60, pattern: "grid", patternOpacity: 8 }),
+        def("card", "Feature card", "banners", "card", 1200, 630, "Code anywhere.", "Native iOS workspace with 48pt thumb bar.", "brackets", { size: 62, pattern: "lines", patternOpacity: 8 }),
+        def("square-post", "Square announcement", "banners", "card", 1080, 1080, "New in iVisualStudio", "Edit, build and ship from the iPhone.", "spark", { size: 84, pattern: "rings", patternOpacity: 10 }),
+        def("story", "Story", "banners", "card", 1080, 1920, "Your code.", "Within reach.", "desktop", { size: 96, pattern: "grid", patternOpacity: 8 }),
+        def("profile-header", "Profile header", "banners", "card", 1500, 500, "Groove Labs", "ykz21 · iVisualStudio", "cube", { size: 72, pattern: "dots", patternOpacity: 14 }),
+        def("release-card", "Release card", "banners", "card", 1200, 630, "Release notes", "What shipped this week", "bolt", { size: 64, pattern: "cross", patternOpacity: 12 }),
         def("email-header", "Email header", "banners", "card", 600, 200, "iVisualStudio", "Your code. Within reach.", "code", { size: 40 }),
-        def("phone-wallpaper", "Phone wallpaper", "wallpapers", "card", 1179, 2400, "Your code.", "Within reach.", "spark", { size: 96 }),
-        def("desktop-wallpaper", "Desktop wallpaper", "wallpapers", "card", 1920, 1080, "iVisualStudio", "Your code. Within reach.", "cube", { size: 84 })
+        def("phone-wallpaper", "Phone wallpaper", "wallpapers", "card", 1179, 2400, "Your code.", "Within reach.", "spark", { size: 96, pattern: "rings", patternOpacity: 8 }),
+        def("ios-splash", "iOS launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "code", { size: 84, align: "center" }),
+        def("desktop-wallpaper", "Desktop wallpaper", "wallpapers", "card", 1920, 1080, "iVisualStudio", "Your code. Within reach.", "cube", { size: 84, pattern: "grid", patternOpacity: 7 }),
+        def("ipad-wallpaper", "iPad Pro wallpaper", "wallpapers", "card", 2048, 2732, "iVisualStudio", "Pocket IDE · Groove Labs", "terminal", { size: 104, pattern: "dots", patternOpacity: 8 })
       ];
 
       /* ── state ───────────────────────────────────────────────── */
@@ -524,6 +544,11 @@
           fontSize: a.size || (a.kind === "icon" ? 64 : 44),
           width: a.width,
           height: a.height,
+          radius: a.radius ?? LOOKS.Obsidian.radius,
+          pattern: a.pattern ?? LOOKS.Obsidian.pattern,
+          patternOpacity: a.patternOpacity ?? LOOKS.Obsidian.patternOpacity,
+          glow: a.glow ?? LOOKS.Obsidian.glow,
+          innerFrame: a.innerFrame ?? LOOKS.Obsidian.innerFrame,
           transparent: false
         };
       }
@@ -594,31 +619,69 @@
         const w = v.width;
         const h = v.height;
         const icon = a.kind === "icon";
+        const pill = a.layout === "pill" && !icon && v.align !== "center";
+        const ring = a.layout === "ring" && icon;
         const centre = icon || v.align === "center";
         const side = Math.min(w, h);
-        const gs = icon ? side * v.glyphSize / 100 : Math.min(side * v.glyphSize / 100, h * 0.5);
-        const pad = icon ? 0 : Math.min(48, w * 0.08);
-        const gx = centre ? (w - gs) / 2 : pad;
-        const gy = icon ? h * 0.14 : Math.max(12, h * 0.2 - gs / 2);
-        const tx = centre ? w / 2 : pad;
-        const anchor = centre ? "middle" : "start";
-        const maxWidth = icon ? w * 0.8 : w - pad * 2;
+        const pad = icon ? 0 : Math.min(48, Math.max(16, w * 0.06));
+        const gs = pill
+          ? Math.min(h * 0.44, side * (v.glyphSize / 100) * 1.4)
+          : icon
+            ? side * v.glyphSize / 100
+            : Math.min(side * v.glyphSize / 100, h * 0.46);
+        const wellPad = pill ? Math.max(8, gs * 0.34) : 0;
+        const wellSize = pill ? gs + wellPad * 2 : 0;
+        const gx = pill ? pad + wellPad : centre ? (w - gs) / 2 : pad;
+        const gy = pill
+          ? (h - gs) / 2
+          : icon
+            ? (v.label.trim() ? h * 0.16 : (h - gs) / 2)
+            : Math.max(14, h * 0.22 - gs / 2);
+        const tx = pill ? pad + (v.showGlyph ? wellSize + Math.max(14, h * 0.16) : 0) : centre ? w / 2 : pad;
+        const anchor = pill ? "start" : centre ? "middle" : "start";
+        const maxWidth = pill ? Math.max(40, w - tx - pad - 18) : icon ? w * 0.8 : w - pad * 2;
         const fs = fitSize(v.label, v.fontSize, v.fontWeight, v.fontFamily, maxWidth);
         const subText = icon ? "" : v.subtitle;
         const hasSub = subText.trim().length > 0;
         const subFs = fitSize(subText, Math.max(12, v.fontSize * 0.38), 500, v.fontFamily, maxWidth);
-        const titleY = icon ? h * 0.8 : Math.min(Math.max(fs + 12, h * 0.56), h - 14 - (hasSub ? subFs * 1.9 : 0));
-        const subY = titleY + subFs * 1.9;
+        const titleY = pill
+          ? (hasSub ? h * 0.48 : h * 0.5 + fs * 0.34)
+          : icon
+            ? h * 0.8
+            : Math.min(Math.max(fs + 16, h * 0.58), h - 16 - (hasSub ? subFs * 1.85 : 0));
+        const subY = pill ? titleY + subFs * 1.45 : titleY + subFs * 1.85;
         const family = esc(FONTS[v.fontFamily]);
         const frame = v.transparent ? "none" : v.surface;
         const outline = v.stroke > 0 ? ` stroke="${v.accent}" stroke-width="${v.stroke}"` : ' stroke="none"';
         const pattern = PATTERNS[v.pattern];
-        const patternDef = pattern ? `<defs><pattern id="texture" width="40" height="40" patternUnits="userSpaceOnUse">${pattern(v.accent)}</pattern></defs>` : "";
+        const glowCx = ((gx + gs / 2) / w * 100).toFixed(1);
+        const glowCy = ((gy + gs / 2) / h * 100).toFixed(1);
+        const useGlow = v.glow && !v.transparent && w >= 64 && h >= 64;
+        const defs = [
+          pattern ? `<pattern id="texture" width="40" height="40" patternUnits="userSpaceOnUse">${pattern(v.accent)}</pattern>` : "",
+          useGlow ? `<radialGradient id="glow" cx="${glowCx}%" cy="${glowCy}%" r="55%"><stop offset="0%" stop-color="${v.accent}" stop-opacity=".18"/><stop offset="100%" stop-color="${v.accent}" stop-opacity="0"/></radialGradient>` : ""
+        ].filter(Boolean).join("");
+        const defsBlock = defs ? `<defs>${defs}</defs>` : "";
+        const glowRect = useGlow ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="url(#glow)"/>` : "";
         const patternRect = pattern ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="url(#texture)" opacity="${v.patternOpacity / 100}"/>` : "";
+        const innerInset = Math.min(10, Math.max(5, side * 0.025));
+        const innerRx = Math.max(0, v.radius - innerInset);
+        const innerFrame = v.innerFrame && w >= 96 && h >= 64
+          ? `<rect x="${innerInset}" y="${innerInset}" width="${w - innerInset * 2}" height="${h - innerInset * 2}" rx="${innerRx}" fill="none" stroke="${v.ink}" stroke-opacity=".08" stroke-width="1"/>`
+          : "";
+        const ringEl = ring
+          ? `<circle cx="${w / 2}" cy="${h / 2}" r="${(side * 0.42).toFixed(1)}" fill="none" stroke="${v.accent}" stroke-opacity=".24" stroke-width="1.5" stroke-dasharray="4 6"/>`
+          : "";
+        const pillWell = pill && v.showGlyph
+          ? `<rect x="${pad}" y="${(h - wellSize) / 2}" width="${wellSize}" height="${wellSize}" rx="${Math.min(14, wellSize * 0.24)}" fill="${v.accent}" fill-opacity=".10" stroke="${v.accent}" stroke-opacity=".35" stroke-width="1"/>`
+          : "";
+        const pillDot = pill && w >= 240
+          ? `<circle cx="${w - pad}" cy="${h / 2}" r="4" fill="${v.accent}" fill-opacity=".85"/>`
+          : "";
         const glyph = v.showGlyph ? `<g transform="translate(${gx} ${gy}) scale(${gs / 16})" fill="none" stroke="${v.accent}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[v.glyph]}</g>` : "";
         const title = v.label.trim() ? `<text x="${tx}" y="${titleY}" text-anchor="${anchor}" fill="${v.ink}" font-family="${family}" font-size="${fs.toFixed(2)}" font-weight="${v.fontWeight}">${esc(v.label)}</text>` : "";
         const sub = hasSub ? `<text x="${tx}" y="${subY}" text-anchor="${anchor}" fill="${v.ink}" fill-opacity=".72" font-family="${family}" font-size="${subFs.toFixed(2)}" font-weight="500">${esc(subText)}</text>` : "";
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img"><title>${esc(v.label || a.name)}</title>${patternDef}<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="${frame}"${outline}/>${patternRect}${glyph}${title}${sub}</svg>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img"><title>${esc(v.label || a.name)}</title>${defsBlock}<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="${frame}"${outline}/>${glowRect}${patternRect}${innerFrame}${ringEl}${pillWell}${pillDot}${glyph}${title}${sub}</svg>`;
       }
 
       /* ── history (undo / redo) ───────────────────────────────── */
@@ -755,6 +818,7 @@
         dimsEl.textContent = pngBtn.disabled
           ? `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px is over the 32 million pixel limit`
           : `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px`;
+        stageEl.style.setProperty("--stage-glow", `${v.accent}1f`);
         $("#stage-title").textContent = a.name;
         $("#stage-sub").textContent = `${GROUP_LABELS[a.group]} · ${a.kind === "icon" ? "icon" : "card"} · ${GLYPH_NAMES[v.glyph]}`;
         for (const button of $$("#catalog .catalog-item")) button.setAttribute("aria-pressed", String(button.dataset.id === a.id));
@@ -939,6 +1003,74 @@
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
       }
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i];
+          for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+      function buildZip(entries) {
+        const encoder = new TextEncoder();
+        const locals = [];
+        const centrals = [];
+        let offset = 0;
+        for (const { name, content } of entries) {
+          const nameBytes = encoder.encode(name);
+          const dataBytes = typeof content === "string" ? encoder.encode(content) : content;
+          const crc = crc32(dataBytes);
+          const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
+          const lv = new DataView(local.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          local.set(nameBytes, 30);
+          local.set(dataBytes, 30 + nameBytes.length);
+          locals.push(local);
+
+          const central = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(central.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          central.set(nameBytes, 46);
+          centrals.push(central);
+          offset += local.length;
+        }
+        const centralSize = centrals.reduce((sum, c) => sum + c.length, 0);
+        const end = new Uint8Array(22);
+        const ev = new DataView(end.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        return new Blob([...locals, ...centrals, end], { type: "application/zip" });
+      }
+      function exportAllZip() {
+        const pool = allAssets();
+        const manifest = [];
+        const entries = pool.map((a) => {
+          const v = norm(valuesFor(a.id));
+          const file = `${a.id}-${v.width}x${v.height}.svg`;
+          manifest.push({ id: a.id, name: a.name, group: a.group, width: v.width, height: v.height, file });
+          return { name: `svg/${file}`, content: buildSVG(a, v) };
+        });
+        entries.push({ name: "manifest.json", content: JSON.stringify({ generatedBy: "iVisualStudio playground v5", count: entries.length, assets: manifest }, null, 2) });
+        download(URL.createObjectURL(buildZip(entries)), "ivisualstudio-assets-kit.zip");
+        setStatus(`Downloaded ${pool.length} SVGs + manifest.json in ivisualstudio-assets-kit.zip.`);
+      }
       function exportSVG() {
         const a = currentAsset();
         const v = norm(valuesFor(a.id));
@@ -1048,7 +1180,13 @@
       redoBtn.addEventListener("click", redo);
       $("#download-svg").addEventListener("click", exportSVG);
       pngBtn.addEventListener("click", exportPNG);
+      $("#download-zip").addEventListener("click", exportAllZip);
       $("#copy-svg").addEventListener("click", copySVG);
+      $("#guides-btn").addEventListener("click", () => {
+        const next = stageEl.dataset.guides !== "true";
+        stageEl.dataset.guides = String(next);
+        $("#guides-btn").setAttribute("aria-pressed", String(next));
+      });
       $("#duplicate").addEventListener("click", duplicate);
       $("#delete-custom").addEventListener("click", deleteCustom);
       $("#reset-asset").addEventListener("click", resetAsset);
