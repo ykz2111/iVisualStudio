@@ -1304,14 +1304,14 @@
       const old = previewURL;
       previewURL = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
       const img = $("preview");
-      img.onload = function () { if (old) URL.revokeObjectURL(old); };
+      img.onload = null;
       img.onerror = function () {
-        if (old) URL.revokeObjectURL(old);
         setStatus("The preview could not be drawn. Reset the item, or export the SVG to inspect it.", true);
       };
       img.setAttribute("width", String(c.w));
       img.setAttribute("height", String(c.h));
       img.src = previewURL;
+      if (old) URL.revokeObjectURL(old);
       img.alt = c.asset.name + " preview: " + c.label + (c.photo.data ? ", with photo" : "");
       $("stage-title").textContent = c.asset.name;
       $("stage-sub").textContent = (c.kit ? state.identity.company + " / " + state.identity.owner : c.label) +
@@ -1675,7 +1675,7 @@
       if (data.identity && typeof data.identity === "object") {
         Object.keys(IDENTITY_DEFAULTS).forEach((key) => {
           const value = data.identity[key];
-          if (typeof value !== typeof IDENTITY_DEFAULTS[key] || value === "") return;
+          if (typeof value !== typeof IDENTITY_DEFAULTS[key]) return;
           if (key === "motif" && !MOTIFS.includes(value)) return;
           if (key === "accent" && !ACCENTS.some((entry) => entry[0] === value)) return;
           if (key === "accent2" && !ACCENTS.some((entry) => entry[0] === value)) return;
@@ -1715,6 +1715,7 @@
         ["label", "subtitle", "glyph", "photoPlacement"].forEach((key) => {
           if (typeof raw[key] === "string") next[key] = raw[key].slice(0, 160);
         });
+        if (["", "none", "grid", "lines", "dots"].includes(raw.pattern)) next.pattern = raw.pattern;
         if (["ground", "mark", "both", "off"].includes(next.photoPlacement) === false) next.photoPlacement = "ground";
         if (Number.isFinite(Number(raw.width))) next.width = clamp(num(raw.width, next.width), 128, 2400);
         if (Number.isFinite(Number(raw.height))) next.height = clamp(num(raw.height, next.height), 64, 2400);
