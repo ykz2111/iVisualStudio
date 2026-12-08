@@ -12,9 +12,12 @@ struct CommandPaletteSheet: View {
         let action: () -> Void
     }
 
-    let workspace: Workspace
+    /// Files come from a local mirror. A web workspace has none, so it passes nil
+    /// and the palette shows commands only.
+    let workspace: Workspace?
     let commands: [Command]
     let onSelectFile: (CodeFile) -> Void
+    var initialQuery: String = ""
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -128,7 +131,10 @@ struct CommandPaletteSheet: View {
             .searchable(text: $query, prompt: "Type a command or file name")
         }
         .task {
-            files = WorkspaceContent.allTextFiles(in: workspace)
+            if let workspace {
+                files = WorkspaceContent.allTextFiles(in: workspace)
+            }
+            query = initialQuery
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

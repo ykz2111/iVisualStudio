@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 /// S14 · Fallback webview. Deliberately not the default surface: it exists for
@@ -10,6 +11,11 @@ struct WebWorkspaceView: View {
     @State private var error: String?
     @State private var reloadToken = UUID()
     @State private var externalURL: URL?
+    @State private var showPalette = false
+    @State private var paletteQuickOpen = false
+    @State private var keyboardVisible = false
+    @State private var keyboardNotice: String?
+    @StateObject private var keys = WebKeyController()
     @Environment(\.openURL) private var openURL
 
     private var host: String {
@@ -24,7 +30,8 @@ struct WebWorkspaceView: View {
                 reloadToken: reloadToken,
                 isLoading: $isLoading,
                 error: $error,
-                onExternalURL: { externalURL = $0 }
+                onExternalURL: { externalURL = $0 },
+                controller: keys
             )
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -44,6 +51,19 @@ struct WebWorkspaceView: View {
                         .foregroundStyle(IDETheme.secondary)
                 }
                 Button {
+                    paletteQuickOpen = false
+                    showPalette = true
+                    Haptics.light()
+                } label: {
+                    Image(systemName: "command")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: IDETheme.minimumHitTarget, height: IDETheme.minimumHitTarget)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(IDETheme.primary)
+                .accessibilityLabel("Command palette")
+                .accessibilityHint("Runs a native command in this web workspace")
+                Button {
                     isLoading = true
                     reloadToken = UUID()
                     Haptics.light()
@@ -61,6 +81,14 @@ struct WebWorkspaceView: View {
             .background(IDETheme.chassis)
             .overlay(alignment: .bottom) { Rectangle().fill(IDETheme.elevated).frame(height: 1) }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if IDESettings.keyboardToolbarEnabled && keyboardVisible {
+                WebKeyBarView(controller: keys) { route in
+                    handle(route)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .overlay(alignment: .bottom) {
             if let error {
                 Text(error)
@@ -71,8 +99,32 @@ struct WebWorkspaceView: View {
                     .background(IDETheme.coral.opacity(0.08))
             }
         }
+        .overlay(alignment: .bottom) {
+            if let keyboardNotice {
+                Text(keyboardNotice)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(IDETheme.primary)
+                    .padding(10)
+                    .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .padding(.bottom, 64)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) { keyboardVisible = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) { keyboardVisible = false }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .pocketNavigationChrome()
+        .sheet(isPresented: $showPalette) {
+            CommandPaletteSheet(
+                workspace: nil,
+                commands: paletteCommands,
+                onSelectFile: { _ in }
+            )
+        }
         .alert("Open externally?", isPresented: Binding(
             get: { externalURL != nil },
             set: { if !$0 { externalURL = nil } }
@@ -86,6 +138,105 @@ struct WebWorkspaceView: View {
             Text(externalURL?.absoluteString ?? "")
         }
     }
+
+    /// Native commands the palette offers over the page. Each sends a key chord
+    /// through the bridge or runs a native action; none reads page content.
+    private var paletteCommands: [CommandPaletteSheet.Command] {
+        [
+            .init(id: "web-quick", title: "Quick Open", subtitle: "Send ⌘P to the workspace", systemImage: "magnifyingglass", shortcut: "⌘P", accent: IDETheme.azure) {
+                send(.commandCombo(ctrl: false, alt: false, shift: false, character: "p"))
+            },
+            .init(id: "web-commands", title: "Command Palette in workspace", subtitle: "Send ⌘⇧P to the workspace", systemImage: "command", shortcut: "⌘⇧P", accent: IDETheme.azure) {
+                send(.commandCombo(ctrl: false, alt: false, shift: true, character: "p"))
+            },
+            .init(id: "web-find", title: "Find", subtitle: "Send ⌘F to the workspace", systemImage: "text.magnifyingglass", shortcut: "⌘F", accent: IDETheme.azure) {
+                send(.commandCombo(ctrl: false, alt: false, shift: false, character: "f"))
+            },
+            .init(id: "web-save", title: "Save", subtitle: "Send ⌘S to the workspace", systemImage: "square.and.arrow.down", shortcut: "⌘S", accent: IDETheme.emerald) {
+                send(.commandCombo(ctrl: false, alt: false, shift: false, character: "s"))
+            },
+            .init(id: "web-terminal", title: "Toggle Terminal", subtitle: "Send ⌃` to the workspace", systemImage: "terminal", shortcut: "⌃`", accent: IDETheme.emerald) {
+                send(.controlCombo(ctrl: true, alt: false, shift: false, character: "`"))
+            },
+            .init(id: "web-reload", title: "Reload page", subtitle: "Reloads this web workspace", systemImage: "arrow.clockwise", shortcut: nil, accent: IDETheme.secondary) {
+                isLoading = true
+                reloadToken = UUID()
+            }
+        ]
+    }
+
+    private func send(_ action: KeyboardAccessoryAction) {
+        handle(WebKeyRouter.route(for: action, modifiers: KeyboardModifierState()))
+    }
+
+    private func handle(_ route: WebKeyRoute) {
+        switch route {
+        case .none:
+            break
+        case .palette(let quickOpen):
+            paletteQuickOpen = quickOpen
+            showPalette = true
+        case .hideKeyboard:
+            keys.resignPage()
+        case .clipboard(let op):
+            keys.runClipboard(op)
+        case .text(let text):
+            keys.sendText(text, notice: { keyboardNotice = $0 })
+        case .pageKey(let key, let code, let keyCode, let meta, let ctrl, let alt, let shift):
+            keys.sendKey(key: key, code: code, keyCode: keyCode,
+                         meta: meta, ctrl: ctrl, alt: alt, shift: shift,
+                         notice: { keyboardNotice = $0 })
+        }
+        if case .pageKey = route {} else { keyboardNotice = nil }
+    }
+}
+
+/// Owns the page reference the key bar and palette talk to. The web view registers
+/// itself here when it is created, so no SwiftUI view holds WebKit directly.
+@MainActor
+final class WebKeyController: ObservableObject {
+    weak var webView: WKWebView?
+
+    func sendKey(key: String, code: String, keyCode: Int, meta: Bool, ctrl: Bool, alt: Bool, shift: Bool,
+                 notice: @escaping (String?) -> Void) {
+        guard let webView else { return }
+        let script = WebKeyRouter.keyScript(key: key, code: code, keyCode: keyCode,
+                                            meta: meta, ctrl: ctrl, alt: alt, shift: shift)
+        webView.evaluateJavaScript(script) { result, _ in
+            let handled = (result as? Bool) ?? false
+            notice(handled ? nil : "Not handled by the page. Use the native editor for this action.")
+        }
+    }
+
+    func sendText(_ text: String, notice: @escaping (String?) -> Void) {
+        guard let webView else { return }
+        webView.evaluateJavaScript(WebKeyRouter.textScript(text)) { result, _ in
+            let inserted = (result as? Bool) ?? false
+            notice(inserted ? nil : "No editable field in the page is focused.")
+        }
+    }
+
+    func runClipboard(_ op: ClipboardOp) {
+        // Copy and cut read the page selection through the bridge; paste writes
+        // the native pasteboard into the focused field. Both stay out of navigator.clipboard.
+        switch op {
+        case .copy, .cut:
+            webView?.evaluateJavaScript("window.getSelection ? window.getSelection().toString() : ''") { result, _ in
+                if let text = result as? String, !text.isEmpty {
+                    UIPasteboard.general.string = text
+                }
+            }
+            if op == .cut { sendText("", notice: { _ in }) }
+        case .paste:
+            if let text = UIPasteboard.general.string {
+                sendText(text, notice: { _ in })
+            }
+        }
+    }
+
+    func resignPage() {
+        webView?.evaluateJavaScript("document.activeElement && document.activeElement.blur && document.activeElement.blur();")
+    }
 }
 
 private struct WebView: UIViewRepresentable {
@@ -94,6 +245,7 @@ private struct WebView: UIViewRepresentable {
     @Binding var isLoading: Bool
     @Binding var error: String?
     let onExternalURL: (URL) -> Void
+    let controller: WebKeyController
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -103,11 +255,14 @@ private struct WebView: UIViewRepresentable {
         // Reuse this app's own browser session for provider Web IDEs. WebKit
         // manages the cookies; OAuth API tokens are never injected into them.
         configuration.websiteDataStore = WKWebsiteDataStore.default()
+        let script = WKUserScript(source: WebBridgeScript.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        configuration.userContentController.addUserScript(script)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false
         view.backgroundColor = UIColor(IDETheme.editorSurface)
         view.scrollView.backgroundColor = UIColor(IDETheme.editorSurface)
+        controller.webView = view
         if let url = URL(string: normalized) {
             view.load(URLRequest(url: url))
         }

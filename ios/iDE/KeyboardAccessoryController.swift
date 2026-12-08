@@ -41,6 +41,7 @@ final class KeyboardAccessoryController: ObservableObject {
         case .ctrl: return modifiers.ctrl
         case .alt: return modifiers.alt
         case .shift: return modifiers.shift
+        case .meta: return modifiers.meta
         default: return false
         }
     }
@@ -54,6 +55,8 @@ final class KeyboardAccessoryController: ObservableObject {
             modifiers.alt.toggle()
         case .shift:
             modifiers.shift.toggle()
+        case .meta:
+            modifiers.meta.toggle()
         default:
             let active = modifiers
             modifiers.clearAll()
