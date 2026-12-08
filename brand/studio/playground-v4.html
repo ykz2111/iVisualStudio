@@ -1618,6 +1618,7 @@
       btn.setAttribute("aria-busy", "true");
       btn.textContent = "Rendering…";
       setStatus("Rendering " + scale + "× PNG…");
+      const filename = fileBase() + "-" + scale + "x.png";
       const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
       try {
         const src = await loadSvgImage(url);
@@ -1633,7 +1634,7 @@
           throw new Error("the SVG could not be drawn onto the canvas (" + error.message + ")");
         }
         const blob = await canvasToBlob(canvas);
-        download(URL.createObjectURL(blob), fileBase() + "-" + scale + "x.png");
+        download(URL.createObjectURL(blob), filename);
         setStatus(scale + "× PNG downloaded · " + canvas.width + " × " + canvas.height + " px.");
       } catch (error) {
         setStatus("PNG export failed: " + (error && error.message ? error.message : "unknown error") +
