@@ -19,15 +19,15 @@ if OUTPUT.exists():
     shutil.rmtree(OUTPUT)
 shutil.copytree(ROOT / "site", OUTPUT)
 
-# The previous landing page stays published for old links, one click from the root.
+# Keep the previous marketing homepage published at /home.html for old links.
 home = OUTPUT / "home.html"
 home.write_text(
     (OUTPUT / "index.html").read_text().replace("@@SITE_URL@@", SITE_URL)
 )
 
-# The asset forge is the landing page on both Pages hosts. It lives in brand/studio,
+# Asset Forge 2 is the landing page on both Pages hosts. It lives in brand/studio,
 # so its parent-relative links become site-root links here.
-forge = (ROOT / "brand" / "studio" / "asset-forge.html").read_text()
+forge = (ROOT / "brand" / "studio" / "forge2.html").read_text()
 for before, after in (
     ('href="../../index.html"', 'href="./"'),
     ('href="../../ide-mobile-studio.html"', 'href="./ide-mobile-studio.html"'),
@@ -38,7 +38,7 @@ for before, after in (
     ('src="../ide-icon-32.png"', 'src="./brand/ide-icon-32.png"'),
 ):
     if before not in forge:
-        raise ValueError(f"asset-forge.html no longer links {before}")
+        raise ValueError(f"forge2.html no longer links {before}")
     forge = forge.replace(before, after)
 (OUTPUT / "index.html").write_text(forge)
 
