@@ -81,18 +81,17 @@ editable content lives in private subviews.
 
 So over the web surface the strip is a SwiftUI bar anchored to the keyboard:
 
-- `WebWorkspaceView` gains `.safeAreaInset(edge: .bottom)` with the strip, and
-  the strip's visibility follows `keyboardLayoutGuide`.
-- It is hidden when the keyboard is down, unless the user pinned it.
+- `WebWorkspaceView` uses `.safeAreaInset(edge: .bottom)` with the strip; its
+  visibility follows the iOS keyboard show/hide notifications.
+- It is hidden when the software keyboard is down.
 - It respects `IDESettings.keyboardToolbarEnabled` like the other two contexts.
-- Height 48 pt (coding bar), target 44 pt, gap 8 pt — unchanged from the design
-  contract.
+- Baseline height 54 pt, 44 pt minimum key target, 8 pt gaps; text and bar height
+  scale with Dynamic Type.
 
-Hardware keyboards are a separate path: `UIKeyCommand` registrations on the host
-view are intended to open the native palette for `⌘⇧P` and `⌘P`. Whether a
-hardware ⌘ press reaches the focused `WKWebView` before a host `UIKeyCommand`
-is not verified; W2 checks precedence on device. The strip exists for the
-software keyboard, where the ⌘ glyph does not exist at all.
+This feature is **virtual-keyboard only**. The native strip appears above the
+iOS software keyboard; it does not register `UIKeyCommand`, handle physical-key
+chords, or promise hardware-keyboard support. Tapping a sticky modifier arms the
+next software-keyboard character or shortcut button, then clears it after use.
 
 ### 3.2 Modifier model
 
@@ -110,8 +109,9 @@ spend it, arming is one-shot and clears after use.
 
 ### 3.3 Default web keys
 
-Three rows on iPhone portrait, one scrolling row on iPad (where a hardware
-keyboard is usually present). `⌘` is drawn, never the word "Command".
+One horizontally scrolling row on every device, visible only while the iOS
+software keyboard is up. `⌘` is drawn visually and announced as “Command” to
+VoiceOver.
 
 | Row | Keys |
 |---|---|
@@ -119,9 +119,9 @@ keyboard is usually present). `⌘` is drawn, never the word "Command".
 | Editing | `⌘C` `⌘V` `⌘X` `⌘Z` `⇧⌘Z` `⌘A` `⌘S` |
 | VS Code | `⌘P` `⌘⇧P` `` ⌃` `` `⌘F` `⌘W` `⌘/` `←` `↑` `↓` `→` `Hide` |
 
-`⌘P` and `⌘⇧P` open the **native** palette (quick open and commands), not the
-page's own overlay: the page's overlay is not accessible, and the native one can
-search files the app already has.
+`⌘P` opens the native Quick Actions sheet; its Quick Open row sends `⌘P` to the
+host, whose overlay accessibility varies. `⌘⇧P` opens the native searchable
+command palette. The app does not claim a remote file index it cannot access.
 
 No chord is invented. Every entry above is a real VS Code binding on macOS, and
 `⌘/` (toggle line comment) is the one developers miss most in a browser editor.
@@ -137,10 +137,11 @@ page:
   `bubbles: true, cancelable: true`, the real `key`/`code`/`keyCode`, and the
   `metaKey`/`ctrlKey`/`altKey`/`shiftKey` flags set. Returns whether anything
   called `preventDefault`.
-- **Clipboard** — `⌘C` and `⌘V` do **not** go through the page. They read and
-  write `UIPasteboard` natively. `navigator.clipboard` may be gated by a user
-  gesture and a permission prompt in `WKWebView`; routing through `UIPasteboard`
-  avoids depending on that (unverified until W2).
+- **Clipboard** — the native pasteboard remains authoritative. Copy and cut ask
+  the page to run its editor-aware clipboard command and return the selected text
+  through the WebKit message bridge; paste reads `UIPasteboard` natively and
+  inserts into the focused field. The bridge does not use `navigator.clipboard`.
+  Host/editor support still requires W2 device verification.
 
 Order of resolution for a key: a native action if the app can do it better, then
 the page event, then nothing plus an announcement.
@@ -161,13 +162,16 @@ result recorded in §6.
 `CommandPaletteSheet` already lists native commands and files and is presented
 from the editor. It gains a backend:
 
-- `native` — as today.
-- `web` — commands posted through the bridge, or the palette keystroke when the
-  host exposes no command entry point.
+- `native` — commands and files from the local workspace, as today.
+- `web` — accessible native command rows that send a chord through the bridge or
+  run a native action such as reloading the page.
 
-Rows carry a small chip naming the backend, so a user never wonders whether a
-command touched the local mirror or the remote page. The sheet keeps its
-`NavigationStack`, `.searchable` field, 44 pt rows and `.medium` detent.
+`⌘⇧P` opens the searchable command palette. `⌘P` opens a distinct Quick Actions
+sheet with a Quick Open bridge action and reload; it does not claim to expose a
+remote file index or make the host's own Quick Open overlay accessible. Command
+titles and subtitles state when a chord is sent to the workspace versus when the
+app acts locally. The sheet keeps its `NavigationStack`, `.searchable` field,
+44 pt rows and `.medium` detent.
 
 ---
 
@@ -185,16 +189,18 @@ command touched the local mirror or the remote page. The sheet keeps its
 
 **W1 — model and chrome (no device).**
 `meta` + `.commandCombo` + `.openPalette` in the shortcut model, a `.web` case
-in `KeyboardAccessoryContext`, default web keys, the strip hosted in
-`WebWorkspaceView`, the palette backend field, Settings context picker gains
-"Web IDE", and `describe(_:)` covers the new actions.
-*Accept:* the seven SwiftPM suites stay green, and the strip renders with the
-documented hit geometry.
+in `KeyboardAccessoryContext`, default web keys, the virtual-keyboard strip hosted
+in `WebWorkspaceView`, one-shot modifier interception for software-keyboard text,
+native copy/cut/paste bridge, distinct Quick Actions and Command Palette sheets,
+and Settings context picker gains "Web IDE".
+*Accept:* the keyboard accessory suite passes, and the strip retains at least
+44 pt targets with Dynamic Type enabled.
 
 **W2 — device verification.**
-The shortcut matrix from §3.3 exercised against all three hosts; VoiceOver pass
-on the strip and the palette; Reduce Motion; 200 pt Dynamic Type on the bar;
-contrast check in every theme.
+Exercise the virtual-keyboard shortcut matrix from §3.3 against all three hosts;
+run VoiceOver on the strip and both sheets; verify Reduce Motion, 200 pt Dynamic
+Type on the bar, copy/cut/paste, and contrast in every theme. No hardware-keyboard
+support is in scope.
 *Accept:* a recorded table of host × shortcut → sent / not handled.
 
 **W3 — fallbacks.**
