@@ -314,6 +314,8 @@ struct EditorScreenView: View {
                 }
                 .accessibilityLabel("Terminal")
             }
+        }
+        if file.workspace.isSSH, BetaScope.aiAndLanguageEnabled {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     Task { await openLanguageSheet() }
@@ -324,15 +326,17 @@ struct EditorScreenView: View {
                 .accessibilityLabel("Language tools")
             }
         }
-        ToolbarItem(placement: .topBarLeading) {
-            Button {
-                selection = handle.captureSelection()
-                showAssist = true
-            } label: {
-                Image(systemName: "wand.and.stars")
-                    .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
+        if BetaScope.aiAndLanguageEnabled {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    selection = handle.captureSelection()
+                    showAssist = true
+                } label: {
+                    Image(systemName: "wand.and.stars")
+                        .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
+                }
+                .accessibilityLabel("lpBOT assist for the selection")
             }
-            .accessibilityLabel("lpBOT assist for the selection")
         }
     }
 
@@ -463,15 +467,17 @@ struct EditorScreenView: View {
             .init(id: "save", title: "Save File", subtitle: "Flush changes to disk", systemImage: "square.and.arrow.down", shortcut: "⌘S", accent: IDETheme.emerald) {
                 _ = flushSave()
             },
-            .init(id: "assist", title: "lpBOT Assist", subtitle: "Explain or refactor selection", systemImage: "wand.and.stars", shortcut: nil, accent: IDETheme.violet) {
-                selection = handle.captureSelection()
-                showAssist = true
-            },
             .init(id: "export", title: "Export to Files", subtitle: "Save a copy via Files app", systemImage: "folder", shortcut: nil, accent: IDETheme.secondary) {
                 exportDocument = EditorExportDocument(text: text)
                 showExport = true
             }
         ]
+        if BetaScope.aiAndLanguageEnabled {
+            list.insert(.init(id: "assist", title: "lpBOT Assist", subtitle: "Explain or refactor selection", systemImage: "wand.and.stars", shortcut: nil, accent: IDETheme.violet) {
+                selection = handle.captureSelection()
+                showAssist = true
+            }, at: 3)
+        }
         if file.workspace.isGitHub || file.workspace.isSSH {
             list.insert(.init(id: "git", title: "Source Control", subtitle: "Review diffs, commit, and push", systemImage: "arrow.triangle.branch", shortcut: nil, accent: IDETheme.emerald) {
                 if flushSave() { showGitSheet = true }
@@ -481,9 +487,11 @@ struct EditorScreenView: View {
             list.insert(.init(id: "terminal", title: "Terminal", subtitle: "Run tasks or open remote shell", systemImage: "terminal", shortcut: nil, accent: IDETheme.azure) {
                 showTerminal = true
             }, at: 3)
-            list.insert(.init(id: "lsp", title: "Language Server Tools", subtitle: "Completions, hover, and definitions", systemImage: "list.bullet.indent", shortcut: nil, accent: IDETheme.azure) {
-                Task { await openLanguageSheet() }
-            }, at: 4)
+            if BetaScope.aiAndLanguageEnabled {
+                list.insert(.init(id: "lsp", title: "Language Server Tools", subtitle: "Completions, hover, and definitions", systemImage: "list.bullet.indent", shortcut: nil, accent: IDETheme.azure) {
+                    Task { await openLanguageSheet() }
+                }, at: 4)
+            }
         }
         return list
     }

@@ -3,19 +3,23 @@ import Foundation
 enum KeyboardAccessoryContext: String, Codable, CaseIterable, Hashable {
     case editor
     case terminal
+    case web
 }
 
 struct KeyboardModifierState: Equatable, Hashable {
     var ctrl = false
     var alt = false
     var shift = false
+    /// The ⌘ key. Only the on-screen bar sends it; a hardware keyboard is not used.
+    var meta = false
 
-    var hasAny: Bool { ctrl || alt || shift }
+    var hasAny: Bool { ctrl || alt || shift || meta }
 
     mutating func clearAll() {
         ctrl = false
         alt = false
         shift = false
+        meta = false
     }
 }
 
@@ -23,6 +27,7 @@ enum KeyboardAccessoryAction: Codable, Equatable, Hashable {
     case ctrl
     case alt
     case shift
+    case meta
     case esc
     case tab
     case enter
@@ -32,6 +37,13 @@ enum KeyboardAccessoryAction: Codable, Equatable, Hashable {
     case right
     case snippet(String)
     case controlCombo(ctrl: Bool, alt: Bool, shift: Bool, character: String)
+    /// A Mac shortcut sent to a web host as a chord: ⌘ + optional modifiers + one key.
+    case commandCombo(ctrl: Bool, alt: Bool, shift: Bool, character: String)
+    /// Opens the native command palette rather than sending anything to the host.
+    case openPalette(quickOpen: Bool)
+    case copy
+    case paste
+    case cut
     case undo
     case redo
     case dismissKeyboard
@@ -45,7 +57,7 @@ struct KeyboardAccessoryKey: Identifiable, Codable, Equatable, Hashable {
 
     var isModifier: Bool {
         switch action {
-        case .ctrl, .alt, .shift: return true
+        case .ctrl, .alt, .shift, .meta: return true
         default: return false
         }
     }
@@ -91,10 +103,39 @@ struct KeyboardAccessoryKey: Identifiable, Codable, Equatable, Hashable {
         .init(id: "tr-hide", label: "Hide", systemImage: "keyboard.chevron.compact.down", action: .dismissKeyboard)
     ]
 
+    /// Web workspace keys, for the software keyboard only. Every chord is a
+    /// real macOS VS Code binding; `⌘P` and `⌘⇧P` open the native palette.
+    static let defaultWebKeys: [KeyboardAccessoryKey] = [
+        .init(id: "wb-meta", label: "⌘", systemImage: nil, action: .meta),
+        .init(id: "wb-ctrl", label: "Ctrl", systemImage: nil, action: .ctrl),
+        .init(id: "wb-alt", label: "Opt", systemImage: nil, action: .alt),
+        .init(id: "wb-shift", label: "Shift", systemImage: "shift", action: .shift),
+        .init(id: "wb-esc", label: "Esc", systemImage: nil, action: .esc),
+        .init(id: "wb-tab", label: "Tab", systemImage: "arrow.right.to.line", action: .tab),
+        .init(id: "wb-copy", label: "⌘C", systemImage: "doc.on.doc", action: .copy),
+        .init(id: "wb-paste", label: "⌘V", systemImage: "doc.on.clipboard", action: .paste),
+        .init(id: "wb-cut", label: "⌘X", systemImage: "scissors", action: .cut),
+        .init(id: "wb-undo", label: "⌘Z", systemImage: "arrow.uturn.backward", action: .undo),
+        .init(id: "wb-redo", label: "⇧⌘Z", systemImage: "arrow.uturn.forward", action: .redo),
+        .init(id: "wb-save", label: "⌘S", systemImage: nil, action: .commandCombo(ctrl: false, alt: false, shift: false, character: "s")),
+        .init(id: "wb-find", label: "⌘F", systemImage: nil, action: .commandCombo(ctrl: false, alt: false, shift: false, character: "f")),
+        .init(id: "wb-comment", label: "⌘/", systemImage: nil, action: .commandCombo(ctrl: false, alt: false, shift: false, character: "/")),
+        .init(id: "wb-close", label: "⌘W", systemImage: nil, action: .commandCombo(ctrl: false, alt: false, shift: false, character: "w")),
+        .init(id: "wb-terminal", label: "⌃`", systemImage: nil, action: .controlCombo(ctrl: true, alt: false, shift: false, character: "`")),
+        .init(id: "wb-quick", label: "⌘P", systemImage: "magnifyingglass", action: .openPalette(quickOpen: true)),
+        .init(id: "wb-commands", label: "⌘⇧P", systemImage: "command", action: .openPalette(quickOpen: false)),
+        .init(id: "wb-left", label: "Left", systemImage: "chevron.left", action: .left),
+        .init(id: "wb-down", label: "Down", systemImage: "chevron.down", action: .down),
+        .init(id: "wb-up", label: "Up", systemImage: "chevron.up", action: .up),
+        .init(id: "wb-right", label: "Right", systemImage: "chevron.right", action: .right),
+        .init(id: "wb-hide", label: "Hide", systemImage: "keyboard.chevron.compact.down", action: .dismissKeyboard)
+    ]
+
     static func defaults(for context: KeyboardAccessoryContext) -> [KeyboardAccessoryKey] {
         switch context {
         case .editor: return defaultEditorKeys
         case .terminal: return defaultTerminalKeys
+        case .web: return defaultWebKeys
         }
     }
 }
@@ -104,7 +145,10 @@ struct KeyboardAccessoryKey: Identifiable, Codable, Equatable, Hashable {
 enum KeyboardANSIMapper {
     static func bytes(for action: KeyboardAccessoryAction, modifiers: KeyboardModifierState) -> Data? {
         switch action {
-        case .ctrl, .alt, .shift, .undo, .redo, .dismissKeyboard:
+        case .ctrl, .alt, .shift, .meta, .undo, .redo, .copy, .paste, .cut, .openPalette, .dismissKeyboard:
+            return nil
+        case .commandCombo:
+            // ⌘ has no terminal meaning; the terminal context never offers these keys.
             return nil
         case .esc:
             return Data([0x1B])
@@ -137,7 +181,8 @@ enum KeyboardANSIMapper {
     }
 
     static func bytes(forTypedText text: String, modifiers: KeyboardModifierState) -> Data? {
-        guard modifiers.hasAny else { return nil }
+        // ⌘ is web-only: a terminal session never sends it, so it is not a terminal modifier.
+        guard modifiers.ctrl || modifiers.alt || modifiers.shift else { return nil }
         if text == "\n" || text == "\r" {
             return modifiers.alt ? Data([0x1B, 0x0D]) : Data([0x0D])
         }

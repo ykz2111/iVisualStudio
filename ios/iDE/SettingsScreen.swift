@@ -92,41 +92,44 @@ struct SettingsScreen: View {
                         .listRowBackground(IDETheme.chassis)
                 }
 
-                TextField("Language server command", text: $lspCommand)
-                    .font(.system(size: 13, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .listRowBackground(IDETheme.chassis)
+                // Beta scope: the language server and lpBOT are gated off. Their fields appear only when enabled.
+                if BetaScope.aiAndLanguageEnabled {
+                    TextField("Language server command", text: $lspCommand)
+                        .font(.system(size: 13, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .listRowBackground(IDETheme.chassis)
 
-                TextField("https://host/v1/chat/completions", text: $assistEndpoint)
-                    .font(.system(size: 13, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                    .listRowBackground(IDETheme.chassis)
+                    TextField("https://host/v1/chat/completions", text: $assistEndpoint)
+                        .font(.system(size: 13, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                        .listRowBackground(IDETheme.chassis)
 
-                TextField("Model name", text: $assistModel)
-                    .font(.system(size: 13, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .listRowBackground(IDETheme.chassis)
+                    TextField("Model name", text: $assistModel)
+                        .font(.system(size: 13, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .listRowBackground(IDETheme.chassis)
 
-                SecureField("Model key (optional)", text: $assistKey)
-                    .font(.system(size: 13, design: .monospaced))
-                    .listRowBackground(IDETheme.chassis)
-                    .onChange(of: assistKey) { _, newValue in
-                        if newValue.isEmpty {
-                            KeychainStore.remove(KeychainStore.assistKeyAccount)
-                        } else {
-                            try? KeychainStore.save(newValue, for: KeychainStore.assistKeyAccount)
+                    SecureField("Model key (optional)", text: $assistKey)
+                        .font(.system(size: 13, design: .monospaced))
+                        .listRowBackground(IDETheme.chassis)
+                        .onChange(of: assistKey) { _, newValue in
+                            if newValue.isEmpty {
+                                KeychainStore.remove(KeychainStore.assistKeyAccount)
+                            } else {
+                                try? KeychainStore.save(newValue, for: KeychainStore.assistKeyAccount)
+                            }
                         }
-                    }
+                }
             } header: {
                 Text("ADVANCED")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(IDETheme.secondary)
             } footer: {
-                Text("The native editor is what makes this app shippable (guideline 4.2). The webview is for a host with no native transport. lpBOT sends only the selection, to the endpoint you name.")
+                Text(advancedFooter)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(IDETheme.muted)
             }
@@ -198,6 +201,11 @@ struct SettingsScreen: View {
                     .frame(minHeight: IDETheme.minimumHitTarget)
             }
         }
+    }
+
+    private var advancedFooter: String {
+        let base = "The native editor is what makes this app shippable (guideline 4.2). The webview is for a host with no native transport."
+        return BetaScope.aiAndLanguageEnabled ? base + " lpBOT sends only the selection, to the endpoint you name." : base
     }
 
     private func eraseCredentials() async {

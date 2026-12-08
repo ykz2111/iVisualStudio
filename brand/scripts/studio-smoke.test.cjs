@@ -9,12 +9,14 @@ const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "../..");
 const contentTypes = new Map([
   ["/ide-mobile-studio.html", "text/html; charset=utf-8"],
+  ["/brand/studio/forge2.html", "text/html; charset=utf-8"],
   ["/groove-labs-brand-studio.html", "text/html; charset=utf-8"],
   ["/brand/buttons/playground.html", "text/html; charset=utf-8"],
   ["/brand/studio/playground-v5.html", "text/html; charset=utf-8"],
   ["/brand/studio/asset-workbench-engine.js", "text/javascript; charset=utf-8"],
   ["/brand/studio/asset-workbench.js", "text/javascript; charset=utf-8"],
   ["/brand/tokens.css", "text/css; charset=utf-8"],
+  ["/brand/favicon.ico", "image/x-icon"],
   ["/brand/ide-icon-16.png", "image/png"],
   ["/brand/ide-icon-32.png", "image/png"],
   ...["codespaces", "gitlab-ide", "openvscode-server", "ssh-devcontainers", "visual-studio"]
@@ -274,11 +276,9 @@ test("Studio sheets, brand persistence, and asset downloads", async (t) => {
   const heatmap = page.locator("#toggleHeatmapBtn");
   await heatmap.click();
   assert.equal(await heatmap.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#planBtn, #researchBtn, #chatSummaryBtn, #planSheet, #researchSheet, #chatSummarySheet").count(), 0);
   for (const [trigger, sheet] of [
     ["#toggleCmdPaletteBtn", "#cmdPaletteSheet"],
-    ["#planBtn", "#planSheet"],
-    ["#researchBtn", "#researchSheet"],
-    ["#chatSummaryBtn", "#chatSummarySheet"],
   ]) {
     const dialog = page.locator(sheet);
     await page.locator(trigger).click();
@@ -322,6 +322,56 @@ test("Studio sheets, brand persistence, and asset downloads", async (t) => {
         break;
     }
   }
+});
+
+for (const width of [320, 390, 1280]) {
+  test("Asset Forge 2 renders and applies token Looks at " + width + "px", async (t) => {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    t.after(() => page.close());
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    page.on("response", (response) => {
+      if (!response.ok()) failures.push(response.status() + " " + response.url());
+    });
+    const forge2URL = studioURL.replace("ide-mobile-studio.html", "brand/studio/forge2.html");
+    await page.goto(forge2URL);
+    assert.equal(await page.title(), "Asset Forge 2 · iVisualStudio");
+    assert.equal(await page.locator("#page-title").textContent(), "Asset Forge 2");
+    const layout = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    }));
+    assert.equal(layout.documentWidth, layout.viewportWidth, "Forge2 stays within the viewport");
+
+    const looks = page.locator(".group").filter({ hasText: "Looks" });
+    await looks.locator("summary").click();
+    const select = page.locator("#look-select");
+    assert.equal(await select.locator('option[value="builtin:Studio Signal"]').count(), 1);
+    assert.equal(await select.locator('option[value="builtin:Paper Signal"]').count(), 1);
+    await select.selectOption("builtin:Studio Signal");
+    await page.locator("#apply-look").click();
+    assert.match(await page.locator("#svg-source").inputValue(), /fill="#0a0f18" stroke="#38bdf8"/);
+    await select.selectOption("builtin:Paper Signal");
+    await page.locator("#apply-look").click();
+    assert.match(await page.locator("#svg-source").inputValue(), /fill="#f4f9fd" stroke="#007acc"/);
+    assert.deepEqual(failures, []);
+  });
+}
+
+test("Forge2 and Studio links stay in the same tab", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 844 } });
+  t.after(() => page.close());
+  await page.goto(studioURL.replace("ide-mobile-studio.html", "brand/studio/forge2.html"));
+  const studioLink = page.getByRole("link", { name: "Studio", exact: true });
+  assert.equal(await studioLink.getAttribute("target"), null);
+  await studioLink.click();
+  await page.waitForURL(/\/ide-mobile-studio\.html$/);
+  assert.equal(await page.locator("#planBtn, #researchBtn, #chatSummaryBtn, #planSheet, #researchSheet, #chatSummarySheet").count(), 0);
+  const forge2Link = page.locator("#forge2Link");
+  assert.equal(await forge2Link.getAttribute("target"), null);
+  await forge2Link.click();
+  await page.waitForURL(/\/brand\/studio\/forge2\.html$/);
+  assert.equal(await page.locator("#page-title").textContent(), "Asset Forge 2");
 });
 
 for (const width of [320, 390, 1280]) {
