@@ -834,6 +834,8 @@ struct ConnectScreen: View {
     }
 
     private func startGitLabSignIn() {
+        // Beta scope: native GitLab OAuth is not part of this release.
+        guard BetaScope.nativeGitLabEnabled else { return }
         guard gitlabTask == nil else { return }
         webIDEError = nil
         let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)

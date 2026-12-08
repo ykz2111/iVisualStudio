@@ -119,6 +119,8 @@ final class LanguageClient: ObservableObject {
     // MARK: Lifecycle
 
     func start(workspace: Workspace, relativePath: String, confirmedOverride: Bool = false) async {
+        // Beta scope: no language server is started, even when a command is saved.
+        guard BetaScope.aiAndLanguageEnabled else { status = .stopped; return }
         guard let ssh = workspace.ssh else {
             status = .failed("The language server needs an SSH workspace in v1.")
             return
@@ -1088,6 +1090,11 @@ struct AssistSheet: View {
     /// OpenAI-compatible chat completions, because every host and every local
     /// runner speaks it. The selection is the only thing sent.
     private func ask() async {
+        // Beta scope: no selection leaves the device for a model endpoint.
+        guard BetaScope.aiAndLanguageEnabled else {
+            error = "lpBOT is not part of this beta."
+            return
+        }
         isThinking = true
         error = nil
         proposal = ""

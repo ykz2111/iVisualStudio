@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// Release scope for the private beta. A single static definition, not a user
+/// toggle or remote flag: features switched off here stay in the source and in
+/// stored user data, but no route can present or execute them.
+enum BetaScope {
+    /// lpBOT (AI assist) and language-server tools. Off for the core beta.
+    static let aiAndLanguageEnabled = false
+    /// Native GitLab sign-in and its provider routes. Off for the core beta;
+    /// the explicit Advanced Web IDE links remain.
+    static let nativeGitLabEnabled = false
+}
+
 /// App-level preferences. Deliberately a small `UserDefaults` facade rather than
 /// a settings framework: six keys, no migrations, no surprises.
 enum IDESettings {

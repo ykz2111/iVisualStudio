@@ -90,12 +90,14 @@ struct WelcomeView: View {
                             path.append(.providerHub(.github))
                         }
 
-                        providerButton(
-                            title: "Continue with GitLab",
-                            assetName: "MarkGitLab",
-                            accent: IDETheme.coral
-                        ) {
-                            path.append(.providerHub(.gitlab))
+                        if BetaScope.nativeGitLabEnabled {
+                            providerButton(
+                                title: "Continue with GitLab",
+                                assetName: "MarkGitLab",
+                                accent: IDETheme.coral
+                            ) {
+                                path.append(.providerHub(.gitlab))
+                            }
                         }
 
                         HStack(spacing: 12) {
