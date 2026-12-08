@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import Combine
 
 /// S14 · Fallback webview. Deliberately not the default surface: it exists for
 /// hosts with no native transport, and it labels itself as advanced.
@@ -14,9 +15,9 @@ struct WebWorkspaceView: View {
     @State private var showPalette = false
     @State private var paletteQuickOpen = false
     @State private var keyboardVisible = false
-    @State private var keyboardNotice: String?
     @StateObject private var keys = WebKeyController()
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var host: String {
         URL(string: urlString)?.host ?? "remote"
@@ -86,7 +87,7 @@ struct WebWorkspaceView: View {
                 WebKeyBarView(controller: keys) { route in
                     handle(route)
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
         .overlay(alignment: .bottom) {
@@ -100,21 +101,27 @@ struct WebWorkspaceView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let keyboardNotice {
-                Text(keyboardNotice)
+            if let notice = keys.notice {
+                Text(notice)
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(IDETheme.primary)
                     .padding(10)
                     .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .padding(.bottom, 64)
+                    .accessibilityLabel(notice)
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(.easeInOut(duration: 0.2)) { keyboardVisible = true }
+            updateKeyboardVisibility(true)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(.easeInOut(duration: 0.2)) { keyboardVisible = false }
+            updateKeyboardVisibility(false)
+        }
+        .onChange(of: keys.paletteRequest?.id) { _, _ in
+            guard let request = keys.takePaletteRequest() else { return }
+            paletteQuickOpen = request.quickOpen
+            showPalette = true
         }
         .navigationBarTitleDisplayMode(.inline)
         .pocketNavigationChrome()
@@ -122,7 +129,9 @@ struct WebWorkspaceView: View {
             CommandPaletteSheet(
                 workspace: nil,
                 commands: paletteCommands,
-                onSelectFile: { _ in }
+                onSelectFile: { _ in },
+                title: paletteQuickOpen ? "Quick Actions" : "Command Palette",
+                searchPrompt: paletteQuickOpen ? "Search workspace actions" : "Type a command"
             )
         }
         .alert("Open externally?", isPresented: Binding(
@@ -139,13 +148,32 @@ struct WebWorkspaceView: View {
         }
     }
 
-    /// Native commands the palette offers over the page. Each sends a key chord
-    /// through the bridge or runs a native action; none reads page content.
+    /// The command sheet is native and searchable. Quick Actions is a separate
+    /// compact list because remote file names are not available to the host app.
     private var paletteCommands: [CommandPaletteSheet.Command] {
-        [
-            .init(id: "web-quick", title: "Quick Open", subtitle: "Send ⌘P to the workspace", systemImage: "magnifyingglass", shortcut: "⌘P", accent: IDETheme.azure) {
-                send(.commandCombo(ctrl: false, alt: false, shift: false, character: "p"))
-            },
+        let quickOpen = CommandPaletteSheet.Command(
+            id: "web-quick",
+            title: "Quick Open in workspace",
+            subtitle: "Sends ⌘P to the page; host support may vary",
+            systemImage: "magnifyingglass",
+            shortcut: "⌘P",
+            accent: IDETheme.azure
+        ) {
+            send(.commandCombo(ctrl: false, alt: false, shift: false, character: "p"))
+        }
+        let reload = CommandPaletteSheet.Command(
+            id: "web-reload",
+            title: "Reload page",
+            subtitle: "Reloads this web workspace",
+            systemImage: "arrow.clockwise",
+            shortcut: nil,
+            accent: IDETheme.secondary
+        ) {
+            isLoading = true
+            reloadToken = UUID()
+        }
+        guard !paletteQuickOpen else { return [quickOpen, reload] }
+        return [
             .init(id: "web-commands", title: "Command Palette in workspace", subtitle: "Send ⌘⇧P to the workspace", systemImage: "command", shortcut: "⌘⇧P", accent: IDETheme.azure) {
                 send(.commandCombo(ctrl: false, alt: false, shift: true, character: "p"))
             },
@@ -158,11 +186,17 @@ struct WebWorkspaceView: View {
             .init(id: "web-terminal", title: "Toggle Terminal", subtitle: "Send ⌃` to the workspace", systemImage: "terminal", shortcut: "⌃`", accent: IDETheme.emerald) {
                 send(.controlCombo(ctrl: true, alt: false, shift: false, character: "`"))
             },
-            .init(id: "web-reload", title: "Reload page", subtitle: "Reloads this web workspace", systemImage: "arrow.clockwise", shortcut: nil, accent: IDETheme.secondary) {
-                isLoading = true
-                reloadToken = UUID()
-            }
+            reload
         ]
+    }
+
+    private func updateKeyboardVisibility(_ visible: Bool) {
+        if reduceMotion {
+            keyboardVisible = visible
+        } else {
+            withAnimation(.easeInOut(duration: 0.2)) { keyboardVisible = visible }
+        }
+        if !visible { keys.clearModifiers() }
     }
 
     private func send(_ action: KeyboardAccessoryAction) {
@@ -170,6 +204,7 @@ struct WebWorkspaceView: View {
     }
 
     private func handle(_ route: WebKeyRoute) {
+        keys.reportNotice(nil)
         switch route {
         case .none:
             break
@@ -181,56 +216,152 @@ struct WebWorkspaceView: View {
         case .clipboard(let op):
             keys.runClipboard(op)
         case .text(let text):
-            keys.sendText(text, notice: { keyboardNotice = $0 })
+            keys.sendText(text, notice: { keys.reportNotice($0) })
         case .pageKey(let key, let code, let keyCode, let meta, let ctrl, let alt, let shift):
             keys.sendKey(key: key, code: code, keyCode: keyCode,
                          meta: meta, ctrl: ctrl, alt: alt, shift: shift,
-                         notice: { keyboardNotice = $0 })
+                         notice: { keys.reportNotice($0) })
         }
-        if case .pageKey = route {} else { keyboardNotice = nil }
     }
 }
 
-/// Owns the page reference the key bar and palette talk to. The web view registers
-/// itself here when it is created, so no SwiftUI view holds WebKit directly.
+struct WebPaletteRequest: Identifiable {
+    let id = UUID()
+    let quickOpen: Bool
+}
+
+/// Owns the page reference, sticky modifiers and native clipboard bridge. The
+/// web view registers itself here so SwiftUI never holds WebKit directly.
 @MainActor
-final class WebKeyController: ObservableObject {
+final class WebKeyController: NSObject, ObservableObject, WKScriptMessageHandler {
     weak var webView: WKWebView?
+    @Published private(set) var modifiers = KeyboardModifierState()
+    @Published private(set) var notice: String?
+    @Published private(set) var paletteRequest: WebPaletteRequest?
+
+    func toggleModifier(_ action: KeyboardAccessoryAction) {
+        var next = modifiers
+        switch action {
+        case .meta: next.meta.toggle()
+        case .ctrl: next.ctrl.toggle()
+        case .alt: next.alt.toggle()
+        case .shift: next.shift.toggle()
+        default: return
+        }
+        setModifiers(next)
+    }
+
+    func clearModifiers() {
+        setModifiers(KeyboardModifierState())
+    }
+
+    func synchronizeModifiers() {
+        guard let webView else { return }
+        webView.evaluateJavaScript(WebKeyRouter.modifierScript(modifiers))
+    }
+
+    private func setModifiers(_ next: KeyboardModifierState) {
+        modifiers = next
+        synchronizeModifiers()
+    }
+
+    func reportNotice(_ message: String?) {
+        notice = message
+        if let message {
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    func takePaletteRequest() -> WebPaletteRequest? {
+        defer { paletteRequest = nil }
+        return paletteRequest
+    }
 
     func sendKey(key: String, code: String, keyCode: Int, meta: Bool, ctrl: Bool, alt: Bool, shift: Bool,
                  notice: @escaping (String?) -> Void) {
-        guard let webView else { return }
+        guard let webView else {
+            notice("The web workspace is not ready.")
+            return
+        }
         let script = WebKeyRouter.keyScript(key: key, code: code, keyCode: keyCode,
                                             meta: meta, ctrl: ctrl, alt: alt, shift: shift)
-        webView.evaluateJavaScript(script) { result, _ in
-            let handled = (result as? Bool) ?? false
-            notice(handled ? nil : "Not handled by the page. Use the native editor for this action.")
+        webView.evaluateJavaScript(script) { result, error in
+            let handled = error == nil && (result as? Bool ?? false)
+            notice(handled ? "Sent to the workspace." : "Not handled by the page. Use the native editor for this action.")
         }
     }
 
     func sendText(_ text: String, notice: @escaping (String?) -> Void) {
-        guard let webView else { return }
-        webView.evaluateJavaScript(WebKeyRouter.textScript(text)) { result, _ in
-            let inserted = (result as? Bool) ?? false
-            notice(inserted ? nil : "No editable field in the page is focused.")
+        guard let webView else {
+            notice("The web workspace is not ready.")
+            return
+        }
+        webView.evaluateJavaScript(WebKeyRouter.textScript(text)) { result, error in
+            let inserted = error == nil && (result as? Bool ?? false)
+            notice(inserted ? "Inserted text." : "No editable field in the page is focused.")
         }
     }
 
     func runClipboard(_ op: ClipboardOp) {
-        // Copy and cut read the page selection through the bridge; paste writes
-        // the native pasteboard into the focused field. Both stay out of navigator.clipboard.
         switch op {
         case .copy, .cut:
-            webView?.evaluateJavaScript("window.getSelection ? window.getSelection().toString() : ''") { result, _ in
-                if let text = result as? String, !text.isEmpty {
-                    UIPasteboard.general.string = text
-                }
+            guard let webView else {
+                reportNotice("The web workspace is not ready.")
+                return
             }
-            if op == .cut { sendText("", notice: { _ in }) }
+            webView.evaluateJavaScript(WebKeyRouter.clipboardScript(op)) { [weak self] _, error in
+                if error != nil { self?.reportNotice("Clipboard access failed in this workspace.") }
+            }
         case .paste:
-            if let text = UIPasteboard.general.string {
-                sendText(text, notice: { _ in })
+            guard let text = UIPasteboard.general.string, !text.isEmpty else {
+                reportNotice("The clipboard is empty.")
+                return
             }
+            sendText(text, notice: { [weak self] in self?.reportNotice($0) })
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame,
+              let body = message.body as? [String: Any],
+              let type = body["type"] as? String else { return }
+
+        switch type {
+        case "modifiedText":
+            guard let text = body["text"] as? String,
+                  let raw = body["modifiers"] as? [String: Bool] else { return }
+            let armed = KeyboardModifierState(
+                ctrl: raw["ctrl"] ?? false,
+                alt: raw["alt"] ?? false,
+                shift: raw["shift"] ?? false,
+                meta: raw["meta"] ?? false
+            )
+            guard armed.hasAny, armed == modifiers else { return }
+            clearModifiers()
+            switch WebKeyRouter.route(forTypedText: text, modifiers: armed) {
+            case .pageKey(let key, let code, let keyCode, let meta, let ctrl, let alt, let shift):
+                sendKey(key: key, code: code, keyCode: keyCode, meta: meta, ctrl: ctrl, alt: alt, shift: shift) { [weak self] in
+                    self?.reportNotice($0)
+                }
+            case .text(let value):
+                sendText(value, notice: { [weak self] in self?.reportNotice($0) })
+            case .palette(let quickOpen):
+                paletteRequest = WebPaletteRequest(quickOpen: quickOpen)
+            case .none, .clipboard, .hideKeyboard:
+                break
+            }
+        case "clipboardResult":
+            guard let operation = body["operation"] as? String,
+                  let handled = body["handled"] as? Bool else { return }
+            let text = body["text"] as? String ?? ""
+            guard handled, !text.isEmpty else {
+                reportNotice(handled ? "Nothing selected in the workspace." : "The workspace did not handle that clipboard action.")
+                return
+            }
+            UIPasteboard.general.string = text
+            reportNotice(operation == "cut" ? "Cut to the clipboard." : "Copied to the clipboard.")
+        default:
+            break
         }
     }
 
@@ -255,6 +386,7 @@ private struct WebView: UIViewRepresentable {
         // Reuse this app's own browser session for provider Web IDEs. WebKit
         // manages the cookies; OAuth API tokens are never injected into them.
         configuration.websiteDataStore = WKWebsiteDataStore.default()
+        configuration.userContentController.add(controller, name: "ideKeyboard")
         let script = WKUserScript(source: WebBridgeScript.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(script)
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -320,6 +452,7 @@ private struct WebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.isLoading = false
             parent.error = nil
+            parent.controller.synchronizeModifiers()
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

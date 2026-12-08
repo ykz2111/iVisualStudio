@@ -17,7 +17,8 @@ struct CommandPaletteSheet: View {
     let workspace: Workspace?
     let commands: [Command]
     let onSelectFile: (CodeFile) -> Void
-    var initialQuery: String = ""
+    var title = "Command Palette"
+    var searchPrompt = "Type a command or file name"
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -119,7 +120,7 @@ struct CommandPaletteSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(IDETheme.canvas)
-            .navigationTitle("Command Palette")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .pocketNavigationChrome()
             .toolbar {
@@ -128,13 +129,12 @@ struct CommandPaletteSheet: View {
                         .frame(minHeight: IDETheme.minimumHitTarget)
                 }
             }
-            .searchable(text: $query, prompt: "Type a command or file name")
+            .searchable(text: $query, prompt: searchPrompt)
         }
         .task {
             if let workspace {
                 files = WorkspaceContent.allTextFiles(in: workspace)
             }
-            query = initialQuery
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

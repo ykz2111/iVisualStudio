@@ -9,10 +9,12 @@ struct WebKeyBarView: View {
     @ObservedObject var controller: WebKeyController
     let onRoute: (WebKeyRoute) -> Void
 
-    @State private var modifiers = KeyboardModifierState()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .footnote) private var keyFontSize: CGFloat = 13
 
     private var keys: [KeyboardAccessoryKey] { IDESettings.accessoryKeys(for: .web) }
+    private var modifiers: KeyboardModifierState { controller.modifiers }
+    private var barHeight: CGFloat { max(IDETheme.recommendedHitTarget + 6, keyFontSize + 16) }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -24,7 +26,7 @@ struct WebKeyBarView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
         }
-        .frame(height: IDETheme.recommendedHitTarget + 6)
+        .frame(height: barHeight)
         .frame(maxWidth: .infinity)
         .background(IDETheme.thumbBar)
         .overlay(alignment: .top) {
@@ -40,7 +42,7 @@ struct WebKeyBarView: View {
             tap(key)
         } label: {
             Text(key.label)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.system(size: keyFontSize, weight: .semibold, design: .monospaced))
                 .padding(.horizontal, key.label.count > 2 ? 10 : 6)
                 .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
                 .foregroundStyle(isActive ? IDETheme.onAccent : IDETheme.primary)
@@ -62,27 +64,16 @@ struct WebKeyBarView: View {
 
     private func tap(_ key: KeyboardAccessoryKey) {
         Haptics.light()
-        switch key.action {
-        case .meta:
-            modifiers.meta.toggle()
-        case .ctrl:
-            modifiers.ctrl.toggle()
-        case .alt:
-            modifiers.alt.toggle()
-        case .shift:
-            modifiers.shift.toggle()
-        default:
-            // The key spends the armed modifiers, then they clear.
-            let armed = modifiers
-            modifiers.clearAll()
-            onRoute(WebKeyRouter.route(for: key.action, modifiers: armed))
+        if key.isModifier {
+            controller.toggleModifier(key.action)
+            return
         }
-    }
 
-    /// A typed character from the software keyboard, with modifiers armed, is a chord.
-    /// Called by the host when the software keyboard inserts text while armed.
-    static func routeTyped(_ text: String, armed: KeyboardModifierState) -> WebKeyRoute {
-        WebKeyRouter.route(forTypedText: text, modifiers: armed)
+        // A shortcut button spends any armed modifiers. A character entered by
+        // the software keyboard is intercepted separately by the page bridge.
+        let armed = modifiers
+        controller.clearModifiers()
+        onRoute(WebKeyRouter.route(for: key.action, modifiers: armed))
     }
 
     private func isArmed(_ action: KeyboardAccessoryAction) -> Bool {

@@ -39,7 +39,7 @@ enum WebKeyRouter {
         case .undo:
             return pageKey("z", code: "KeyZ", keyCode: 90, modifiers: KeyboardModifierState(meta: true))
         case .redo:
-            return pageKey("z", code: "KeyZ", keyCode: 90, modifiers: KeyboardModifierState(meta: true, shift: true))
+            return pageKey("Z", code: "KeyZ", keyCode: 90, modifiers: KeyboardModifierState(shift: true, meta: true))
         case .esc:
             return pageKey("Escape", code: "Escape", keyCode: 27, modifiers: modifiers)
         case .tab:
@@ -71,6 +71,9 @@ enum WebKeyRouter {
     static func route(forTypedText text: String, modifiers: KeyboardModifierState) -> WebKeyRoute {
         guard modifiers.hasAny, text.count == 1, let character = text.first else {
             return modifiers.hasAny ? .text(text) : .none
+        }
+        if modifiers.meta, !modifiers.ctrl, !modifiers.alt, character.lowercased() == "p" {
+            return .palette(quickOpen: !modifiers.shift)
         }
         return chord(String(character), modifiers: modifiers)
     }
@@ -126,6 +129,27 @@ enum WebKeyRouter {
         return "window.__ideSendKey && window.__ideSendKey(\(json));"
     }
 
+    /// Synchronizes sticky modifier state for software-keyboard text input.
+    static func modifierScript(_ modifiers: KeyboardModifierState) -> String {
+        let payload: [String: Bool] = [
+            "meta": modifiers.meta, "ctrl": modifiers.ctrl,
+            "alt": modifiers.alt, "shift": modifiers.shift
+        ]
+        let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return "window.__ideSetModifiers && window.__ideSetModifiers(\(json));"
+    }
+
+    /// Asks the workspace to copy/cut its current editor selection.
+    static func clipboardScript(_ operation: ClipboardOp) -> String {
+        let name: String
+        switch operation {
+        case .copy: name = "copy"
+        case .cut: name = "cut"
+        case .paste: name = "paste"
+        }
+        return "window.__ideClipboard && window.__ideClipboard(\(String(reflecting: name)));"
+    }
+
     /// Inserts literal text through the page's focused editable element.
     static func textScript(_ text: String) -> String {
         let encoded = (try? JSONSerialization.data(withJSONObject: [text], options: [])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
@@ -133,13 +157,28 @@ enum WebKeyRouter {
     }
 }
 
-/// The page-side bridge. Injected once per page load. It only dispatches events
-/// and inserts text; it never reads page content and never touches the network.
+/// The page-side bridge. Injected once per page load. It handles explicit key
+/// events, one-shot modifiers for software-keyboard text, and user-requested
+/// clipboard actions. It never reads page content except the current selection.
 enum WebBridgeScript {
     static let source = """
     (function () {
       if (window.__ideBridgeInstalled) { return; }
       window.__ideBridgeInstalled = true;
+      var currentModifiers = { meta: false, ctrl: false, alt: false, shift: false };
+      var hasNativeHandler = function () {
+        return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ideKeyboard);
+      };
+      var postNative = function (payload) {
+        if (hasNativeHandler()) { window.webkit.messageHandlers.ideKeyboard.postMessage(payload); }
+      };
+      window.__ideSetModifiers = function (spec) {
+        currentModifiers = {
+          meta: !!spec.meta, ctrl: !!spec.ctrl,
+          alt: !!spec.alt, shift: !!spec.shift
+        };
+        return true;
+      };
       window.__ideSendKey = function (spec) {
         var target = document.activeElement || document.body;
         var init = {
@@ -160,6 +199,38 @@ enum WebBridgeScript {
           return document.execCommand('insertText', false, text);
         }
         return false;
+      };
+      document.addEventListener('beforeinput', function (event) {
+        if (!hasNativeHandler() || event.isComposing || event.inputType !== 'insertText' ||
+            typeof event.data !== 'string' || Array.from(event.data).length !== 1 ||
+            !(currentModifiers.meta || currentModifiers.ctrl || currentModifiers.alt || currentModifiers.shift)) {
+          return;
+        }
+        var armed = currentModifiers;
+        currentModifiers = { meta: false, ctrl: false, alt: false, shift: false };
+        event.preventDefault();
+        postNative({ type: 'modifiedText', text: event.data, modifiers: armed });
+      }, true);
+      window.__ideClipboard = function (operation) {
+        if (operation !== 'copy' && operation !== 'cut') { return false; }
+        var delivered = false;
+        var onClipboard = function (event) {
+          delivered = true;
+          document.removeEventListener(operation, onClipboard, false);
+          var text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+          if (!text && window.getSelection) { text = window.getSelection().toString(); }
+          postNative({ type: 'clipboardResult', operation: operation, text: text, handled: true });
+        };
+        document.addEventListener(operation, onClipboard, false);
+        var handled = false;
+        try { handled = document.execCommand(operation); } catch (_) { handled = false; }
+        window.setTimeout(function () {
+          document.removeEventListener(operation, onClipboard, false);
+          if (!delivered) {
+            postNative({ type: 'clipboardResult', operation: operation, text: '', handled: false });
+          }
+        }, 0);
+        return handled;
       };
     })();
     """
