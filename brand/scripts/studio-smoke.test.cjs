@@ -9,7 +9,9 @@ const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "../..");
 const contentTypes = new Map([
   ["/ide-mobile-studio.html", "text/html; charset=utf-8"],
+  ["/groove-labs-brand-studio.html", "text/html; charset=utf-8"],
   ["/brand/buttons/playground.html", "text/html; charset=utf-8"],
+  ["/brand/studio/playground-v5.html", "text/html; charset=utf-8"],
   ["/brand/tokens.css", "text/css; charset=utf-8"],
   ["/brand/ide-icon-16.png", "image/png"],
   ["/brand/ide-icon-32.png", "image/png"],
@@ -211,6 +213,179 @@ for (const width of [320, 390, 1280]) {
       assert.equal(png.readUInt32BE(16), 192 * scale);
       assert.equal(png.readUInt32BE(20), 32 * scale);
     }
+    assert.deepEqual(failures, []);
+  });
+}
+
+
+async function selectGrooveFormat(page, id) {
+  if (page.viewportSize().width > 1000) await page.locator(`[data-preset="${id}"]`).click();
+  else await page.locator("#preset-select").selectOption(id);
+  await page.locator("#preview").evaluate((image) => image.decode());
+}
+
+for (const width of [320, 390, 1280]) {
+  test("Groove Labs renders all formats without overflow at " + width + "px", async (t) => {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    t.after(() => page.close());
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    await page.goto(studioURL.replace("ide-mobile-studio.html", "groove-labs-brand-studio.html"));
+    const formats = await page.locator("#preset-select option").evaluateAll((options) => options.map((option) => option.value));
+    assert.equal(formats.length, 16);
+    assert.equal(await page.locator("#company").inputValue(), "Groove Labs");
+    assert.equal(await page.locator("#owner").inputValue(), "ykz21");
+    for (const id of formats) {
+      await selectGrooveFormat(page, id);
+      const state = await page.evaluate(() => {
+        const source = document.querySelector("#svg-source").value;
+        const xml = new DOMParser().parseFromString(source, "image/svg+xml");
+        return {
+          malformed: !!xml.querySelector("parsererror"),
+          width: Number(xml.documentElement.getAttribute("width")),
+          height: Number(xml.documentElement.getAttribute("height")),
+          expectedWidth: Number(document.querySelector("#width").value),
+          expectedHeight: Number(document.querySelector("#height").value),
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          previewWidth: document.querySelector("#preview").naturalWidth,
+        };
+      });
+      assert.equal(state.malformed, false, id + " is valid SVG");
+      assert.equal(state.width, state.expectedWidth, id + " width");
+      assert.equal(state.height, state.expectedHeight, id + " height");
+      assert.ok(state.previewWidth > 0, id + " loads its preview");
+      assert.equal(state.overflow, false, id + " fits the viewport");
+    }
+    await selectGrooveFormat(page, "signature");
+    assert.equal(await page.locator("#stage").evaluate((stage) => stage.classList.contains("light")), true);
+    assert.deepEqual(failures, []);
+  });
+}
+
+test("Groove Labs preserves per-format edits, escapes text, and restores projects", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  t.after(() => page.close());
+  await page.goto(studioURL.replace("ide-mobile-studio.html", "groove-labs-brand-studio.html"));
+  const title = 'Groove <Labs> & "ykz21"';
+  await page.locator("#title").fill(title);
+  await page.locator("#caption").fill("");
+  await page.locator("#width").fill("1440");
+  const source = await page.locator("#svg-source").inputValue();
+  assert.match(source, /Groove &lt;Labs&gt; &amp; &quot;ykz21&quot;/);
+  await selectGrooveFormat(page, "signature");
+  assert.equal(await page.locator("#title").inputValue(), "ykz21");
+  await selectGrooveFormat(page, "logo");
+  assert.equal(await page.locator("#title").inputValue(), title);
+  assert.equal(await page.locator("#width").inputValue(), "1440");
+  assert.equal(await page.locator("#caption").inputValue(), "");
+  await page.reload();
+  assert.equal(await page.locator("#svg-source").inputValue(), source);
+
+  const [projectDownload] = await Promise.all([
+    page.waitForEvent("download"), page.locator("#save-project").click(),
+  ]);
+  const saved = await readFile(await projectDownload.path());
+  assert.equal(JSON.parse(saved).app, "groove-labs-brand-studio");
+  await page.locator("#reset-format").click();
+  assert.equal(await page.locator("#width").inputValue(), "1200");
+  await page.locator("#project-file").setInputFiles({ name: "brand.json", mimeType: "application/json", buffer: saved });
+  await page.waitForFunction(() => document.querySelector("#width").value === "1440");
+  assert.equal(await page.locator("#svg-source").inputValue(), source);
+  await page.locator("#project-file").setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"version":1}') });
+  await page.waitForFunction(() => document.querySelector("#status").dataset.error === "true");
+  assert.equal(await page.locator("#svg-source").inputValue(), source, "invalid import leaves current artwork intact");
+});
+
+test("Groove Labs exports matching SVG, transparent PNG, and repeatable sigils", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  t.after(() => page.close());
+  await page.goto(studioURL.replace("ide-mobile-studio.html", "groove-labs-brand-studio.html"));
+  await selectGrooveFormat(page, "avatar");
+  await page.locator("#transparent").check();
+  await page.locator("#png-scale").selectOption("2");
+  const source = await page.locator("#svg-source").inputValue();
+  const [svgDownload] = await Promise.all([
+    page.waitForEvent("download"), page.locator("#download-svg").click(),
+  ]);
+  assert.equal((await readFile(await svgDownload.path())).toString(), source);
+  assert.equal(svgDownload.suggestedFilename(), "ykz21-avatar-512x512.svg");
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent("download"), page.locator("#download-png").click(),
+  ]);
+  const png = await readFile(await pngDownload.path());
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.equal(png.readUInt32BE(16), 1024);
+  assert.equal(png.readUInt32BE(20), 1024);
+  assert.equal(pngDownload.suggestedFilename(), "ykz21-avatar-1024x1024.png");
+  const cornerAlpha = await page.evaluate(async (data) => {
+    const image = new Image(); image.src = "data:image/png;base64," + data; await image.decode();
+    const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext("2d"); context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, 1, 1).data[3];
+  }, png.toString("base64"));
+  assert.equal(cornerAlpha, 0);
+
+  await selectGrooveFormat(page, "sigil");
+  const original = await page.locator("#svg-source").inputValue();
+  await page.locator("#new-variation").click();
+  assert.notEqual(await page.locator("#svg-source").inputValue(), original);
+  await page.locator("#seed").fill("21");
+  assert.equal(await page.locator("#svg-source").inputValue(), original);
+  await selectGrooveFormat(page, "desktop-wallpaper");
+  await page.locator("#png-scale").selectOption("4");
+  assert.equal(await page.locator("#download-png").isDisabled(), true);
+  assert.match(await page.locator("#png-dimensions").textContent(), /lower scale/);
+});
+
+
+
+for (const width of [320, 390, 1280]) {
+  test("Playground v5 renders, edits, undoes and exports at " + width + "px", async (t) => {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, acceptDownloads: true });
+    t.after(() => page.close());
+    page.setDefaultTimeout(5000);
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    page.on("response", (response) => {
+      if (!response.ok()) failures.push(response.status() + " " + response.url());
+    });
+    await page.goto(studioURL.replace("ide-mobile-studio.html", "brand/studio/playground-v5.html"));
+    assert.ok(await page.locator("#catalog .catalog-item").count() >= 20, "the library lists every asset");
+    await page.waitForFunction(() => document.querySelector("#preview").naturalWidth > 0);
+
+    await page.locator("#catalog .catalog-item[data-id=monogram]").click();
+    assert.equal(await page.locator("#catalog [aria-pressed=true]").count(), 1);
+    await page.locator('[data-key="label"]').fill("iDE <test>");
+    await page.locator('.glyph-btn[data-glyph="container"]').click();
+    await page.locator('.swatch[data-swatch-key="accent"][data-hex="#38bdf8"]').click();
+    const source = await page.locator("#svg-source").inputValue();
+    assert.match(source, /iDE &lt;test&gt;/);
+    assert.match(source, /stroke="#38bdf8"/);
+    assert.match(source, /M8 1 14.5 4.5/);
+
+    await page.locator("#undo").click();
+    assert.doesNotMatch(await page.locator("#svg-source").inputValue(), /M8 1 14.5 4.5/);
+    await page.locator("#redo").click();
+    assert.match(await page.locator("#svg-source").inputValue(), /M8 1 14.5 4.5/);
+
+    await page.locator("#zoom-group [data-zoom='100']").click();
+    assert.equal(await page.locator("#zoom-group [data-zoom='100']").getAttribute("aria-pressed"), "true");
+
+    const [svgDownload] = await Promise.all([
+      page.waitForEvent("download"), page.locator("#download-svg").click(),
+    ]);
+    assert.equal(path.extname(svgDownload.suggestedFilename()), ".svg");
+    assert.equal((await readFile(await svgDownload.path())).toString(), await page.locator("#svg-source").inputValue());
+
+    await page.locator("#export-scale").selectOption("2");
+    const [pngDownload] = await Promise.all([
+      page.waitForEvent("download"), page.locator("#download-png").click(),
+    ]);
+    const png = await readFile(await pngDownload.path());
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+    assert.equal(png.readUInt32BE(16), 1024);
+    assert.equal(png.readUInt32BE(20), 1024);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.deepEqual(failures, []);
   });
 }

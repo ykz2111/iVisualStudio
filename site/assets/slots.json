@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "presets": {
+    "pill-codespaces": {
+      "placeholder": "assets/placeholders/pill-codespaces.svg",
+      "decided": null
+    },
+    "pill-gitlab": {
+      "placeholder": "assets/placeholders/pill-gitlab.svg",
+      "decided": null
+    },
+    "pill-openvscode": {
+      "placeholder": "assets/placeholders/pill-openvscode.svg",
+      "decided": null
+    },
+    "pill-ssh": {
+      "placeholder": "assets/placeholders/pill-ssh.svg",
+      "decided": null
+    },
+    "pill-visualstudio": {
+      "placeholder": "assets/placeholders/pill-visualstudio.svg",
+      "decided": null
+    },
+    "app-icon": {
+      "placeholder": "assets/placeholders/app-icon.svg",
+      "decided": null
+    },
+    "monogram": {
+      "placeholder": "assets/placeholders/monogram.svg",
+      "decided": null
+    },
+    "wordmark": {
+      "placeholder": "assets/placeholders/wordmark.svg",
+      "decided": null
+    },
+    "name-badge": {
+      "placeholder": "assets/placeholders/name-badge.svg",
+      "decided": null
+    },
+    "team-badge": {
+      "placeholder": "assets/placeholders/team-badge.svg",
+      "decided": null
+    },
+    "repo-banner": {
+      "placeholder": "assets/placeholders/repo-banner.svg",
+      "decided": null
+    },
+    "social-card": {
+      "placeholder": "assets/placeholders/social-card.svg",
+      "decided": null
+    },
+    "square-post": {
+      "placeholder": "assets/placeholders/square-post.svg",
+      "decided": null
+    },
+    "phone-wallpaper": {
+      "placeholder": "assets/placeholders/phone-wallpaper.svg",
+      "decided": null
+    },
+    "desktop-wallpaper": {
+      "placeholder": "assets/placeholders/desktop-wallpaper.svg",
+      "decided": null
+    },
+    "profile-header": {
+      "placeholder": "assets/placeholders/profile-header.svg",
+      "decided": null
+    },
+    "release-card": {
+      "placeholder": "assets/placeholders/release-card.svg",
+      "decided": null
+    },
+    "sticker": {
+      "placeholder": "assets/placeholders/sticker.svg",
+      "decided": null
+    },
+    "avatar": {
+      "placeholder": "assets/placeholders/avatar.svg",
+      "decided": null
+    },
+    "lockup": {
+      "placeholder": "assets/placeholders/lockup.svg",
+      "decided": null
+    },
+    "owner-avatar": {
+      "placeholder": "assets/placeholders/owner-avatar.svg",
+      "decided": null
+    },
+    "signature": {
+      "placeholder": "assets/placeholders/signature.svg",
+      "decided": null
+    },
+    "seal": {
+      "placeholder": "assets/placeholders/seal.svg",
+      "decided": null
+    },
+    "card": {
+      "placeholder": "assets/placeholders/card.svg",
+      "decided": null
+    },
+    "email-sig": {
+      "placeholder": "assets/placeholders/email-sig.svg",
+      "decided": null
+    },
+    "app-tile": {
+      "placeholder": "assets/placeholders/app-tile.svg",
+      "decided": null
+    }
+  },
+  "visible": {
+    "mark": {
+      "asset": "app-icon",
+      "decided": null
+    },
+    "wordmark": {
+      "asset": "wordmark",
+      "decided": null
+    },
+    "favicon": {
+      "asset": "app-icon",
+      "decided": null
+    },
+    "actionGlyph": {
+      "asset": "app-icon",
+      "decided": null
+    },
+    "ogFallback": {
+      "asset": "social-card",
+      "decided": null
+    }
+  },
+  "decidedDir": "assets/decided"
+}

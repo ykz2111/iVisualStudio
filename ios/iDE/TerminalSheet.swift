@@ -18,6 +18,7 @@ struct TerminalSheet: View {
     @State private var runTask: Task<Void, Never>?
     @State private var mode: Mode = .tasks
     @State private var runStartedAt: Date?
+    @State private var showKeyboardSettings = false
     @StateObject private var shell = RemoteTerminalSession()
 
     private var remoteDirectory: String? {
@@ -28,18 +29,23 @@ struct TerminalSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if remoteDirectory == nil {
-                    ContentUnavailableView(
-                        "No remote session",
+                    PocketEmptyStateCard(
+                        title: "No remote session",
                         systemImage: "terminal",
-                        description: Text("The terminal needs an SSH workspace. Open one from Connections, then come back.")
+                        description: "The terminal needs an SSH workspace. Open one from Connections, then come back."
                     )
+                    .padding(IDETheme.pageGutter)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(IDETheme.canvas)
                 } else {
                     Picker("Terminal mode", selection: $mode) {
                         Text("Tasks").tag(Mode.tasks)
                         Text("Shell").tag(Mode.shell)
                     }
                     .pickerStyle(.segmented)
-                    .padding(IDETheme.minimumGap)
+                    .padding(.horizontal, IDETheme.pageGutter)
+                    .padding(.vertical, IDETheme.minimumGap)
+                    .background(IDETheme.canvas)
                     if mode == .shell {
                         terminal
                     } else {
@@ -52,6 +58,7 @@ struct TerminalSheet: View {
             .background(IDETheme.editorSurface)
             .navigationTitle("Terminal")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if mode == .tasks {
@@ -68,7 +75,12 @@ struct TerminalSheet: View {
                         .frame(minHeight: IDETheme.minimumHitTarget)
                 }
             }
-            .task { await loadTasks() }
+        .task { await loadTasks() }
+        }
+        .sheet(isPresented: $showKeyboardSettings) {
+            NavigationStack {
+                KeyboardToolbarSettingsView()
+            }
         }
         .onDisappear {
             runTask?.cancel()
@@ -82,7 +94,10 @@ struct TerminalSheet: View {
 
     private var terminal: some View {
         VStack(spacing: 0) {
-            RemoteTerminalView(session: shell)
+            RemoteTerminalView(
+                session: shell,
+                onOpenKeyboardCustomizer: { showKeyboardSettings = true }
+            )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 if let message = shell.message {
@@ -323,11 +338,12 @@ struct TerminalSheet: View {
 }
 
 @MainActor
-private final class RemoteTerminalSession: ObservableObject, @preconcurrency TerminalViewDelegate {
+private final class RemoteTerminalSession: ObservableObject, @preconcurrency TerminalViewDelegate, KeyboardInputTarget {
     @Published private(set) var isConnected = false
     @Published private(set) var isConnecting = false
     @Published private(set) var message: String?
 
+    let accessoryController = KeyboardAccessoryController(context: .terminal)
     weak var view: TerminalView?
     private var columns = 80
     private var rows = 24
@@ -337,6 +353,10 @@ private final class RemoteTerminalSession: ObservableObject, @preconcurrency Ter
     private var outputTask: Task<Void, Never>?
     private var input: AsyncStream<Data>.Continuation?
     private var resizeTask: Task<Void, Never>?
+
+    init() {
+        accessoryController.target = self
+    }
 
     func connect(_ workspace: Workspace) {
         guard let binding = workspace.ssh, !isConnecting, !isConnected else { return }
@@ -434,22 +454,66 @@ private final class RemoteTerminalSession: ObservableObject, @preconcurrency Ter
     func scrolled(source: TerminalView, position: Double) {}
     func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {}
     func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+
+    func handleAccessoryAction(_ action: KeyboardAccessoryAction, modifiers: KeyboardModifierState) {
+        if case .dismissKeyboard = action {
+            view?.resignFirstResponder()
+            return
+        }
+        if let bytes = KeyboardANSIMapper.bytes(for: action, modifiers: modifiers) {
+            enqueue(bytes)
+        }
+    }
+
+    func handleModifiedTypedText(_ text: String, modifiers: KeyboardModifierState) -> Bool {
+        guard let bytes = KeyboardANSIMapper.bytes(forTypedText: text, modifiers: modifiers) else {
+            return false
+        }
+        enqueue(bytes)
+        return true
+    }
+}
+
+private final class AccessoryTerminalView: TerminalView {
+    weak var accessoryController: KeyboardAccessoryController?
+
+    override func insertText(_ text: String) {
+        if let accessoryController, accessoryController.interceptTypedText(text) {
+            return
+        }
+        super.insertText(text)
+    }
 }
 
 private struct RemoteTerminalView: UIViewRepresentable {
     let session: RemoteTerminalSession
+    var onOpenKeyboardCustomizer: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
 
-    func makeUIView(context: Context) -> TerminalView {
-        let terminal = TerminalView(frame: .zero, font: UIFont.monospacedSystemFont(ofSize: 13, weight: .regular))
+    func makeUIView(context: Context) -> AccessoryTerminalView {
+        let terminal = AccessoryTerminalView(frame: .zero, font: UIFont.monospacedSystemFont(ofSize: 13, weight: .regular))
         terminal.linkReporting = .none
         terminal.terminalDelegate = session
         terminal.accessibilityLabel = "Interactive SSH terminal"
+        terminal.accessoryController = session.accessoryController
+        session.accessoryController.onOpenCustomizer = onOpenKeyboardCustomizer
+        if IDESettings.keyboardToolbarEnabled {
+            terminal.inputAccessoryView = KeyboardAccessoryInputView(controller: session.accessoryController)
+        }
         session.view = terminal
         return terminal
     }
 
-    func updateUIView(_ terminal: TerminalView, context: Context) {
+    func updateUIView(_ terminal: AccessoryTerminalView, context: Context) {
+        session.accessoryController.onOpenCustomizer = onOpenKeyboardCustomizer
+        let wantsToolbar = IDESettings.keyboardToolbarEnabled
+        if wantsToolbar && !(terminal.inputAccessoryView is KeyboardAccessoryInputView) {
+            terminal.inputAccessoryView = KeyboardAccessoryInputView(controller: session.accessoryController)
+            terminal.reloadInputViews()
+        } else if !wantsToolbar && terminal.inputAccessoryView is KeyboardAccessoryInputView {
+            terminal.inputAccessoryView = nil
+            terminal.reloadInputViews()
+        }
         let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
         let traits = UITraitCollection(userInterfaceStyle: style)
         let background = UIColor(IDETheme.editorSurface).resolvedColor(with: traits)

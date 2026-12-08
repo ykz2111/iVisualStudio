@@ -28,12 +28,13 @@ struct PortsSheet: View {
                         .frame(minHeight: IDETheme.recommendedHitTarget, alignment: .leading)
                         .listRowBackground(IDETheme.chassis)
                 } else if ports.isEmpty {
-                    ContentUnavailableView(
-                        "No listening ports",
+                    PocketEmptyStateCard(
+                        title: "No listening ports",
                         systemImage: "network.slash",
-                        description: Text("Start a server on the host, then refresh. The app reads `ss -ltn` over the session.")
+                        description: "Start a server on the host, then refresh. The app reads `ss -ltn` over the session."
                     )
                     .listRowBackground(IDETheme.canvas)
+                    .listRowSeparator(.hidden)
                 } else {
                     ForEach(ports) { port in
                         VStack(alignment: .leading, spacing: 8) {
@@ -54,13 +55,14 @@ struct PortsSheet: View {
                                     Text("Copy URL")
                                         .font(.system(size: 13, weight: .semibold))
                                         .frame(width: 96, height: IDETheme.minimumHitTarget)
+                                        .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous))
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .strokeBorder(IDETheme.secondary.opacity(0.18), lineWidth: 1)
+                                            RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
+                                                .strokeBorder(IDETheme.borderStrong, lineWidth: 1)
                                         }
                                 }
                                 .buttonStyle(.plain)
-                                .foregroundStyle(IDETheme.secondary)
+                                .foregroundStyle(IDETheme.primary)
 
                                 if let url = URL(string: port.url) {
                                     Button {
@@ -71,13 +73,14 @@ struct PortsSheet: View {
                                         Text("Open")
                                             .font(.system(size: 13, weight: .semibold))
                                             .frame(width: 88, height: IDETheme.minimumHitTarget)
+                                            .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous))
                                             .overlay {
-                                                RoundedRectangle(cornerRadius: 8)
-                                                    .strokeBorder(IDETheme.secondary.opacity(0.18), lineWidth: 1)
+                                                RoundedRectangle(cornerRadius: IDETheme.cardRadius, style: .continuous)
+                                                    .strokeBorder(IDETheme.borderStrong, lineWidth: 1)
                                             }
                                     }
                                     .buttonStyle(.plain)
-                                    .foregroundStyle(IDETheme.secondary)
+                                    .foregroundStyle(IDETheme.primary)
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -96,10 +99,12 @@ struct PortsSheet: View {
                                 .frame(minHeight: IDETheme.minimumHitTarget)
                             }
                             .buttonStyle(.borderless)
+                            .foregroundStyle(IDETheme.azure)
                             .disabled(forwardingPort != nil)
                         }
                         .padding(.vertical, 4)
                         .listRowBackground(IDETheme.chassis)
+                        .listRowSeparatorTint(IDETheme.border)
                     }
                 }
 
@@ -116,6 +121,7 @@ struct PortsSheet: View {
             .background(IDETheme.canvas)
             .navigationTitle("Ports")
             .navigationBarTitleDisplayMode(.inline)
+            .pocketNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

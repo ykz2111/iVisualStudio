@@ -11,16 +11,18 @@ struct ArchitectureReviewView: View {
             if let reportURL {
                 ArchitectureReviewWebView(reportURL: reportURL)
             } else {
-                ContentUnavailableView(
-                    "Review unavailable",
+                PocketEmptyStateCard(
+                    title: "Review unavailable",
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text("The architecture review is missing from this app build.")
+                    description: "The architecture review is missing from this app build."
                 )
+                .padding(IDETheme.pageGutter)
             }
         }
         .background(IDETheme.canvas)
         .navigationTitle("Architecture review")
         .navigationBarTitleDisplayMode(.inline)
+        .pocketNavigationChrome()
     }
 }
 
