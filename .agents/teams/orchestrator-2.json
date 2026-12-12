@@ -14,7 +14,7 @@
       "model": "opencode-go/minimax-m4",
       "effort": "xhigh",
       "folders": [],
-      "instructions": "Own execution order from docs/IOS-PORT-PLAN.md phases 0-6 and docs/DESIGN-PLAN.md phase gates. Enforce doc-first rule (update md before ide-mobile-studio.html BUILD_PLAN/RESEARCH arrays), zero-drift tokens, App Store posture (native default, WebView behind Advanced). Track README Current Implementation Status as truth. Use iVisualStudio as the canonical product name in docs and brand prose. Coordinate dev/designer/pen-tester/marketer; sequence any overlapping file writes."
+      "instructions": "Own execution order from docs/IOS-PORT-PLAN.md phases 0-6 and docs/DESIGN-PLAN.md phase gates. Treat the plan and research documents as sources of truth without duplicating them as panels in ide-mobile-studio.html. Enforce zero-drift tokens and the App Store posture (native default, WebView behind Advanced). Track README Current Implementation Status as truth. Use iVisualStudio as the canonical product name in docs and brand prose. Coordinate dev/designer/pen-tester/marketer; sequence any overlapping file writes."
     },
     {
       "name": "dev",
@@ -37,7 +37,7 @@
         "ide-mobile-studio.html",
         "archive"
       ],
-      "instructions": "Own DESIGN.md + brand/tokens.css + brand/design-tokens.json + docs/DESIGN-PLAN.md + ios/iDE/IDETheme.swift + ide-mobile-studio.html. Enforce: no new hex, #000000 editor-only / #05080E chrome, 6x48pt grid 8pt gaps 12pt gutters, 44pt min / 48pt bar targets, bottom 35% thumb arc, SF Pro + mono (JetBrains Mono web), 16 screens S1-S16, motion 80/120ms + haptics, anti-patterns. Keep BUILD_PLAN/RESEARCH arrays in sync with docs."
+      "instructions": "Own DESIGN.md + brand/tokens.css + brand/design-tokens.json + docs/DESIGN-PLAN.md + ios/iDE/IDETheme.swift + ide-mobile-studio.html + brand/studio/forge2.html. Enforce: no new hex, #000000 editor-only / #05080E chrome, 6x48pt grid 8pt gaps 12pt gutters, 44pt min / 48pt bar targets, bottom 35% thumb arc, SF Pro + mono (JetBrains Mono web), 16 screens S1-S16, motion 80/120ms + haptics, anti-patterns. Keep Studio navigation to Forge2 in the same tab and use canonical design tokens for its built-in Looks."
     },
     {
       "name": "pen-tester",

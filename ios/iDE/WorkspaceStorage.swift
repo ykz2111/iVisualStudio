@@ -79,6 +79,7 @@ enum WorkspaceStorage {
             options: [.skipsPackageDescendants]
         ) else { return [] }
 
+        let base = root.resolvingSymlinksInPath().standardizedFileURL.path
         var paths: [String] = []
         while let url = enumerator.nextObject() as? URL {
             let name = url.lastPathComponent
@@ -89,10 +90,26 @@ enum WorkspaceStorage {
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
             if values?.isDirectory == true { continue }
             guard WorkspaceContent.isLikelyTextFile(url) else { continue }
-            paths.append(String(url.path.dropFirst(root.path.count + 1)))
+            // The enumerator can hand back a symlink-resolved path (`/var` is
+            // really `/private/var`), so strip whichever root spelling the
+            // file actually carries rather than counting characters off the
+            // URL we were given.
+            guard let path = relativePath(of: url, under: base, and: root.path) else { continue }
+            paths.append(path)
             if paths.count >= limit { break }
         }
         return paths.sorted()
+    }
+
+    private static func relativePath(of url: URL, under resolvedBase: String, and givenBase: String) -> String? {
+        for base in [resolvedBase, givenBase] {
+            let prefix = base.hasSuffix("/") ? base : base + "/"
+            for file in [url.path, url.resolvingSymlinksInPath().standardizedFileURL.path]
+            where file.hasPrefix(prefix) {
+                return String(file.dropFirst(prefix.count))
+            }
+        }
+        return nil
     }
 
     static func readText(_ url: URL) -> String? {

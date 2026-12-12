@@ -23,14 +23,14 @@ struct ThumbBar: View {
         .background(IDETheme.thumbBar)
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(IDETheme.elevated)
+                .fill(IDETheme.border)
                 .frame(height: 1)
         }
     }
 
     private var divider: some View {
         Rectangle()
-            .fill(IDETheme.elevated)
+            .fill(IDETheme.border)
             .frame(width: 1)
             .padding(.vertical, 8)
     }
@@ -47,7 +47,7 @@ struct ThumbBar: View {
 
     private var pageScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: IDETheme.minimumGap) {
                 ForEach(showsSymbolsPage ? Self.symbolKeys : Self.codeKeys, id: \.self) { key in
                     keyButton(key)
                 }
@@ -64,7 +64,7 @@ struct ThumbBar: View {
             } label: {
                 Text(showsSymbolsPage ? "abc" : "#+")
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .frame(width: 38, height: IDETheme.minimumHitTarget)
+                    .frame(minWidth: IDETheme.minimumHitTarget, minHeight: IDETheme.minimumHitTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -93,7 +93,7 @@ struct ThumbBar: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 15, weight: .semibold))
-                .frame(width: 30, height: IDETheme.minimumHitTarget)
+                .frame(minWidth: 36, minHeight: IDETheme.minimumHitTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -112,9 +112,7 @@ struct ThumbBar: View {
         } label: {
             Text(key)
                 .font(.system(size: 16, weight: .medium, design: .monospaced))
-                .frame(width: 44, height: IDETheme.minimumHitTarget)
-                .background(IDETheme.elevated, in: RoundedRectangle(cornerRadius: 8))
-                .contentShape(Rectangle())
+                .ideCodingBarButton()
         }
         .buttonStyle(.plain)
         .foregroundStyle(IDETheme.primary)

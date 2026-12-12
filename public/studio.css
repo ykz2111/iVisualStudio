@@ -1,0 +1,8 @@
+/* Keep the device at its intended touch scale inside a scrollable preview. */
+.col-phone, .col-brand, .col-inspect, .band-cell { min-width: 0; }
+.phone-stage { align-items: safe center; }
+.iphone-chassis { flex-shrink: 0; }
+.topbar a.btn { text-decoration: none; }
+@media (max-width: 1180px) {
+  .playground-grid, .two-col-band { grid-template-columns: minmax(0, 1fr); }
+}

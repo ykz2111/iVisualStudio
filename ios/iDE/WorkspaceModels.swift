@@ -112,12 +112,26 @@ enum SessionState {
     static var editedFiles: [String: String] = [:]
 }
 
+struct CodespaceRoutePayload: Codable, Hashable {
+    let id: Int64
+    let name: String
+    let title: String
+    let state: String
+    let webURLString: String
+    let repoFullName: String?
+    let branch: String?
+    let machineLabel: String?
+    let gitStatusLabel: String?
+}
+
 enum NavigationRoute: Hashable {
     case workspace(Workspace)
     case directory(Workspace, String)
     case file(CodeFile)
     case definition(CodeFile, line: Int, column: Int)
     case web(String)
+    case codespacesHub(filterRepo: String?)
+    case codespace(CodespaceRoutePayload)
 }
 
 struct WorkspaceEntry: Identifiable, Hashable {
@@ -199,6 +213,7 @@ enum WorkspaceContent {
             return []
         }
 
+        let rootPath = rootURL.resolvingSymlinksInPath().path
         var files: [CodeFile] = []
         while let url = enumerator.nextObject() as? URL {
             let name = url.lastPathComponent
@@ -209,7 +224,8 @@ enum WorkspaceContent {
             guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]) else { continue }
             if values.isDirectory == true { continue }
             guard isLikelyTextFile(url) else { continue }
-            let relativePath = String(url.path.dropFirst(rootURL.path.count + 1))
+            let filePath = url.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent).path
+            let relativePath = String(filePath.dropFirst(rootPath.count + 1))
             files.append(CodeFile(workspace: workspace, relativePath: relativePath))
             if files.count >= 800 { break }
         }

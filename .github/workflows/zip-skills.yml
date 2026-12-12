@@ -1,0 +1,50 @@
+name: zip-skills
+
+on:
+  push:
+    branches: [main]
+    paths: ['milkskills/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zip-skills
+  cancel-in-progress: false
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip when the previous commit was the zip itself
+        id: skip
+        run: |
+          author="$(git log -1 --format='%an')"
+          if [ "$author" = "github-actions[bot]" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Zip milkskills
+        if: steps.skip.outputs.skip != 'true'
+        run: |
+          zip -qr /tmp/freemilk-skills.zip milkskills
+          mv /tmp/freemilk-skills.zip milkskills/freemilk-skills.zip
+          unzip -l milkskills/freemilk-skills.zip | tail -3
+
+      - name: Commit zip back to main
+        if: steps.skip.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add milkskills/freemilk-skills.zip
+          if git diff --cached --quiet; then
+            echo "Zip unchanged, nothing to commit."
+            exit 0
+          fi
+          git commit -m "Zip milkskills export [skip ci]"
+          git push

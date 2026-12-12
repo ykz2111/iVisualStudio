@@ -8,6 +8,8 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./brand/ide-icon-16.png" />
   <!-- Canonical tokens consumed directly; studio-local roles reference them. -->
   <link rel="stylesheet" href="./brand/tokens.css" />
+  <script src="./brand/studio/shared/runtime.js"></script>
+  <script src="./brand/studio/shared/navigation.js"></script>
   <style>
     /* Studio-local semantic roles reference the canonical token palette. */
     :root {
@@ -404,197 +406,6 @@
     .cmd-item:hover { border-color: var(--pillar); }
 
     /* ==================================================================
-       BUILD PLAN SHEET — view of docs/IOS-PORT-PLAN.md.
-       Page-level modal, deliberately NOT clipped by the 368px phone stage.
-       ================================================================== */
-    .plan-backdrop {
-      position: fixed; inset: 0; z-index: 60;
-      background: rgba(5, 8, 14, 0.78);
-    }
-    .plan-backdrop[hidden] { display: none; }
-
-    .plan-sheet {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
-      max-height: 86vh;
-      display: flex; flex-direction: column;
-      background: var(--ide-bg-chassis);
-      border-top: 1.5px solid var(--accent);
-      border-radius: var(--studio-radius-md) var(--studio-radius-md) 0 0;
-      box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.75);
-      padding-bottom: var(--ide-safe-bottom-home);
-    }
-    .plan-sheet[hidden] { display: none; }
-
-    .plan-grabber {
-      width: 36px; height: 4px; border-radius: 2px;
-      background: var(--ide-ink-muted);
-      align-self: center;
-      margin: var(--ide-space-2) 0 var(--ide-space-1);
-      flex-shrink: 0;
-    }
-    .plan-title-row {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: var(--ide-space-2);
-      padding: 0 var(--ide-space-4) var(--ide-space-2);
-      border-bottom: 1px solid var(--ide-bg-elevated);
-      flex-shrink: 0;
-    }
-    .plan-title { font-size: var(--ide-type-headline); font-weight: 700; color: var(--ide-ink-primary); }
-    .plan-sub {
-      font-family: var(--ide-font-sans);
-      font-size: var(--ide-type-caption);
-      color: var(--ide-ink-secondary);
-    }
-    .plan-doc-link { text-decoration: none; }
-
-    .plan-body {
-      flex: 1 1 auto; min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: var(--ide-space-3) var(--ide-space-4);
-      display: flex; flex-direction: column; gap: var(--ide-space-2);
-    }
-    .plan-summary {
-      font-family: var(--ide-font-sans);
-      font-size: var(--ide-type-caption);
-      font-weight: 600;
-      color: var(--ide-ink-primary);
-    }
-    .plan-chips { display: flex; flex-wrap: wrap; gap: var(--ide-hit-gap-min); }
-
-    .plan-phase {
-      display: grid; grid-template-columns: auto 1fr auto;
-      gap: var(--ide-space-2);
-      align-items: start;
-      padding: var(--ide-space-2) var(--ide-space-3);
-      border-radius: var(--studio-radius-sm);
-      border: 1px solid var(--ide-bg-elevated);
-      background: var(--ide-bg-canvas);
-    }
-    .plan-phase-gate { border-color: var(--dot); box-shadow: inset 3px 0 0 var(--dot); }
-    .plan-num {
-      font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-caption);
-      font-weight: 400;
-      color: var(--accent);
-      padding-top: 2px;
-    }
-    .plan-phase-gate .plan-num { color: var(--dot); }
-    .plan-phase-main { min-width: 0; }
-    .plan-phase-name {
-      font-size: var(--ide-type-code);
-      font-weight: 700;
-      color: var(--ide-ink-primary);
-    }
-    .plan-goal, .plan-accept {
-      font-size: var(--ide-type-caption);
-      line-height: 1.45;
-      color: var(--ide-ink-secondary);
-      margin-top: 3px;
-    }
-    .plan-accept {
-      padding-top: 4px;
-      border-top: 1px dashed rgba(155, 176, 197, 0.2);
-    }
-    .plan-accept b { color: var(--dot); font-weight: 600; }
-    .plan-weeks {
-      font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-caption);
-      color: var(--ide-ink-secondary);
-      white-space: nowrap;
-      text-align: right;
-    }
-
-    /* ==================================================================
-       RESEARCH SHEET — view of docs/CONVERSATION-EXPORT.md.
-       Shares the plan sheet's modal chrome; only the rows are new.
-       ================================================================== */
-    .res-section { display: flex; flex-direction: column; gap: var(--ide-space-2); }
-
-    .res-heading {
-      font-family: var(--ide-font-sans);
-      font-size: var(--ide-type-caption);
-      font-weight: 600;
-      color: var(--ide-ink-secondary);
-      margin-top: var(--ide-space-2);
-      padding-top: var(--ide-space-2);
-      border-top: 1px solid var(--ide-bg-elevated);
-    }
-
-    .res-row {
-      display: grid;
-      grid-template-columns: minmax(130px, 1fr) auto minmax(0, 1.7fr);
-      gap: var(--ide-space-2);
-      align-items: baseline;
-      padding: var(--ide-space-2) var(--ide-space-3);
-      border-radius: var(--studio-radius-sm);
-      border: 1px solid var(--ide-bg-elevated);
-      background: var(--ide-bg-canvas);
-    }
-    .res-row-local { box-shadow: inset 3px 0 0 var(--dot); }
-    .res-row-hosted { box-shadow: inset 3px 0 0 var(--accent); }
-    .res-row-route { box-shadow: inset 3px 0 0 var(--pillar); }
-
-    .res-name {
-      font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-code);
-      font-weight: 400;
-      color: var(--ide-ink-primary);
-      overflow-wrap: anywhere;
-    }
-    .res-meta {
-      font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-caption);
-      color: var(--accent);
-      white-space: nowrap;
-      text-align: right;
-    }
-    .res-note {
-      font-family: var(--ide-font-sans);
-      font-size: var(--ide-type-caption);
-      line-height: 1.45;
-      color: var(--ide-ink-secondary);
-      min-width: 0;
-    }
-    .res-code {
-      display: block;
-      min-width: 0;
-      margin-top: 5px;
-      padding: 6px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--ide-bg-elevated);
-      background: var(--ide-bg-chassis);
-      font-family: var(--ide-font-mono);
-      font-size: var(--ide-type-caption);
-      color: var(--ide-ink-primary);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      overflow-x: auto;
-    }
-
-    .chat-summary-card {
-      padding: var(--ide-space-3);
-      border: 1px solid var(--ide-bg-elevated);
-      border-radius: var(--studio-radius-sm);
-      background: var(--ide-bg-canvas);
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
-    .chat-summary-card h3 {
-      font-size: var(--ide-type-code);
-      color: var(--ide-ink-primary);
-      margin-bottom: var(--ide-space-1);
-    }
-    .chat-summary-card p {
-      font-size: var(--ide-type-caption);
-      color: var(--ide-ink-secondary);
-    }
-
-    @media (max-width: 720px) {
-      .res-row { grid-template-columns: 1fr; }
-      .res-meta { text-align: left; }
-    }
-
-    /* ==================================================================
        COLUMN 2 · BRAND EDITOR (identity · marks · palette · wordmark)
        ================================================================== */
     .brand-scroll { overflow-y: auto; }
@@ -753,6 +564,437 @@
     /* Page-shell gutters (DESIGN.md §5): 1rem mobile / 2rem tablet / 4rem desktop */
     @media (min-width: 720px)  { :root { --studio-page-gutter: 2rem; } }
     @media (min-width: 1180px) { :root { --studio-page-gutter: 4rem; } }
+
+    /* Asset Workbench — generated asset studio overlay (5 sections) */
+    .aw-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.72);
+      animation: aw-fade-in 140ms ease-out;
+    }
+    .aw-backdrop[hidden] { display: none; }
+    @keyframes aw-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    body.aw-open { overflow: hidden; }
+
+    .aw-shell {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 400px;
+      width: min(1640px, 100%);
+      height: min(900px, 100%);
+      min-height: 520px;
+      background: var(--ide-bg-canvas);
+      color: var(--ide-ink-primary);
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.65);
+      font-family: var(--ide-font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .aw-library, .aw-stage-col, .aw-workflow { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .aw-library { background: var(--ide-bg-chassis); border-right: 1px solid var(--ide-border-subtle); }
+    .aw-stage-col { background: var(--ide-bg-canvas); }
+    .aw-workflow { background: var(--ide-bg-elevated); border-left: 1px solid var(--ide-border-subtle); }
+    .aw-lib-actions { display: flex; align-items: center; gap: 8px; }
+    .aw-library-toggle, .aw-library-back { display: none; }
+
+    .aw-lib-head, .aw-stage-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 0 0 auto;
+      padding: 16px;
+      border-bottom: 1px solid var(--ide-border-subtle);
+    }
+    .aw-lib-head h2 { margin: 2px 0 0; font-size: 18px; letter-spacing: -0.01em; }
+    .aw-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ide-ink-muted); }
+    .aw-muted { color: var(--ide-ink-secondary); }
+    .aw-icon-btn {
+      width: 44px; height: 44px; flex: 0 0 44px;
+      display: grid; place-items: center;
+      border: 1px solid var(--ide-border-subtle); border-radius: 10px;
+      background: transparent; color: var(--ide-ink-secondary);
+      font-size: 24px; line-height: 1; cursor: pointer;
+    }
+    .aw-icon-btn:hover { border-color: var(--ide-border-strong); color: var(--ide-ink-primary); }
+
+    .aw-input, .aw-select, .aw-textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 10px;
+      background: var(--ide-bg-canvas);
+      color: var(--ide-ink-primary);
+      font: inherit;
+      font-size: 14px;
+    }
+    .aw-textarea {
+      min-height: 96px;
+      padding: 10px 12px;
+      resize: vertical;
+      font-family: var(--ide-font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .aw-svg-source {
+      min-height: 280px;
+      font-size: 10px;
+      line-height: 1.45;
+      white-space: pre;
+      overflow: auto;
+    }
+    .aw-input:focus-visible, .aw-select:focus-visible, .aw-textarea:focus-visible,
+    .aw-range:focus-visible, .aw-color:focus-visible {
+      outline: 2px solid var(--ide-role-accent);
+      outline-offset: 1px;
+    }
+
+    .aw-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; }
+    .aw-chip {
+      min-height: 44px;
+      padding: 0 10px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ide-ink-secondary);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .aw-chip:hover { border-color: var(--ide-border-strong); color: var(--ide-ink-primary); }
+    .aw-chip.is-active, .aw-chip-filter.is-active {
+      background: var(--ide-role-accent);
+      border-color: var(--ide-role-accent);
+      color: var(--ide-bg-oled-true);
+    }
+    .aw-lib-count { padding: 0 16px 8px; font-size: 12px; color: var(--ide-ink-muted); }
+    .aw-lib-list {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: auto;
+      padding: 0 10px 16px;
+    }
+    .aw-lib-item {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+    .aw-lib-item:hover { background: var(--ide-bg-elevated); }
+    .aw-lib-item.is-selected { border-color: var(--ide-role-accent); background: var(--ide-bg-elevated); }
+    .aw-lib-thumb {
+      display: grid;
+      place-items: center;
+      width: 54px; height: 54px;
+      overflow: hidden;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 10px;
+      background: var(--ide-bg-canvas);
+    }
+    .aw-lib-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .aw-lib-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .aw-lib-meta strong { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .aw-lib-meta small { color: var(--ide-ink-muted); font-size: 11px; }
+
+    .aw-stage-head { flex-wrap: wrap; }
+    .aw-stage-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .aw-stage-id span:first-child { font-size: 16px; font-weight: 600; }
+    .aw-stage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .aw-stage {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      min-width: 0;
+      min-height: 0;
+      padding: 20px;
+    }
+    .aw-canvas { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+    .aw-canvas img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+    .aw-stage-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 6px 10px;
+      border: 1px solid var(--ide-signal-coral);
+      border-radius: 999px;
+      background: var(--ide-bg-elevated);
+      color: var(--ide-ink-primary);
+      font-size: 11px;
+    }
+    .aw-stage-badge[hidden] { display: none; }
+    .aw-stage-foot {
+      display: flex;
+      flex: 0 0 auto;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--ide-border-subtle);
+      color: var(--ide-ink-muted);
+      font-size: 12px;
+    }
+    .aw-stage-foot span:first-child { color: var(--ide-ink-secondary); }
+    .aw-zoom { display: flex; gap: 4px; margin-left: auto; }
+    .aw-zoom button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ide-ink-secondary);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .aw-zoom button[aria-pressed="true"] { border-color: var(--ide-role-accent); color: var(--ide-role-accent); }
+
+    .aw-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+      flex: 0 0 auto;
+      padding: 8px;
+      border-bottom: 1px solid var(--ide-border-subtle);
+      background: var(--ide-bg-chassis);
+    }
+    .aw-tabs [role="tab"] {
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ide-ink-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .aw-tabs [role="tab"][aria-selected="true"] {
+      background: var(--ide-bg-elevated);
+      color: var(--ide-role-accent);
+      box-shadow: inset 0 -2px 0 var(--ide-role-accent);
+    }
+    .aw-panel { flex: 1 1 auto; overflow: auto; padding: 14px; }
+    .aw-panel[hidden] { display: none; }
+
+    .aw-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--ide-border-subtle);
+    }
+    .aw-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+    .aw-group-title { color: var(--ide-ink-secondary); font-size: 12px; font-weight: 700; }
+    .aw-hint, .aw-note { margin: 0; color: var(--ide-ink-secondary); font-size: 12px; }
+    .aw-field { display: flex; flex-direction: column; gap: 6px; }
+    .aw-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .aw-label { color: var(--ide-ink-secondary); font-size: 12px; }
+    .aw-out { color: var(--ide-role-accent); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .aw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .aw-row-end { justify-content: space-between; margin-top: 4px; }
+    .aw-grow { flex: 1 1 160px; min-width: 0; }
+    .aw-checks { display: flex; flex-direction: column; gap: 8px; }
+    .aw-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ide-ink-secondary); font-size: 13px; }
+    .aw-check input { width: 20px; height: 20px; accent-color: var(--ide-role-accent); }
+    .aw-range { width: 100%; min-height: 44px; accent-color: var(--ide-role-accent); }
+    .aw-color { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ide-border-subtle); border-radius: 10px; background: var(--ide-bg-canvas); }
+    .aw-color-row { display: flex; align-items: center; gap: 8px; }
+    .aw-swatches { display: grid; grid-template-columns: repeat(4, 44px); gap: 8px; }
+    .aw-swatch {
+      width: 44px; height: 44px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      background: var(--swatch);
+      cursor: pointer;
+    }
+    .aw-swatch.is-active { outline: 2px solid var(--ide-role-accent); outline-offset: 2px; }
+    .aw-glyph-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .aw-glyph {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 44px;
+      aspect-ratio: 1;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 10px;
+      background: var(--ide-bg-canvas);
+      color: var(--ide-ink-secondary);
+      cursor: pointer;
+    }
+    .aw-glyph.is-active { border-color: var(--ide-role-accent); color: var(--ide-role-accent); }
+
+    .aw-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 10px;
+      background: var(--ide-bg-elevated);
+      color: var(--ide-ink-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .aw-btn:hover:not(:disabled) { border-color: var(--ide-border-strong); }
+    .aw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .aw-btn-small { min-height: 44px; padding: 0 10px; font-size: 12px; }
+    .aw-btn-primary { background: var(--ide-signal-emerald); border-color: var(--ide-signal-emerald); color: var(--ide-bg-canvas); }
+
+    .aw-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .aw-preset {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 76px;
+      padding: 10px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 12px;
+      background: var(--ide-bg-canvas);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .aw-preset:hover { border-color: var(--ide-role-accent); }
+    .aw-preset strong { font-size: 13px; }
+    .aw-preset span { color: var(--ide-ink-muted); font-size: 11px; }
+
+    .aw-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .aw-result { overflow: hidden; border: 1px solid var(--ide-border-subtle); border-radius: 12px; background: var(--ide-bg-canvas); }
+    .aw-result img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--ide-bg-canvas); }
+    .aw-result-meta { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+    .aw-result-meta strong { font-size: 12px; }
+    .aw-result-meta span { color: var(--ide-ink-muted); font-size: 10px; }
+    .aw-result .aw-btn { margin: 0 8px 8px; }
+
+    .aw-history { display: flex; flex-direction: column; gap: 8px; }
+    .aw-history-item { padding: 10px; border: 1px solid var(--ide-border-subtle); border-radius: 12px; background: var(--ide-bg-canvas); }
+    .aw-history-text { margin: 0 0 8px; color: var(--ide-ink-secondary); font-size: 12px; white-space: pre-wrap; }
+    .aw-error {
+      padding: 10px;
+      border: 1px solid var(--ide-signal-coral);
+      border-radius: 10px;
+      background: rgba(252, 109, 38, 0.1);
+      color: var(--ide-signal-coral);
+      font-size: 12px;
+    }
+    .aw-error[hidden] { display: none; }
+
+    .aw-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 2147483100;
+      padding: 10px 16px;
+      border: 1px solid var(--ide-border-subtle);
+      border-radius: 999px;
+      background: var(--ide-bg-elevated);
+      color: var(--ide-ink-primary);
+      font-size: 13px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 20px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .aw-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .aw-toast.is-error { border-color: var(--ide-signal-coral); color: var(--ide-signal-coral); }
+
+    @media (max-width: 1180px) {
+      .aw-shell {
+        grid-template-columns: 260px minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      .aw-workflow {
+        grid-column: 1 / -1;
+        max-height: 42vh;
+        border-top: 1px solid var(--ide-border-subtle);
+        border-left: 0;
+      }
+    }
+    @media (max-width: 760px) {
+      .aw-backdrop { padding: 0; align-items: stretch; height: 100dvh; }
+      .aw-shell {
+        position: relative;
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(220px, 38dvh) minmax(0, 1fr);
+        width: 100%;
+        height: 100dvh;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+      }
+      .aw-stage-col { order: 1; min-height: 0; }
+      .aw-workflow { order: 2; min-height: 0; max-height: none; border-top: 1px solid var(--ide-border-subtle); border-left: 0; }
+      .aw-library {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        max-height: none;
+        border: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(100%);
+        transition: transform 160ms ease;
+      }
+      .aw-library-open .aw-library {
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateX(0);
+      }
+      .aw-library-toggle, .aw-library-back { display: inline-flex; }
+      .aw-stage-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .aw-stage-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        overscroll-behavior-inline: contain;
+      }
+      .aw-stage-actions .aw-btn { flex: 0 0 auto; }
+      .aw-stage { padding: 10px 12px; }
+      .aw-stage-foot { gap: 8px; padding: 8px 12px; }
+      .aw-tabs { padding: 8px; }
+      .aw-tabs [role="tab"] { padding: 0 4px; font-size: 11px; }
+      .aw-panel { padding: 12px; }
+      .aw-glyph-grid { grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 8px; }
+      .aw-preset-grid { grid-template-columns: 1fr; }
+      .aw-color-row { align-items: flex-start; }
+      .aw-swatches { grid-template-columns: repeat(4, 44px); }
+      .aw-toast { bottom: max(16px, env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aw-backdrop, .aw-library { animation: none; transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -766,10 +1008,9 @@
     <div class="topbar-actions">
       <button type="button" class="btn" id="toggleHeatmapBtn" aria-pressed="false">Thumb-Zone Map <span class="kbd">H</span></button>
       <button type="button" class="btn" id="toggleCmdPaletteBtn" aria-pressed="false">iOS Command Sheet <span class="kbd">⌘P</span></button>
-      <button type="button" class="btn" id="planBtn" aria-pressed="false">Build Plan <span class="kbd">P</span></button>
-      <button type="button" class="btn" id="researchBtn" aria-pressed="false">Research <span class="kbd">R</span></button>
-      <button type="button" class="btn" id="chatSummaryBtn" aria-pressed="false">Project Chats <span class="kbd">C</span></button>
+      <a class="btn" id="forge2Link" href="./brand/studio/forge2.html">Asset Forge 2</a>
       <button type="button" class="btn" id="resetBtn">Reset Brand</button>
+      <button type="button" class="btn" id="awOpenBtn">Asset Workbench <span class="kbd">W</span></button>
       <button type="button" class="btn btn-primary" id="exportKitBtn">Export tokens.css</button>
     </div>
    </div>
@@ -1027,76 +1268,6 @@
     <div class="band-cell">
       <span class="panel-label">GitLab / GitHub repo banner · 1280×360 · live from your brand</span>
       <div class="media-frame" id="bannerPreview"></div>
-    </div>
-  </section>
-
-  <!-- ============ BUILD PLAN · view of docs/IOS-PORT-PLAN.md ============ -->
-  <div class="plan-backdrop" id="planBackdrop" hidden></div>
-  <section class="plan-sheet" id="planSheet" role="dialog" aria-modal="true" aria-labelledby="planTitle" hidden>
-    <span class="plan-grabber" aria-hidden="true"></span>
-    <div class="plan-title-row">
-      <div>
-        <div class="plan-title" id="planTitle">Build Plan · iOS port</div>
-        <div class="plan-sub">docs/IOS-PORT-PLAN.md — phases 0–6 · source of truth is the doc</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <a class="btn plan-doc-link" href="./docs/IOS-PORT-PLAN.md" target="_blank" rel="noopener">Full doc</a>
-        <button type="button" class="btn" id="closePlanBtn" style="min-height:44px;padding:4px 12px;">Close</button>
-      </div>
-    </div>
-    <div class="plan-body" id="planBody"></div>
-  </section>
-
-  <!-- ============ RESEARCH · view of docs/CONVERSATION-EXPORT.md ============ -->
-  <div class="plan-backdrop" id="researchBackdrop" hidden></div>
-  <section class="plan-sheet" id="researchSheet" role="dialog" aria-modal="true" aria-labelledby="researchTitle" hidden>
-    <span class="plan-grabber" aria-hidden="true"></span>
-    <div class="plan-title-row">
-      <div>
-        <div class="plan-title" id="researchTitle">Research · models &amp; routing</div>
-        <div class="plan-sub">docs/CONVERSATION-EXPORT.md — 4 turns · catalogue snapshot, the export is the source of truth</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <a class="btn plan-doc-link" href="./docs/CONVERSATION-EXPORT.md" target="_blank" rel="noopener">Full export</a>
-        <button type="button" class="btn" id="closeResearchBtn" style="min-height:44px;padding:4px 12px;">Close</button>
-      </div>
-    </div>
-    <div class="plan-body" id="researchBody"></div>
-  </section>
-
-  <!-- ============ PROJECT CHATS · view of docs/PROJECT-CHAT-SUMMARY.md ============ -->
-  <div class="plan-backdrop" id="chatSummaryBackdrop" hidden></div>
-  <section class="plan-sheet" id="chatSummarySheet" role="dialog" aria-modal="true" aria-labelledby="chatSummaryTitle" hidden>
-    <span class="plan-grabber" aria-hidden="true"></span>
-    <div class="plan-title-row">
-      <div>
-        <div class="plan-title" id="chatSummaryTitle">Project Chats · summary</div>
-        <div class="plan-sub">docs/PROJECT-CHAT-SUMMARY.md — captured conversation only</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <a class="btn plan-doc-link" href="./docs/PROJECT-CHAT-SUMMARY.md" target="_blank" rel="noopener">Full summary</a>
-        <a class="btn plan-doc-link" href="./docs/CONVERSATION-EXPORT.md" target="_blank" rel="noopener">Detailed export</a>
-        <button type="button" class="btn" id="closeChatSummaryBtn" style="min-height:44px;padding:4px 12px;">Close</button>
-      </div>
-    </div>
-    <div class="plan-body" id="chatSummaryBody">
-      <div class="plan-summary">1 captured project conversation · 4 topics. Unexported project threads are not included.</div>
-      <article class="chat-summary-card">
-        <h3>iOS port build-plan view</h3>
-        <p>The studio prototype gained a Build Plan sheet for phases 0–6, linked to the authoritative plan. The code was reviewed, but not rendered in a browser.</p>
-      </article>
-      <article class="chat-summary-card">
-        <h3>OpenCode, Groq, and M1 models</h3>
-        <p>Compared hosted providers and local models by Mac memory tier. Fable and Hydrogen were identified as unavailable for local M1 use; hosted models were recommended for heavier work.</p>
-      </article>
-      <article class="chat-summary-card">
-        <h3>Expanded model research</h3>
-        <p>Revised local picks range from Bonsai-2 or Ornith at 8 GB, through MiMo-V2.6 at 16 GB and Flint, Muse-Glimmer, or Qwen3.6 at 32 GB, to Qwen3-Coder-Next or Ripple at 64 GB. Benchmark and speed figures are indicative.</p>
-      </article>
-      <article class="chat-summary-card">
-        <h3>Ollama with OpenCode</h3>
-        <p>Covered automatic discovery, `ollama launch opencode`, manual provider setup, and raising context to at least 64K for agentic work. Ollama cloud models differ from local models; OpenCode-hosted models cannot be served through Ollama.</p>
-      </article>
     </div>
   </section>
 
@@ -1487,7 +1658,7 @@
           '<g transform="translate(132, 14) scale(' + scale + ')" fill="' + TOKENS.inks.primary + '" fill-rule="evenodd">' + word.svg + "</g>" +
           '<text x="134" y="98" fill="' + brand.accent + '" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="600" letter-spacing="2.2">' + esc(brand.tagline.toUpperCase()) + "</text></g>" +
           '<text x="76" y="330" fill="' + TOKENS.inks.primary + '" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="600">Full desktop IDE power, re-engineered for one-handed iOS touch.</text>' +
-          '<text x="76" y="372" fill="' + TOKENS.inks.secondary + '" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="17">GitHub Codespaces · OpenVSCode Server · SSH DevContainers · JetBrains Gateway</text>' +
+          '<text x="76" y="372" fill="' + TOKENS.inks.secondary + '" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="17">GitHub Codespaces · GitLab Web IDE · OpenVSCode Server · SSH DevContainers</text>' +
           '<text x="76" y="400" fill="' + TOKENS.inks.secondary + '" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="17">48pt thumb-zone coding bar · Dynamic Island tunnel telemetry · true-black OLED</text>' +
           '<g transform="translate(76, 488)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5" font-weight="600" letter-spacing="0.7">' +
           '<rect x="0" y="0" width="230" height="36" rx="8" fill="' + TOKENS.surfaces.canvas + '" stroke="' + TOKENS.signals.emerald + '" stroke-opacity="0.5"/>' +
@@ -1734,7 +1905,7 @@
         ]
       };
 
-      const HOSTS = ["codespace-main · 14ms", "openvscode-srv · 9ms", "ssh://mac-studio · 4ms", "jetbrains-gw · 17ms"];
+      const HOSTS = ["codespace-main · 14ms", "openvscode-srv · 9ms", "ssh://mac-studio · 4ms"];
       let activeFile = "swift";
       let hostIdx = 0;
       let extraLines = [];
@@ -2274,270 +2445,6 @@
         runCompliance();
       });
 
-      /* ================================================================
-         BUILD PLAN — the sheet is a view; docs/IOS-PORT-PLAN.md is the
-         source of truth. Keep these two in step when a phase changes.
-         ================================================================ */
-      const BUILD_PLAN = [
-        {
-          id: "P0", name: "De-risk the two unknowns", weeks: "1 wk", gate: true, status: "device validation pending",
-          goal: "Validate paste, IME, dictation and undo in the native editor on iPhone, then round-trip a command over SSH to a real host.",
-          accept: "40 characters of Swift typed on a phone without wanting to throw it. If this week stretches to three, the scope is wrong."
-        },
-        {
-          id: "P1", name: "Native skeleton, read-only", weeks: "2–3 wk", status: "native shell in source",
-          goal: "Token-driven Theme, workspace list, file tree, read-only syntax viewer, in-file search, Quick Open. 44pt minimum, 48pt bar, OLED #000000, Dynamic Type through the 11→34pt ramp.",
-          accept: "Read brand/tokens.css at 200% Dynamic Type with no clipping. Internal TestFlight build exists."
-        },
-        {
-          id: "P2", name: "The editor you can actually use", weeks: "3–4 wk", gate: true, status: "native UITextView in source",
-          goal: "Native editing, line numbers, thumb bar, find & replace, indent helpers and autosave. Validate hardware keyboard and iPad input.",
-          accept: "Edit an 800-line Swift file for 10 minutes without one accidental cursor jump, and with autocorrect never changing what you typed."
-        },
-        {
-          id: "P3", name: "Round trip: it talks to the world", weeks: "3–4 wk", status: "GitHub and SSH paths in source",
-          goal: "Local workspaces, GitHub REST, SSH and explicit web IDE handoffs. Codespaces discovery uses OAuth device flow. Verify both native provider round trips on device.",
-          accept: "Clone, edit, diff, commit and push to GitHub from the phone — then do it again over SSH to a real devcontainer."
-        },
-        {
-          id: "P4", name: "Run it", weeks: "3–4 wk", status: "SSH terminal and task activity in source",
-          goal: "Exercise the SSH PTY, task cancellation, Live Activity and port preview on device. The native Codespaces run gate remains open.",
-          accept: "Run npm test in an SSH workspace, read the failure, fix it and re-run without leaving the app."
-        },
-        {
-          id: "P5", name: "Make it smart", weeks: "4 wk", status: "SSH LSP, lpBOT and Share inbox in source",
-          goal: "Verify live language tools, lpBOT, the Share inbox and Files export on device. The Files provider and Stage Manager validation remain open.",
-          accept: "A missing import is flagged in-editor and one tap inserts it."
-        },
-        {
-          id: "P6", name: "App Store hardening", weeks: "2 wk", status: "TestFlight and submission pending",
-          goal: "Privacy manifest, purpose strings, account deletion, onboarding that explains where code runs, review notes with a demo codespace and SSH host, accessibility and light-mode audit.",
-          accept: "Submitted, with the is-this-a-thin-client answer already sitting in the review notes."
-        }
-      ];
-
-      function renderPlanSheet() {
-        document.getElementById("planBody").innerHTML =
-          '<div class="plan-summary">' + esc(BUILD_PLAN.length + " phases · implementation and validation status") + "</div>" +
-          '<div class="plan-chips">' +
-            '<span class="badge"><span class="badge-dot"></span>native editor first</span>' +
-            '<span class="badge">webview = fallback mode</span>' +
-            '<span class="badge">no code executed on device</span>' +
-          "</div>" +
-          BUILD_PLAN.map(function (p) {
-            return '<article class="plan-phase' + (p.gate ? " plan-phase-gate" : "") + '">' +
-              '<span class="plan-num">' + esc(p.id) + "</span>" +
-              '<div class="plan-phase-main">' +
-                '<div class="plan-phase-name">' + esc(p.name) + (p.gate ? " · gate" : "") +
-                  (p.status ? ' <span class="badge">' + esc(p.status) + "</span>" : "") + "</div>" +
-                '<p class="plan-goal">' + esc(p.goal) + "</p>" +
-                '<p class="plan-accept"><b>Accept</b> ' + esc(p.accept) + "</p>" +
-              "</div>" +
-              '<span class="plan-weeks">' + esc(p.weeks) + "</span>" +
-            "</article>";
-          }).join("");
-      }
-
-      let lastFocusBeforePlan = null;
-
-      function togglePlan(forceState) {
-        const backdrop = document.getElementById("planBackdrop");
-        const sheet = document.getElementById("planSheet");
-        const btn = document.getElementById("planBtn");
-        const willOpen = typeof forceState === "boolean" ? forceState : sheet.hidden;
-        if (willOpen) { toggleResearch(false); toggleChatSummary(false); }
-        backdrop.hidden = !willOpen;
-        sheet.hidden = !willOpen;
-        btn.setAttribute("aria-pressed", String(willOpen));
-        if (willOpen) {
-          lastFocusBeforePlan = document.activeElement;
-          const first = sheet.querySelector(".plan-doc-link");
-          if (first) first.focus();
-        } else if (lastFocusBeforePlan && typeof lastFocusBeforePlan.focus === "function") {
-          lastFocusBeforePlan.focus();
-          lastFocusBeforePlan = null;
-        }
-      }
-
-      /* Same focus trap contract as the ⌘P dialog */
-      document.getElementById("planSheet").addEventListener("keydown", function (e) {
-        if (e.key !== "Tab") return;
-        const sheet = e.currentTarget;
-        const focusables = Array.prototype.slice.call(sheet.querySelectorAll("button, a"));
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      });
-
-      document.getElementById("planBtn").addEventListener("click", function () { togglePlan(); });
-      document.getElementById("closePlanBtn").addEventListener("click", function () { togglePlan(false); });
-      document.getElementById("planBackdrop").addEventListener("click", function () { togglePlan(false); });
-      renderPlanSheet();
-
-      /* ================================================================
-         RESEARCH — the export is the source of truth; this sheet is a
-         curated snapshot of its model tables and routing notes. When the
-         export changes, update the RESEARCH arrays to match.
-         ================================================================ */
-      const RESEARCH = {
-        summary: "4 research turns · 3 model catalogues checked · sizes are Ollama downloads, not memory use",
-        chips: ["Ollama library", "Groq", "OpenCode Models", "OpenCode Go", "M1 memory tiers"],
-        local: [
-          ["bonsai-2:9b", "3.2 GB · 256K", "8 GB pick. Ternary weights with vision and tools; the family spans 911 MB to 8.3 GB."],
-          ["ornith:9b", "5.6 GB · 256K", "Entry point for agentic coding on 16 GB. MIT licence; the 35B variant is 21 GB."],
-          ["mimo-v2.6", "7–9 GB · 256K", "SWE-bench Verified 61.1 against 34 for gpt-oss:20b, at two thirds the size."],
-          ["gemma4:26b", "16–19 GB · 256K", "3.8B active with vision and a native system role; 31B scores SWE-V 66.6. Has -mlx tags."],
-          ["flint:40b", "23 GB · 256K", "2.5B active. SWE-V 74.2, Terminal-Bench 2.1 54.9 — the best 32 GB coding pick."],
-          ["muse-glimmer:30b", "18 GB · 128K", "Meta, Apache 2.0, built for tool failure and retry. SWE-V 76.0, MCP-Atlas 75.5."],
-          ["qwen3.6:27b", "18–19 GB · 256K", "Highest published SWE-V at this size (77.2), with thinking preservation across turns."],
-          ["nemotron-3.5-lightning", "19–25 GB · 1M", "3B active, 1M context, tuned for always-on agents."],
-          ["qwen3-coder-next", "52 GB · 256K", "Needs 64 GB: 80B with 3B active, non-thinking, fast per token."],
-          ["ripple-preview:65b", "39–46 GB · 2M", "Needs 64 GB: 65B dense, Terminal-Bench 80.5, realistically 4–6 tok/s."]
-        ],
-        hosted: [
-          ["gpt-oss-20b · Groq", "$0.075 / $0.30", "~1000 t/s at 131K context on the self-serve developer plan."],
-          ["gpt-oss-120b · Groq", "$0.15 / $0.60", "~500 t/s. Llama 3.3 70B moved to Enterprise only."],
-          ["qwen3.8-27b · Groq", "$0.80 / $4.00", "~450 t/s; the only other coding lane Groq sells directly."],
-          ["Claude Haiku 5.5 · OpenCode", "$0.10 / $0.50", "Cheapest frontier lane in the pay-per-token catalogue."],
-          ["Qwen3.8 Flash · OpenCode", "$0.15 / $0.47", "Cheapest open-weight lane, 1M context."],
-          ["DeepSeek V4.1 Flash · Go", "$10 / month", "Best Go allowance: about 43,300 requests per 5-hour window."],
-          ["Kimi K2.7 Code · OpenCode", "$0.95 / $4.00", "Coding-specialised Kimi, 262K context."],
-          ["Claude Fable 5.1 · OpenCode", "$10 / $50", "No local equivalent exists — closed weights, so it stays hosted."]
-        ],
-        routes: [
-          ["Auto-discovery", "no config", "OpenCode inventories Ollama at 127.0.0.1:11434 and reads context, vision and tool support itself.", "/models → ollama/flint:40b"],
-          ["ollama launch", "one command", "Inline config; it never rewrites ~/.config/opencode/opencode.json, and models defined only there do not appear in its picker.", "ollama launch opencode --model flint:40b"],
-          ["Provider block", "project config", "Plural keys on current OpenCode; Ollama's own page still shows the older provider / npm / options shape.", '"providers": { "ollama": { "settings": { "baseURL": "http://127.0.0.1:11434/v1" } } }'],
-          ["Context gate", "required", "Under 24 GiB of VRAM Ollama serves 4k context; OpenCode needs 64k or more. Confirm the value with ollama ps.", "OLLAMA_CONTEXT_LENGTH=64000 ollama serve"]
-        ]
-      };
-
-      function researchRow(row, cls) {
-        return '<article class="res-row ' + cls + '">' +
-          '<span class="res-name">' + esc(row[0]) + "</span>" +
-          '<span class="res-meta">' + esc(row[1]) + "</span>" +
-          '<p class="res-note">' + esc(row[2]) + "</p>" +
-          "</article>";
-      }
-
-      function renderResearchSheet() {
-        document.getElementById("researchBody").innerHTML =
-          '<div class="plan-summary">' + esc(RESEARCH.summary) + "</div>" +
-          '<div class="plan-chips">' + RESEARCH.chips.map(function (c) {
-            return '<span class="badge">' + esc(c) + "</span>";
-          }).join("") + "</div>" +
-          '<div class="res-section">' +
-            '<span class="res-heading">Local · what actually fits an M1</span>' +
-            RESEARCH.local.map(function (r) { return researchRow(r, "res-row-local"); }).join("") +
-          "</div>" +
-          '<div class="res-section">' +
-            '<span class="res-heading">Hosted · self-serve list prices per 1M tokens</span>' +
-            RESEARCH.hosted.map(function (r) { return researchRow(r, "res-row-hosted"); }).join("") +
-          "</div>" +
-          '<div class="res-section">' +
-            '<span class="res-heading">Routing Ollama into OpenCode</span>' +
-            RESEARCH.routes.map(function (r) {
-              return '<article class="res-row res-row-route">' +
-                '<span class="res-name">' + esc(r[0]) + "</span>" +
-                '<span class="res-meta">' + esc(r[1]) + "</span>" +
-                '<div class="res-note">' + esc(r[2]) +
-                  '<code class="res-code">' + esc(r[3]) + "</code>" +
-                "</div>" +
-              "</article>";
-            }).join("") +
-          "</div>";
-      }
-
-      let lastFocusBeforeResearch = null;
-
-      function toggleResearch(forceState) {
-        const backdrop = document.getElementById("researchBackdrop");
-        const sheet = document.getElementById("researchSheet");
-        const btn = document.getElementById("researchBtn");
-        const willOpen = typeof forceState === "boolean" ? forceState : sheet.hidden;
-        if (willOpen) { togglePlan(false); toggleChatSummary(false); }
-        backdrop.hidden = !willOpen;
-        sheet.hidden = !willOpen;
-        btn.setAttribute("aria-pressed", String(willOpen));
-        if (willOpen) {
-          lastFocusBeforeResearch = document.activeElement;
-          const first = sheet.querySelector(".plan-doc-link");
-          if (first) first.focus();
-        } else if (lastFocusBeforeResearch && typeof lastFocusBeforeResearch.focus === "function") {
-          lastFocusBeforeResearch.focus();
-          lastFocusBeforeResearch = null;
-        }
-      }
-
-      /* Same focus trap contract as the ⌘P dialog and the plan sheet */
-      document.getElementById("researchSheet").addEventListener("keydown", function (e) {
-        if (e.key !== "Tab") return;
-        const sheet = e.currentTarget;
-        const focusables = Array.prototype.slice.call(sheet.querySelectorAll("button, a"));
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      });
-
-      document.getElementById("researchBtn").addEventListener("click", function () { toggleResearch(); });
-      document.getElementById("closeResearchBtn").addEventListener("click", function () { toggleResearch(false); });
-      document.getElementById("researchBackdrop").addEventListener("click", function () { toggleResearch(false); });
-      renderResearchSheet();
-
-      let lastFocusBeforeChatSummary = null;
-
-      function toggleChatSummary(forceState) {
-        const backdrop = document.getElementById("chatSummaryBackdrop");
-        const sheet = document.getElementById("chatSummarySheet");
-        const btn = document.getElementById("chatSummaryBtn");
-        const willOpen = typeof forceState === "boolean" ? forceState : sheet.hidden;
-        if (willOpen) { togglePlan(false); toggleResearch(false); }
-        backdrop.hidden = !willOpen;
-        sheet.hidden = !willOpen;
-        btn.setAttribute("aria-pressed", String(willOpen));
-        if (willOpen) {
-          lastFocusBeforeChatSummary = document.activeElement;
-          const first = sheet.querySelector(".plan-doc-link");
-          if (first) first.focus();
-        } else if (lastFocusBeforeChatSummary && typeof lastFocusBeforeChatSummary.focus === "function") {
-          lastFocusBeforeChatSummary.focus();
-          lastFocusBeforeChatSummary = null;
-        }
-      }
-
-      document.getElementById("chatSummarySheet").addEventListener("keydown", function (e) {
-        if (e.key !== "Tab") return;
-        const sheet = e.currentTarget;
-        const focusables = Array.prototype.slice.call(sheet.querySelectorAll("button, a"));
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      });
-
-      document.getElementById("chatSummaryBtn").addEventListener("click", function () { toggleChatSummary(); });
-      document.getElementById("closeChatSummaryBtn").addEventListener("click", function () { toggleChatSummary(false); });
-      document.getElementById("chatSummaryBackdrop").addEventListener("click", function () { toggleChatSummary(false); });
 
       /* ---------------- Keyboard ---------------- */
       window.addEventListener("keydown", function (e) {
@@ -2550,10 +2457,7 @@
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const k = e.key.toLowerCase();
         if (k === "h") toggleHeatmap();
-        else if (k === "p") togglePlan();
-        else if (k === "r") toggleResearch();
-        else if (k === "c") toggleChatSummary();
-        else if (k === "escape") { toggleCmdPalette(false); togglePlan(false); toggleResearch(false); toggleChatSummary(false); }
+        else if (k === "escape") toggleCmdPalette(false);
         else if (k >= "1" && k <= "8") {
           const vk = "v" + k;
           if (VARIANTS[vk]) { brand.variant = vk; renderStudio(); }
@@ -2566,11 +2470,9 @@
       renderStudio();
       runCompliance();
 
-      /* Canonical studio deep links: #plan, #research, #chats. */
-      if (location.hash === "#plan") togglePlan(true);
-      if (location.hash === "#research") toggleResearch(true);
-      if (location.hash === "#chats") toggleChatSummary(true);
     })();
   </script>
+  <script src="./brand/studio/asset-workbench-engine.js"></script>
+  <script src="./brand/studio/asset-workbench.js"></script>
 </body>
 </html>

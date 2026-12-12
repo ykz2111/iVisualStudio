@@ -93,7 +93,7 @@ enum LineDiff {
     /// Groups a diff into hunks with `contextLines` of surrounding context.
     static func hunks(from diff: [DiffLine]) -> [DiffHunk] {
         let changed = diff.indices.filter { diff[$0].kind != .context }
-        guard let first = changed.first, let last = changed.last else { return [] }
+        guard !changed.isEmpty else { return [] }
 
         // Merge changed indices that are within 2× context of each other.
         var ranges: [(Int, Int)] = []

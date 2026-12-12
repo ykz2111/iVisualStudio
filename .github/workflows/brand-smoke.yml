@@ -1,0 +1,41 @@
+name: Brand studio smoke
+
+on:
+  push:
+    branches: [main, appalpha]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts
+      - run: npm --prefix brand ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: brand
+      - run: npm run build:static
+      - run: npm --prefix brand test
+        env:
+          STUDIO_ROOT: dist
+          PW_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playground-results-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: ignore

@@ -4,7 +4,7 @@
   "description": "Complete identity and design-system asset pack for iVisualStudio, built in the Groove Labs // YkZ21 visual system and engineered with @ui-design-system + @mobile-design.",
   "main": "index.js",
   "scripts": {
-    "test": "node --test scripts/studio-smoke.test.cjs"
+    "test": "node --test scripts/*.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

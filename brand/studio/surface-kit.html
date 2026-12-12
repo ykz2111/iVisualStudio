@@ -1,0 +1,1613 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080E">
+  <meta name="description" content="Surface kit: one seed drives every asset a product needs, from app icon and maskable PWA icon to repository banner, Open Graph card, store screenshot and in-app art. Live preview, safe zones, contrast checks and a kit export.">
+  <title>Surface kit · asset playground · iVisualStudio</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="stylesheet" href="../tokens.css">
+  <script src="shared/runtime.js"></script>
+  <script src="shared/navigation.js"></script>
+  <style>
+    :root {
+      --canvas: var(--ide-bg-canvas, #05080E);
+      --chassis: var(--ide-bg-chassis, #0A0F18);
+      --elevated: var(--ide-bg-elevated, #111926);
+      --oled: var(--ide-bg-oled-true, #000000);
+      --ink: var(--ide-ink-primary, #F4F9FD);
+      --ink2: var(--ide-ink-secondary, #9BB0C5);
+      --muted: var(--ide-ink-muted, #64748B);
+      --azure: var(--ide-signal-azure, #38BDF8);
+      --emerald: var(--ide-signal-emerald, #34D399);
+      --coral: var(--ide-signal-coral, #FC6D26);
+      --amber: var(--ide-signal-amber, #FBBF24);
+      --hair: rgba(155, 176, 197, .16);
+      --hair-strong: rgba(155, 176, 197, .32);
+      --sans: var(--ide-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
+      --mono: var(--ide-font-mono, "SF Mono", ui-monospace, Menlo, monospace);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding-bottom: clamp(150px, 20vh, 190px);
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.55 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, select, summary { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--azure); outline-offset: 3px; border-radius: 6px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .skip { position: absolute; left: 16px; top: -90px; z-index: 40; padding: 12px 16px; border-radius: 8px; background: var(--elevated); color: var(--ink); }
+    .skip:focus { top: 12px; }
+    .shell { width: min(1380px, 100% - clamp(20px, 4vw, 56px)); margin-inline: auto; }
+
+    /* masthead */
+    .masthead { position: sticky; top: 0; z-index: 20; background: rgba(5, 8, 14, .92); border-bottom: 1px solid var(--hair); backdrop-filter: blur(18px) saturate(1.2); }
+    .masthead .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-block: 8px; }
+    .identity { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: inherit; text-decoration: none; }
+    .identity img { border-radius: 8px; }
+    .identity strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .identity small { display: block; color: var(--ink2); font: 11px/1.4 var(--mono); }
+    .masthead nav { display: flex; flex-wrap: wrap; gap: 2px; }
+    .masthead nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--ink2); text-decoration: none; font-size: 13.5px; }
+    .masthead nav a:hover { color: var(--ink); background: rgba(244, 249, 253, .05); }
+
+    /* intro */
+    .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; padding-block: clamp(20px, 3.2vw, 34px) 18px; }
+    .eyebrow { margin: 0 0 7px; color: var(--ink2); font-size: 12px; font-weight: 500; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); font-weight: 700; line-height: 1.04; letter-spacing: -.028em; }
+    .lede { margin: 10px 0 0; max-width: 74ch; color: var(--ink2); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 9px; border-radius: 999px; background: var(--chassis); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink2); font: 11px/1 var(--mono); white-space: nowrap; }
+    .chip[data-state="pass"] { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, .38); }
+    .chip[data-state="warn"] { color: var(--amber); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .42); }
+    .chip[data-state="fail"] { color: var(--coral); box-shadow: inset 0 0 0 1px rgba(252, 109, 38, .5); }
+
+    /* bench grid */
+    .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 40px; }
+    .card { min-width: 0; padding: 14px; border-radius: 14px; background: var(--chassis); box-shadow: inset 0 0 0 1px var(--hair); }
+    .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+    .card-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+    .card-head .meta { color: var(--ink2); font: 11px/1.5 var(--mono); }
+    .stack { display: grid; gap: 6px; }
+
+    /* stage */
+    .stage {
+      display: grid; place-items: center;
+      height: clamp(230px, 44vh, 470px);
+      padding: clamp(12px, 2.4vw, 26px);
+      border-radius: 12px;
+      background: var(--chassis);
+      background-image:
+        linear-gradient(45deg, rgba(155, 176, 197, .07) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .07) 75%),
+        linear-gradient(45deg, rgba(155, 176, 197, .07) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .07) 75%);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+      box-shadow: inset 0 0 0 1px var(--hair);
+      overflow: hidden;
+    }
+    .stage[data-checker="off"] { background-image: none; background: var(--oled); }
+    .stage[data-checker="light"] { background: #E9EEF4; background-image: none; }
+    .stage img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .45)); }
+    .stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 9px; }
+    .stage-foot .dims { color: var(--ink2); font: 11px/1.5 var(--mono); overflow-wrap: anywhere; }
+    .toggles { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tog { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; font-weight: 500; }
+    .tog[aria-pressed="true"] { color: var(--ink); border-color: rgba(56, 189, 248, .55); background: rgba(56, 189, 248, .12); }
+    .tog::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+
+    /* checks + ladder */
+    .checks { display: grid; gap: 6px; margin-top: 10px; }
+    .check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; color: var(--ink2); }
+    .check .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .check[data-state="pass"] .dot { background: var(--emerald); }
+    .check[data-state="warn"] .dot { background: var(--amber); }
+    .check[data-state="fail"] .dot { background: var(--coral); }
+    .check b { color: var(--ink); font-weight: 600; }
+    .check .note { color: var(--muted); font-size: 11.5px; }
+    .check .val { margin-left: auto; font: 11.5px/1 var(--mono); color: var(--ink); }
+    .ladder { display: flex; align-items: end; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); }
+    .ladder figure { margin: 0; display: grid; gap: 5px; justify-items: center; }
+    .ladder img { display: block; filter: none; }
+    .ladder figcaption { color: var(--muted); font: 10px/1 var(--mono); }
+
+    /* family */
+    .filters { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 8px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter { flex: none; min-height: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; font-weight: 600; }
+    .filter[aria-pressed="true"] { color: var(--ink); border-color: rgba(56, 189, 248, .55); background: rgba(56, 189, 248, .12); }
+    .search { position: relative; display: block; margin-bottom: 8px; }
+    .search input { width: 100%; min-height: 42px; padding: 0 12px 0 34px; border-radius: 9px; border: 1px solid var(--hair); background: var(--oled); font-size: 16px; }
+    .search svg { position: absolute; left: 11px; top: 13px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+    .family-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+    .tile { display: grid; gap: 3px; padding: 7px; min-height: 96px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; }
+    .tile:hover { background: rgba(244, 249, 253, .04); }
+    .tile[aria-pressed="true"] { background: var(--elevated); border-color: rgba(56, 189, 248, .55); }
+    .tile .thumb { display: grid; place-items: center; height: 46px; border-radius: 6px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(244, 249, 253, .05); overflow: hidden; }
+    .tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .tile strong { font-size: 11.5px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile small { color: var(--muted); font: 9.5px/1.3 var(--mono); }
+    .empty-note { padding: 14px 2px; color: var(--ink2); font-size: 13px; }
+
+    /* controls */
+    .controls { display: grid; gap: 10px; }
+    .group { border-radius: 10px; background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hair); }
+    .group > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink2); list-style: none; }
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary::after { content: "+"; font: 15px/1 var(--mono); color: var(--muted); }
+    .group[open] > summary::after { content: "−"; }
+    .group[open] > summary { border-bottom: 1px solid var(--hair); }
+    .group-body { display: grid; gap: 10px; padding: 12px; }
+    .field { display: grid; gap: 5px; }
+    .field > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ink2); font-size: 12.5px; }
+    .field output { color: var(--ink); font: 11.5px/1 var(--mono); }
+    .field input[type="text"], .field input[type="search"], .field select { width: 100%; min-height: 42px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--hair); background: var(--oled); font-size: 16px; }
+    .field textarea { width: 100%; min-height: 62px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--hair); background: var(--oled); font-size: 15px; resize: vertical; }
+    .field input[type="range"] { width: 100%; height: 28px; accent-color: var(--azure); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+    .swatch { width: 26px; height: 26px; padding: 0; border-radius: 7px; border: 1px solid var(--hair-strong); }
+    .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .colour { display: flex; gap: 6px; align-items: center; }
+    .colour input[type="color"] { width: 40px; height: 40px; padding: 0; border: 1px solid var(--hair); border-radius: 8px; background: var(--oled); }
+    .colour input[type="text"] { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; text-transform: uppercase; }
+    .presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preset { min-height: 36px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; font-weight: 600; }
+    .preset:hover { color: var(--ink); border-color: var(--hair-strong); }
+
+    /* handoff */
+    .tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: none; min-height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; font-weight: 600; }
+    .tab[aria-pressed="true"] { color: var(--ink); background: var(--elevated); border-color: var(--hair-strong); }
+    .snippet { position: relative; margin: 0; }
+    .snippet pre { margin: 0; max-height: 240px; overflow: auto; padding: 12px; border-radius: 9px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair); }
+    .snippet code { display: block; white-space: pre; color: var(--ink2); font: 11.5px/1.55 var(--mono); tab-size: 2; }
+    .snippet .copy { position: absolute; top: 8px; right: 8px; min-height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--hair-strong); background: rgba(10, 15, 24, .86); color: var(--ink); font-size: 11.5px; font-weight: 600; }
+
+    /* dock */
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding-bottom: env(safe-area-inset-bottom); background: rgba(5, 8, 14, .94); border-top: 1px solid var(--hair); backdrop-filter: blur(18px) saturate(1.2); }
+    .dock-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 8px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--hair-strong); background: var(--chassis); color: var(--ink); font-size: 13.5px; font-weight: 600; }
+    .btn:hover { border-color: rgba(155, 176, 197, .55); }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .btn.primary { border-color: transparent; background: var(--emerald); color: #04120c; font-weight: 700; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .dock .spacer { flex: 1 1 60px; }
+    .dock select { min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--hair-strong); background: var(--chassis); font-size: 13px; }
+    #status { flex: 1 1 100%; min-height: 16px; color: var(--ink2); font: 11.5px/1.4 var(--mono); }
+    #status[data-state="warn"] { color: var(--amber); }
+    #status[data-state="fail"] { color: var(--coral); }
+
+    .toast { position: fixed; left: 50%; bottom: 92px; z-index: 50; transform: translate(-50%, 12px); max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; border-radius: 10px; background: var(--ink); color: #05080e; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+    .toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
+
+    footer { padding-block: 24px 8px; border-top: 1px solid var(--hair); color: var(--muted); font-size: 12px; }
+    footer .row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; }
+    footer a { color: var(--ink2); text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+    footer .links { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    @media (min-width: 1040px) {
+      .bench { grid-template-columns: minmax(0, 1fr) 372px; grid-template-areas: "stage controls" "family controls" "handoff handoff"; align-items: start; }
+      .stage-col { grid-area: stage; }
+      .controls-col { grid-area: controls; }
+      .family-col { grid-area: family; }
+      .handoff-col { grid-area: handoff; }
+      .controls-col .controls { max-height: none; }
+    }
+    @media (max-width: 520px) {
+      .dock .spacer { display: none; }
+      .dock .btn { flex: 1 1 auto; padding: 0 10px; }
+      #submit { order: -1; flex: 1 1 100%; }
+      .dock select { flex: 0 0 auto; }
+    }
+    @media (min-width: 620px) {
+      .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#bench">Skip to the bench</a>
+  <header class="masthead">
+    <div class="shell bar">
+      <a class="identity" href="../../ide-mobile-studio.html">
+        <img src="../ide-icon-64.png" alt="" width="34" height="34">
+        <span><strong>Surface kit</strong><small>asset playground · one seed, every surface</small></span>
+      </a>
+      <nav aria-label="Playgrounds">
+        <a href="forge2.html">Forge 2</a>
+        <a href="playground-v5.html">Bench v5</a>
+        <a href="../buttons/playground.html">Connections</a>
+        <a href="../../ide-mobile-studio.html">Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="bench">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Groove Labs // YkZ21 · standalone, no network</p>
+        <h1 id="page-title">One seed, every surface<span style="color:var(--azure)">.</span></h1>
+        <p class="lede">Set the name, mark, palette and type once. Every asset a product ships re-draws from it: iOS and Android icons, maskable PWA icons, favicons, repository banners, Open Graph and social cards, store screenshots, launch screens, empty states, tab glyphs and wallpapers. Each surface carries its platform size, a safe-zone check and a contrast readout, and leaves as SVG, PNG or one kit ZIP.</p>
+      </div>
+      <div class="chips" aria-live="polite">
+        <span class="chip" id="surface-count"></span>
+        <span class="chip">SVG · PNG · ZIP</span>
+        <span class="chip">no network</span>
+      </div>
+    </section>
+
+    <div class="bench">
+      <section class="card stage-col" aria-labelledby="stage-title">
+        <div class="card-head">
+          <h2 id="stage-title">Preview</h2>
+          <span class="meta" id="stage-meta">—</span>
+        </div>
+        <div class="stage" id="stage" data-checker="on">
+          <img id="preview" alt="">
+        </div>
+        <div class="stage-foot">
+          <span class="dims" id="dims">—</span>
+          <div class="toggles" role="group" aria-label="Preview overlays">
+            <button type="button" class="tog" id="tog-crop" aria-pressed="true">Platform crop</button>
+            <button type="button" class="tog" id="tog-safe" aria-pressed="false">Safe zone</button>
+            <button type="button" class="tog" id="tog-checker" aria-pressed="true">Checker</button>
+          </div>
+        </div>
+        <div class="checks" id="checks"></div>
+        <div class="ladder" id="ladder" aria-label="Legibility at small sizes"></div>
+      </section>
+
+      <section class="card family-col" aria-labelledby="family-title">
+        <div class="card-head">
+          <h2 id="family-title">Surface map</h2>
+          <span class="meta" id="family-count"></span>
+        </div>
+        <label class="search">
+          <span class="sr-only">Search surfaces</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Search surfaces" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="filters" id="filters" role="group" aria-label="Filter surfaces"></div>
+        <div class="family-grid" id="family"></div>
+      </section>
+
+      <section class="card controls-col" aria-labelledby="controls-title">
+        <div class="card-head">
+          <h2 id="controls-title">Seed</h2>
+          <span class="meta">drives every surface</span>
+        </div>
+        <div class="controls">
+          <details class="group" open>
+            <summary>Identity</summary>
+            <div class="group-body">
+              <label class="field"><span>Product name</span><input type="text" id="brand" maxlength="28" autocomplete="off" spellcheck="false"></label>
+              <div class="pair">
+                <label class="field"><span>Initials</span><input type="text" id="initials" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                <label class="field"><span>Mark style</span>
+                  <select id="markStyle">
+                    <option value="glyph">Line glyph</option>
+                    <option value="initials">Initials</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field"><span>Glyph</span><select id="glyph"></select></label>
+              <label class="field"><span>Tagline</span><input type="text" id="tagline" maxlength="72" autocomplete="off" spellcheck="false"></label>
+              <label class="field"><span>Organisation</span><input type="text" id="org" maxlength="48" autocomplete="off" spellcheck="false"></label>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Content</summary>
+            <div class="group-body">
+              <label class="field"><span>Version pill</span><input type="text" id="badgeLabel" maxlength="20" autocomplete="off" spellcheck="false"></label>
+              <label class="field"><span>Empty-state headline</span><input type="text" id="appHeadline" maxlength="34" autocomplete="off" spellcheck="false"></label>
+              <label class="field"><span>Empty-state body</span><textarea id="appBody" maxlength="120" spellcheck="false"></textarea></label>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Palette</summary>
+            <div class="group-body">
+              <label class="field"><span>Accent</span>
+                <div class="colour"><input type="color" id="accent" aria-label="Accent colour"><input type="text" id="accent-hex" maxlength="7" spellcheck="false" aria-label="Accent hex"></div>
+              </label>
+              <div class="swatches" id="swatches" role="group" aria-label="Brand accent swatches"></div>
+              <label class="field"><span>Second accent</span>
+                <div class="colour"><input type="color" id="accent2" aria-label="Second accent colour"><input type="text" id="accent2-hex" maxlength="7" spellcheck="false" aria-label="Second accent hex"></div>
+              </label>
+              <div class="pair">
+                <label class="field"><span>Surface</span>
+                  <div class="colour"><input type="color" id="surface" aria-label="Surface colour"><input type="text" id="surface-hex" maxlength="7" spellcheck="false" aria-label="Surface hex"></div>
+                </label>
+                <label class="field"><span>Ink</span>
+                  <div class="colour"><input type="color" id="ink" aria-label="Ink colour"><input type="text" id="ink-hex" maxlength="7" spellcheck="false" aria-label="Ink hex"></div>
+                </label>
+              </div>
+              <div class="presets" id="presets" role="group" aria-label="Looks"></div>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Type</summary>
+            <div class="group-body">
+              <div class="pair">
+                <label class="field"><span>Title face</span>
+                  <select id="titleFont">
+                    <option value="display">SF Pro Display</option>
+                    <option value="text">SF Pro Text</option>
+                    <option value="rounded">SF Pro Rounded</option>
+                    <option value="mono">SF Mono</option>
+                  </select>
+                </label>
+                <label class="field"><span>Secondary face</span>
+                  <select id="subFont">
+                    <option value="text">SF Pro Text</option>
+                    <option value="display">SF Pro Display</option>
+                    <option value="rounded">SF Pro Rounded</option>
+                    <option value="mono">SF Mono</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field"><span>Title weight <output id="weight-out"></output></span><input type="range" id="weight" min="400" max="800" step="50"></label>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Shape &amp; texture</summary>
+            <div class="group-body">
+              <label class="field"><span>Plate radius <output id="radius-out"></output></span><input type="range" id="radius" min="0" max="50" step="0.5"></label>
+              <label class="field"><span>Glyph stroke <output id="stroke-out"></output></span><input type="range" id="stroke" min="0.6" max="2.4" step="0.1"></label>
+              <div class="pair">
+                <label class="field"><span>Texture</span>
+                  <select id="pattern">
+                    <option value="none">None</option>
+                    <option value="dots">Dot matrix</option>
+                    <option value="grid">Grid</option>
+                    <option value="lines">Diagonal</option>
+                    <option value="cross">Crosses</option>
+                    <option value="rings">Rings</option>
+                  </select>
+                </label>
+                <label class="field"><span>Texture strength <output id="patternOpacity-out"></output></span><input type="range" id="patternOpacity" min="0" max="40" step="1"></label>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card handoff-col" aria-labelledby="handoff-title">
+        <div class="card-head">
+          <h2 id="handoff-title">Handoff</h2>
+          <span class="meta">copy straight into the repo</span>
+        </div>
+        <div class="tabs" id="tabs" role="group" aria-label="Handoff snippets"></div>
+        <div class="snippet">
+          <pre><code id="snippet" tabindex="0"></code></pre>
+          <button type="button" class="copy" id="copy-snippet">Copy</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="dock">
+    <div class="shell dock-in">
+      <button type="button" class="btn primary" id="submit">Copy kit JSON</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="download-svg">SVG</button>
+      <select id="scale" aria-label="PNG scale">
+        <option value="1">1×</option>
+        <option value="2" selected>2×</option>
+        <option value="3">3×</option>
+      </select>
+      <button type="button" class="btn" id="download-png">PNG</button>
+      <button type="button" class="btn" id="download-kit">Kit ZIP</button>
+      <p id="status" role="status" aria-live="polite">Ready. Pick a surface, change the seed, export.</p>
+    </div>
+  </div>
+
+  <footer class="shell">
+    <div class="row">
+      <div class="links">
+        <a href="forge2.html">Asset Forge 2</a>
+        <a href="playground-v5.html">Bench v5</a>
+        <a href="../buttons/playground.html">Connection editor</a>
+        <a href="../../ide-mobile-studio.html">Studio</a>
+      </div>
+      <span>Exports are local downloads; nothing is uploaded. Provider names mark compatibility, not endorsement.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* ── basics ─────────────────────────────────────────────── */
+    const $ = (s) => document.querySelector(s);
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+    const slugOf = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'asset';
+    const storeKey = 'html-skills:playground:surface-kit:v1';
+
+    /* ── vocabulary ─────────────────────────────────────────── */
+    const GLYPHS = {
+      code: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m5 6-2 2 2 2m6-4 2 2-2 2m-2-4-2 6"/>',
+      terminal: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m4 5 3 3-3 3m5 0h3"/>',
+      brackets: '<path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/>',
+      cube: '<path d="M8 1.5 14 4.5 8 7.5 2 4.5z"/><path d="M2 4.5v7L8 14.5v-7M14 4.5v7L8 14.5"/>',
+      spark: '<path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z"/>',
+      bolt: '<path d="M9 1.5 3.5 9h4l-1 5.5L12.5 7h-4z"/>',
+      branch: '<circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="5.5" r="1.6"/><path d="M4 5.1v5.8M12 7.1c0 2.6-8 1.6-8 3.8"/>',
+      container: '<path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7z"/><path d="M1.5 4.5 8 8l6.5-3.5M8 8v7"/>',
+      desktop: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="M1 6h14m-11 3 2 2-2 2m4 0h3"/>',
+      shield: '<path d="M8 1.5 13.5 3.5v4.5c0 3.2-2.4 5.6-5.5 6.5-3.1-.9-5.5-3.3-5.5-6.5V3.5z"/>',
+      layers: '<path d="M8 1.5 14.5 5 8 8.5 1.5 5z"/><path d="M1.5 8.5 8 12l6.5-3.5M1.5 11.5 8 15l6.5-3.5"/>',
+      orbit: '<circle cx="8" cy="8" r="2.4"/><path d="M8 1.6c3.5 0 6.4 2.9 6.4 6.4M8 14.4c-3.5 0-6.4-2.9-6.4-6.4"/>'
+    };
+    const GLYPH_NAMES = { code: 'Code window', terminal: 'Terminal', brackets: 'Brackets', cube: 'Cube', spark: 'Spark', bolt: 'Bolt', branch: 'Branch', container: 'Container', desktop: 'Desktop', shield: 'Shield', layers: 'Layers', orbit: 'Orbit' };
+    const FAMILIES = {
+      display: '"SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+      text: '"SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+      rounded: '"SF Pro Rounded", ui-rounded, -apple-system, system-ui, sans-serif',
+      mono: '"SF Mono", ui-monospace, Menlo, monospace'
+    };
+    const PATTERN_NAMES = { none: 'none', dots: 'dot matrix', grid: 'grid', lines: 'diagonal lines', cross: 'crosses', rings: 'rings' };
+    const SWATCHES = [['#38BDF8', 'Azure'], ['#14F1D9', 'Cyan'], ['#34D399', 'Emerald'], ['#FBBF24', 'Amber'], ['#FC6D26', 'Coral'], ['#A855F7', 'Violet'], ['#007ACC', 'Legacy blue'], ['#F4F9FD', 'Ink']];
+
+    const LOOKS = {
+      'Obsidian signal': { accent: '#38BDF8', accent2: '#14F1D9', surface: '#05080E', ink: '#F4F9FD', pattern: 'dots', patternOpacity: 10, radius: 22.37, weight: 650, titleFont: 'display', subFont: 'text', markStyle: 'glyph', stroke: 1.2 },
+      'Paper editorial': { accent: '#007ACC', accent2: '#38BDF8', surface: '#F4F9FD', ink: '#05080E', pattern: 'grid', patternOpacity: 7, radius: 14, weight: 700, titleFont: 'display', subFont: 'text', markStyle: 'initials', stroke: 1.6 },
+      'Coral launch': { accent: '#FC6D26', accent2: '#FBBF24', surface: '#0A0F18', ink: '#F4F9FD', pattern: 'lines', patternOpacity: 16, radius: 26, weight: 800, titleFont: 'display', subFont: 'text', markStyle: 'glyph', stroke: 1.8 },
+      'Emerald terminal': { accent: '#34D399', accent2: '#14F1D9', surface: '#000000', ink: '#F4F9FD', pattern: 'cross', patternOpacity: 14, radius: 8, weight: 600, titleFont: 'mono', subFont: 'mono', markStyle: 'glyph', stroke: 1.4 },
+      'Violet soft': { accent: '#A855F7', accent2: '#38BDF8', surface: '#111926', ink: '#F4F9FD', pattern: 'rings', patternOpacity: 9, radius: 38, weight: 700, titleFont: 'rounded', subFont: 'text', markStyle: 'initials', stroke: 1.5 }
+    };
+
+    const DEFAULTS = {
+      brand: 'iVisualStudio', initials: 'iV', glyph: 'code', tagline: 'Your code. Within reach.',
+      org: 'Groove Labs · YkZ21', badgeLabel: 'v1.0 alpha',
+      appHeadline: 'No workspace yet', appBody: 'Clone a repository or connect an SSH host to start editing.',
+      markStyle: 'glyph', titleFont: 'display', subFont: 'text', weight: 650,
+      radius: 22.37, stroke: 1.2, pattern: 'dots', patternOpacity: 10,
+      accent: '#38BDF8', accent2: '#14F1D9', surface: '#05080E', ink: '#F4F9FD',
+      cropPreview: true, safeZone: false, checker: true
+    };
+
+    const RANGES = { radius: [0, 50], stroke: [0.6, 2.4], patternOpacity: [0, 40], weight: [400, 800] };
+    const ENUMS = {
+      markStyle: ['glyph', 'initials'],
+      glyph: Object.keys(GLYPHS),
+      pattern: ['none', 'dots', 'grid', 'lines', 'cross', 'rings'],
+      titleFont: ['display', 'text', 'rounded', 'mono'],
+      subFont: ['display', 'text', 'rounded', 'mono']
+    };
+    const COLOUR_KEYS = ['accent', 'accent2', 'surface', 'ink'];
+    const TEXT_KEYS = ['brand', 'initials', 'tagline', 'org', 'badgeLabel', 'appHeadline', 'appBody'];
+
+    /* ── the surface map ────────────────────────────────────── */
+    const def = (id, name, group, kind, w, h, extra = {}) => ({ id, name, group, kind, w, h, ...extra });
+    const SURFACES = [
+      def('app-icon', 'App icon', 'icons', 'icon', 1024, 1024, { fullBleed: true, note: 'iOS 1024 · square, opaque, no corners' }),
+      def('maskable', 'Maskable icon', 'icons', 'icon', 512, 512, { fullBleed: true, safeCircle: true, safeDiameter: 0.8, note: 'PWA maskable · 80% safe circle' }),
+      def('adaptive', 'Adaptive foreground', 'icons', 'icon', 432, 432, { fullBleed: true, transparent: true, safeCircle: true, safeDiameter: 66 / 108, markScale: 0.38, note: 'Android 108dp @4x · transparent foreground, 66dp safe region' }),
+      def('icon-round', 'Round icon', 'icons', 'icon', 512, 512, { round: true, note: 'Circle crop · legacy launchers' }),
+      def('favicon', 'Favicon', 'icons', 'icon', 64, 64, { fullBleed: true, note: '64 · shown at 16 and 32' }),
+      def('monogram', 'Monogram', 'icons', 'icon', 512, 512, { note: 'One letterform, no tagline' }),
+      def('avatar', 'Org avatar', 'icons', 'icon', 512, 512, { ring: true, note: 'Ring keeps the mark honest at 40px' }),
+      def('tray', 'Menu bar glyph', 'icons', 'icon', 32, 32, { bare: true, tone: 'ink', markScale: 0.8, note: 'Transparent · template glyph' }),
+
+      def('wordmark', 'Wordmark', 'brand', 'banner', 1000, 240, { showTagline: false, note: 'Name only · no tagline' }),
+      def('lockup', 'Lockup', 'brand', 'banner', 960, 240, { note: 'Mark, name and tagline' }),
+      def('pill', 'Version pill', 'brand', 'pill', 480, 96, { note: 'Changelog and release badge' }),
+      def('email-header', 'Email header', 'brand', 'banner', 600, 200, { note: '600 wide · safe in most clients' }),
+
+      def('repo-banner', 'Repository banner', 'repo', 'banner', 1280, 360, { note: 'README hero · 1280 wide' }),
+      def('docs-header', 'Docs header', 'repo', 'banner', 1280, 400, { note: 'Documentation landing' }),
+      def('repo-social', 'Social preview', 'repo', 'statement', 1280, 640, { window: true, note: 'GitHub settings → social preview' }),
+
+      def('og', 'Open Graph card', 'social', 'statement', 1200, 630, { window: true, note: 'X, Slack, iMessage unfurl' }),
+      def('square', 'Square post', 'social', 'statement', 1080, 1080, { note: '1080² · feed' }),
+      def('story', 'Story', 'social', 'statement', 1080, 1920, { note: 'Keep 250px clear top and bottom' }),
+      def('profile', 'Profile header', 'social', 'banner', 1500, 500, { note: 'Bio header · 1500×500' }),
+
+      def('store', 'App Store shot', 'store', 'statement', 1290, 2796, { window: true, note: '6.9-inch · 1290×2796' }),
+      def('play-feature', 'Play feature', 'store', 'statement', 1024, 500, { window: true, note: 'Play listing feature graphic' }),
+      def('play-icon', 'Play icon', 'store', 'icon', 512, 512, { fullBleed: true, note: 'Play listing icon · 512' }),
+
+      def('launch', 'Launch screen', 'in-app', 'chrome', 1179, 2556, { variant: 'launch', note: 'Mark, no copy, one progress hint' }),
+      def('empty-state', 'Empty state', 'in-app', 'chrome', 640, 640, { variant: 'empty', note: 'Illustration plus one action' }),
+      def('onboarding', 'Onboarding card', 'in-app', 'chrome', 1080, 1350, { variant: 'onboarding', note: 'Three steps, one idea' }),
+      def('tab-icon', 'Tab bar glyph', 'in-app', 'icon', 96, 96, { bare: true, tone: 'ink', markScale: 0.8, note: '24pt at 4× · transparent' }),
+
+      def('wallpaper', 'Desktop wallpaper', 'desktop', 'statement', 1920, 1080, { ghost: true, note: 'Ghost mark · 1920×1080' })
+    ];
+    const GROUPS = [['all', 'All'], ['icons', 'Icons'], ['brand', 'Brand'], ['repo', 'Repo'], ['social', 'Social'], ['store', 'Store'], ['in-app', 'In-app'], ['desktop', 'Desktop']];
+
+    const IOS_SIZES = [1024, 180, 167, 152, 120, 87, 80, 60, 58, 40];
+    const IOS_CONTENTS = {
+      images: [
+        { idiom: 'ios-marketing', scale: '1x', size: '1024x1024', filename: 'AppIcon-1024.png' },
+        { idiom: 'iphone', scale: '2x', size: '20x20', filename: 'AppIcon-40.png' },
+        { idiom: 'iphone', scale: '3x', size: '20x20', filename: 'AppIcon-60.png' },
+        { idiom: 'iphone', scale: '2x', size: '29x29', filename: 'AppIcon-58.png' },
+        { idiom: 'iphone', scale: '3x', size: '29x29', filename: 'AppIcon-87.png' },
+        { idiom: 'iphone', scale: '2x', size: '40x40', filename: 'AppIcon-80.png' },
+        { idiom: 'iphone', scale: '3x', size: '40x40', filename: 'AppIcon-120.png' },
+        { idiom: 'iphone', scale: '2x', size: '60x60', filename: 'AppIcon-120.png' },
+        { idiom: 'iphone', scale: '3x', size: '60x60', filename: 'AppIcon-180.png' },
+        { idiom: 'ipad', scale: '2x', size: '20x20', filename: 'AppIcon-40.png' },
+        { idiom: 'ipad', scale: '2x', size: '29x29', filename: 'AppIcon-58.png' },
+        { idiom: 'ipad', scale: '2x', size: '40x40', filename: 'AppIcon-80.png' },
+        { idiom: 'ipad', scale: '2x', size: '76x76', filename: 'AppIcon-152.png' },
+        { idiom: 'ipad', scale: '2x', size: '83.5x83.5', filename: 'AppIcon-167.png' }
+      ],
+      info: { author: 'xcode', version: 1 }
+    };
+    const WEB_ICONS = [['web/favicon-32.png', 32], ['web/apple-touch-icon.png', 180], ['web/icon-192.png', 192], ['web/icon-512.png', 512]];
+
+    /* ── state ──────────────────────────────────────────────── */
+    let st = loadState();
+    let selectedId = 'repo-banner';
+    let group = 'all';
+    let query = '';
+    let tab = 'brief';
+    let meta = {};
+    let renderTimer = 0;
+    let stageURL = '';
+    const thumbs = new Map();
+
+    function loadState() {
+      return PlaygroundSuite.load(storeKey, (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid seed.');
+        return { ...DEFAULTS, ...sanitise(raw) };
+      }, DEFAULTS);
+    }
+    function sanitise(raw) {
+      const out = {};
+      for (const key of TEXT_KEYS) {
+        if (typeof raw[key] === 'string') out[key] = raw[key].slice(0, 140);
+      }
+      for (const key of COLOUR_KEYS) {
+        if (typeof raw[key] === 'string' && /^#[0-9a-f]{6}$/i.test(raw[key])) out[key] = raw[key].toLowerCase();
+      }
+      for (const [key, [lo, hi]] of Object.entries(RANGES)) {
+        const value = Number(raw[key]);
+        if (Number.isFinite(value)) out[key] = clamp(value, lo, hi);
+      }
+      for (const [key, list] of Object.entries(ENUMS)) {
+        if (list.includes(raw[key])) out[key] = raw[key];
+      }
+      for (const key of ['cropPreview', 'safeZone', 'checker']) {
+        if (typeof raw[key] === 'boolean') out[key] = raw[key];
+      }
+      return out;
+    }
+    function saveState() { PlaygroundSuite.save(storeKey, st); }
+    const current = () => SURFACES.find((s) => s.id === selectedId) || SURFACES[0];
+
+    /* ── text measuring ─────────────────────────────────────── */
+    const measuring = document.createElement('canvas').getContext('2d');
+    function measure(text, px, weight, family) {
+      measuring.font = weight + ' ' + px + 'px ' + (FAMILIES[family] || FAMILIES.text);
+      return measuring.measureText(String(text)).width;
+    }
+    function fit(text, px, weight, family, maxWidth) {
+      const value = String(text || '');
+      if (!value || !maxWidth) return px;
+      const width = measure(value, px, weight, family);
+      return width > maxWidth ? Math.max(6, px * maxWidth / width) : px;
+    }
+    function wrapText(text, px, weight, family, maxWidth, maxLines) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const next = line ? line + ' ' + word : word;
+        if (!line || measure(next, px, weight, family) <= maxWidth) line = next;
+        else { lines.push(line); line = word; }
+      }
+      if (line) lines.push(line);
+      if (lines.length <= maxLines) return lines;
+      const kept = lines.slice(0, maxLines);
+      let last = kept[maxLines - 1];
+      while (last && measure(last + '…', px, weight, family) > maxWidth) last = last.slice(0, -1);
+      kept[maxLines - 1] = last.replace(/[\s.,;:—–-]+$/, '') + '…';
+      return kept;
+    }
+    /* wrap, then shrink uniformly until the widest line fits */
+    function block(text, base, weight, family, maxWidth, maxLines) {
+      let px = Math.max(6, base);
+      let lines = wrapText(text, px, weight, family, maxWidth, maxLines);
+      if (!lines.length) return { lines: [], px, base };
+      for (let i = 0; i < 6; i++) {
+        const widest = Math.max(...lines.map((line) => measure(line, px, weight, family)));
+        if (widest <= maxWidth) break;
+        px = Math.max(6, px * maxWidth / widest);
+        lines = wrapText(text, px, weight, family, maxWidth, maxLines);
+      }
+      return { lines, px, base };
+    }
+    function textEl(x, y, value, o) {
+      const size = Math.max(4, o.size);
+      return '<text x="' + r2(x) + '" y="' + r2(y) + '" fill="' + o.fill + '" font-family="' + esc(FAMILIES[o.family] || FAMILIES.text) + '" font-size="' + r2(size) + '" font-weight="' + (o.weight || 500) + '" text-anchor="' + (o.anchor || 'start') + '"' + (o.opacity !== undefined && o.opacity < 1 ? ' fill-opacity="' + r2(o.opacity) + '"' : '') + '>' + esc(value) + '</text>';
+    }
+    function drawLines(lines, o) {
+      const lineHeight = o.lineH || o.px * 1.15;
+      return lines.map((line, i) => textEl(o.x, o.y + o.px * 0.78 + i * lineHeight, line, o)).join('');
+    }
+    function glyphMark(key, x, y, size, colour, stroke) {
+      const shape = GLYPHS[key] || GLYPHS.code;
+      return '<g transform="translate(' + r2(x) + ' ' + r2(y) + ') scale(' + r2(size / 16) + ')" fill="none" stroke="' + colour + '" stroke-width="' + r2(stroke) + '" stroke-linecap="round" stroke-linejoin="round">' + shape + '</g>';
+    }
+
+    /* ── colour maths ───────────────────────────────────────── */
+    function channel(value) {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+    function luminance(hex) {
+      const v = String(hex).replace('#', '');
+      const full = v.length === 3 ? v.split('').map((c) => c + c).join('') : v;
+      const num = parseInt(full, 16) || 0;
+      return 0.2126 * channel((num >> 16) & 255) + 0.7152 * channel((num >> 8) & 255) + 0.0722 * channel(num & 255);
+    }
+    function contrast(a, b) {
+      const la = luminance(a);
+      const lb = luminance(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    /* ── drawing ────────────────────────────────────────────── */
+    function radiusFor(s) {
+      if (s.fullBleed || s.bare) return 0;
+      const unit = Math.min(s.w, s.h);
+      if (s.kind === 'pill') return s.h / 2;
+      if (s.round) return unit / 2;
+      const raw = unit * st.radius / 100;
+      const cap = s.kind === 'icon' ? unit / 2 : Math.min(40, unit * 0.22);
+      return Math.min(raw, cap);
+    }
+    function patternBody(kind, colour, tile) {
+      switch (kind) {
+        case 'grid': return '<path d="M' + tile + ' 0H0V' + tile + '" fill="none" stroke="' + colour + '" stroke-width="1"/>';
+        case 'dots': return '<circle cx="' + r2(tile * 0.22) + '" cy="' + r2(tile * 0.22) + '" r="' + r2(Math.max(1, tile * 0.05)) + '" fill="' + colour + '"/>';
+        case 'lines': return '<path d="M0 ' + tile + 'L' + tile + ' 0" fill="none" stroke="' + colour + '" stroke-width="1"/>';
+        case 'cross': return '<path d="M' + r2(tile / 2) + ' ' + r2(tile * 0.38) + 'v' + r2(tile * 0.24) + 'M' + r2(tile * 0.38) + ' ' + r2(tile / 2) + 'h' + r2(tile * 0.24) + '" fill="none" stroke="' + colour + '" stroke-width="1.2"/>';
+        case 'rings': return '<circle cx="' + r2(tile / 2) + '" cy="' + r2(tile / 2) + '" r="' + r2(tile * 0.28) + '" fill="none" stroke="' + colour + '" stroke-width="1"/>';
+        default: return '';
+      }
+    }
+    function backdrop(s, o) {
+      const defs = [];
+      const body = [];
+      if (o.transparent) return { defs: '', body: '' };
+      const radius = radiusFor(s);
+      const tile = Math.round(clamp(Math.min(s.w, s.h) / 14, 20, 96));
+      body.push('<rect x="0" y="0" width="' + s.w + '" height="' + s.h + '" rx="' + r2(radius) + '" fill="' + st.surface + '"/>');
+      if (!o.thumb) {
+        defs.push('<linearGradient id="wash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + st.accent + '" stop-opacity="0.10"/><stop offset="1" stop-color="' + st.accent2 + '" stop-opacity="0.02"/></linearGradient>');
+        body.push('<rect x="0" y="0" width="' + s.w + '" height="' + s.h + '" rx="' + r2(radius) + '" fill="url(#wash)"/>');
+      }
+      if (st.pattern !== 'none' && st.patternOpacity > 0 && Math.min(s.w, s.h) >= 96) {
+        defs.push('<pattern id="tex" width="' + tile + '" height="' + tile + '" patternUnits="userSpaceOnUse">' + patternBody(st.pattern, st.accent, tile) + '</pattern>');
+        body.push('<rect x="0" y="0" width="' + s.w + '" height="' + s.h + '" rx="' + r2(radius) + '" fill="url(#tex)" opacity="' + r2(st.patternOpacity / 100) + '"/>');
+      }
+      if (o.glow && !o.thumb) {
+        defs.push('<radialGradient id="glow"><stop offset="0" stop-color="' + st.accent + '" stop-opacity="0.24"/><stop offset="1" stop-color="' + st.accent + '" stop-opacity="0"/></radialGradient>');
+        body.push('<circle cx="' + r2(o.glow.x) + '" cy="' + r2(o.glow.y) + '" r="' + r2(o.glow.r) + '" fill="url(#glow)"/>');
+      }
+      return { defs: defs.join(''), body: body.join('') };
+    }
+    function svgDoc(s, o) {
+      const label = s.name + ' for ' + st.brand;
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s.w + '" height="' + s.h + '" viewBox="0 0 ' + s.w + ' ' + s.h + '" role="img" aria-label="' + esc(label) + '"><title>' + esc(label) + '</title>' + (o.defs ? '<defs>' + o.defs + '</defs>' : '') + o.body + '</svg>';
+    }
+
+    function iconArt(s, o) {
+      const side = Math.min(s.w, s.h);
+      const parts = [];
+      const bd = backdrop(s, { transparent: !!s.bare || !!s.transparent, thumb: o.thumb, glow: !s.bare && !s.transparent && side >= 192 ? { x: s.w / 2, y: s.h / 2, r: side * 0.58 } : null });
+      parts.push(bd.body);
+      if (!s.bare && side >= 192) {
+        const inset = side * 0.035;
+        parts.push('<rect x="' + r2(inset) + '" y="' + r2(inset) + '" width="' + r2(s.w - inset * 2) + '" height="' + r2(s.h - inset * 2) + '" rx="' + r2(Math.max(0, radiusFor(s) - inset)) + '" fill="none" stroke="' + st.ink + '" stroke-opacity="0.08"/>');
+      }
+      if (s.ring) {
+        parts.push('<circle cx="' + r2(s.w / 2) + '" cy="' + r2(s.h / 2) + '" r="' + r2(side * 0.4) + '" fill="none" stroke="' + st.accent + '" stroke-opacity="0.28" stroke-width="' + r2(Math.max(1, side * 0.006)) + '" stroke-dasharray="' + r2(side * 0.018) + ' ' + r2(side * 0.026) + '"/>');
+      }
+      if (s.safeCircle && st.safeZone) {
+        parts.push('<circle cx="' + r2(s.w / 2) + '" cy="' + r2(s.h / 2) + '" r="' + r2(side * s.safeDiameter / 2) + '" fill="none" stroke="' + st.ink + '" stroke-opacity="0.55" stroke-width="' + r2(Math.max(1, side * 0.004)) + '" stroke-dasharray="' + r2(side * 0.012) + ' ' + r2(side * 0.012) + '"/>');
+      }
+      const scale = s.markScale || 0.44;
+      const colour = s.tone === 'ink' ? st.ink : st.accent;
+      const size = side * scale;
+      let markWidth = size;
+      if (st.markStyle === 'initials') {
+        const initials = (st.initials || 'iV').trim() || 'iV';
+        const px = fit(initials, side * 0.42, 700, st.titleFont, side * 0.74);
+        markWidth = measure(initials, px, 700, st.titleFont);
+        parts.push(textEl(s.w / 2, s.h / 2 + px * 0.355, initials, { size: px, weight: 700, family: st.titleFont, fill: colour, anchor: 'middle' }));
+      } else {
+        parts.push(glyphMark(st.glyph, (s.w - size) / 2, (s.h - size) / 2, size, colour, st.stroke));
+      }
+      const markHeight = st.markStyle === 'initials' ? side * 0.46 : size * (1 + st.stroke / 16);
+      const bound = Math.hypot(markWidth, markHeight) / side * 100;
+      return { body: parts.join(''), defs: bd.defs, meta: { markFrac: bound, fitted: 1 } };
+    }
+
+    function bannerArt(s, o) {
+      const w = s.w;
+      const h = s.h;
+      const pad = Math.round(Math.min(w, h) * 0.115);
+      const showMark = s.showMark !== false;
+      const markSize = h * 0.4;
+      const gap = h * 0.16;
+      const textX = pad + (showMark ? markSize + gap : 0);
+      const maxW = w - textX - pad;
+      const hasTag = s.showTagline !== false && st.tagline.trim().length > 0;
+      const base = hasTag ? h * 0.3 : h * 0.46;
+      const title = block(st.brand, base, st.weight, st.titleFont, maxW, 2);
+      const sub = hasTag ? block(st.tagline, Math.min(title.px * 0.36, h * 0.13), 500, st.subFont, maxW, 2) : { lines: [], px: 0 };
+      const gapTS = title.px * 0.2;
+      const blockH = title.lines.length * title.px * 1.12 + (sub.lines.length ? gapTS + sub.lines.length * sub.px * 1.3 : 0);
+      const top = (h - blockH) / 2;
+      const bd = backdrop(s, { thumb: o.thumb, glow: showMark ? { x: pad + markSize / 2, y: h / 2, r: markSize * 2.6 } : null });
+      const parts = [bd.body];
+      if (showMark) parts.push(glyphMark(st.glyph, pad, (h - markSize) / 2, markSize, st.accent, st.stroke));
+      let y = top;
+      parts.push(drawLines(title.lines, { x: textX, y, px: title.px, weight: st.weight, family: st.titleFont, fill: st.ink, lineH: title.px * 1.12 }));
+      y += title.lines.length * title.px * 1.12;
+      if (sub.lines.length) {
+        y += gapTS;
+        parts.push(drawLines(sub.lines, { x: textX, y, px: sub.px, weight: 500, family: st.subFont, fill: st.ink, opacity: 0.72, lineH: sub.px * 1.3 }));
+        y += sub.lines.length * sub.px * 1.3;
+        if (h >= 140) parts.push('<rect x="' + r2(textX) + '" y="' + r2(y + sub.px * 0.55) + '" width="' + r2(Math.min(72, h * 0.26)) + '" height="' + r2(Math.max(2, h * 0.012)) + '" rx="1" fill="' + st.accent + '"/>');
+      }
+      return { body: parts.join(''), defs: bd.defs, meta: { fitted: title.px / base } };
+    }
+
+    function fauxWindow(x, y, ww, wh) {
+      const radius = Math.min(ww, wh) * 0.055;
+      const bar = Math.max(10, wh * 0.08);
+      const inset = ww * 0.07;
+      const parts = [
+        '<rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(ww) + '" height="' + r2(wh) + '" rx="' + r2(radius) + '" fill="' + st.surface + '" fill-opacity="0.74" stroke="' + st.ink + '" stroke-opacity="0.16"/>',
+        '<path d="M' + r2(x) + ' ' + r2(y + bar) + 'h' + r2(ww) + '" stroke="' + st.ink + '" stroke-opacity="0.12"/>'
+      ];
+      for (let i = 0; i < 3; i++) {
+        parts.push('<circle cx="' + r2(x + inset * 0.55 + i * bar * 0.42) + '" cy="' + r2(y + bar / 2) + '" r="' + r2(Math.max(1.5, bar * 0.085)) + '" fill="' + (i === 0 ? st.accent : st.ink) + '" fill-opacity="' + (i === 0 ? 0.85 : 0.24) + '"/>');
+      }
+      const widths = [0.62, 0.42, 0.74, 0.34, 0.56, 0.28];
+      const lineH = Math.max(2.5, wh * 0.024);
+      let ly = y + bar + wh * 0.11;
+      widths.forEach((frac, i) => {
+        parts.push('<rect x="' + r2(x + inset) + '" y="' + r2(ly) + '" width="' + r2((ww - inset * 2) * frac) + '" height="' + r2(lineH) + '" rx="' + r2(lineH / 2) + '" fill="' + (i === 2 ? st.accent : st.ink) + '" fill-opacity="' + (i === 2 ? 0.6 : 0.18) + '"/>');
+        ly += lineH * 2.15;
+      });
+      return parts.join('');
+    }
+
+    function statementArt(s, o) {
+      const w = s.w;
+      const h = s.h;
+      const m = Math.min(w, h);
+      const portrait = h / w >= 1.25;
+      const landscape = w / h >= 1.3;
+      const pad = Math.round(m * 0.095);
+      const twoCol = !!s.window && landscape;
+      const bd = backdrop(s, { thumb: o.thumb, glow: o.thumb ? null : { x: twoCol ? w * 0.74 : w / 2, y: h * 0.42, r: m * 0.85 } });
+      const parts = [bd.body];
+      if (s.ghost) parts.push('<g opacity="0.06">' + glyphMark(st.glyph, w - m * 0.84, h - m * 0.5, m * 0.94, st.accent, st.stroke) + '</g>');
+      const colW = twoCol ? w * 0.44 : w - pad * 2;
+      const colX = twoCol ? pad : w / 2;
+      const anchor = twoCol ? 'start' : 'middle';
+      const base = twoCol ? w * 0.052 : m * (s.ghost ? 0.075 : 0.105);
+      const title = block(st.brand, base, st.weight, st.titleFont, colW, twoCol ? 2 : 3);
+      const sub = st.tagline.trim() ? block(st.tagline, title.px * 0.4, 500, st.subFont, colW, 2) : { lines: [], px: 0 };
+      const org = st.org.trim() ? block(st.org, Math.max(10, title.px * 0.24), 500, 'mono', colW, 1) : { lines: [], px: 0 };
+      const showMark = s.showMark !== false && !s.ghost;
+      const markSize = showMark ? Math.min(title.px * 1.2, m * 0.15) : 0;
+      const gapMark = markSize * 0.5;
+      const gapSub = title.px * 0.32;
+      const gapOrg = title.px * 0.5;
+      const titleLH = title.px * 1.12;
+      const subLH = sub.px * 1.3;
+      const totalH = (showMark ? markSize + gapMark : 0) + title.lines.length * titleLH + (sub.lines.length ? gapSub + sub.lines.length * subLH : 0) + (org.lines.length ? gapOrg + org.px : 0);
+      let y = portrait || s.ghost ? h * 0.16 : (h - totalH) / 2;
+      if (s.ghost) y = (h - totalH) / 2;
+      if (showMark) {
+        parts.push(glyphMark(st.glyph, colX - markSize / 2, y, markSize, st.accent, st.stroke));
+        y += markSize + gapMark;
+      }
+      parts.push(drawLines(title.lines, { x: colX, y, px: title.px, weight: st.weight, family: st.titleFont, fill: st.ink, anchor, lineH: titleLH }));
+      y += title.lines.length * titleLH;
+      if (sub.lines.length) {
+        y += gapSub;
+        parts.push(drawLines(sub.lines, { x: colX, y, px: sub.px, weight: 500, family: st.subFont, fill: st.ink, anchor, opacity: 0.72, lineH: subLH }));
+        y += sub.lines.length * subLH;
+      }
+      if (org.lines.length) {
+        y += gapOrg;
+        parts.push(drawLines(org.lines, { x: colX, y, px: org.px, weight: 500, family: 'mono', fill: st.accent, anchor, lineH: org.px * 1.2 }));
+        y += org.px;
+      }
+      if (s.window) {
+        if (twoCol) {
+          const ww = w * 0.4;
+          const wh = Math.min(h * 0.66, ww * 0.74);
+          parts.push(fauxWindow(w * 0.55, (h - wh) / 2, ww, wh));
+        } else {
+          const ww = w * 0.74;
+          const top = y + m * 0.07;
+          const wh = Math.max(m * 0.18, Math.min(h * 0.42, h - top - m * 0.07));
+          if (wh > m * 0.12) parts.push(fauxWindow((w - ww) / 2, top, ww, wh));
+        }
+      }
+      return { body: parts.join(''), defs: bd.defs, meta: { fitted: title.px / base } };
+    }
+
+    function pillArt(s, o) {
+      const w = s.w;
+      const h = s.h;
+      const bd = backdrop(s, { thumb: o.thumb, glow: null });
+      const parts = [bd.body];
+      const pad = h * 0.34;
+      const dot = Math.max(3, h * 0.085);
+      const label = block(st.badgeLabel || st.brand, h * 0.33, 650, st.titleFont, w * 0.56, 1);
+      const suffix = '· iOS';
+      const suffixSize = h * 0.24;
+      parts.push('<circle cx="' + r2(pad + dot) + '" cy="' + r2(h / 2) + '" r="' + r2(dot) + '" fill="' + st.accent + '"/>');
+      parts.push(textEl(pad + dot * 2 + h * 0.12, h / 2 + label.px * 0.355, label.lines[0] || '', { size: label.px, weight: 650, family: st.titleFont, fill: st.ink }));
+      const labelWidth = measure(label.lines[0] || '', label.px, 650, st.titleFont);
+      parts.push(textEl(pad + dot * 2 + h * 0.12 + labelWidth + h * 0.1, h / 2 + suffixSize * 0.355, suffix, { size: suffixSize, weight: 500, family: 'mono', fill: st.ink, opacity: 0.62 }));
+      parts.push('<rect x="0.5" y="0.5" width="' + (w - 1) + '" height="' + (h - 1) + '" rx="' + r2(h / 2) + '" fill="none" stroke="' + st.accent + '" stroke-opacity="0.38"/>');
+      return { body: parts.join(''), defs: bd.defs, meta: { fitted: label.px / (h * 0.33) } };
+    }
+
+    function chromeArt(s, o) {
+      const w = s.w;
+      const h = s.h;
+      const m = Math.min(w, h);
+      const bd = backdrop(s, { thumb: o.thumb, glow: { x: w / 2, y: h * 0.42, r: m * 0.7 } });
+      const parts = [bd.body];
+      if (s.variant === 'launch') {
+        const size = m * 0.24;
+        parts.push(glyphMark(st.glyph, (w - size) / 2, h * 0.42 - size / 2, size, st.accent, st.stroke));
+        const px = m * 0.045;
+        parts.push(textEl(w / 2, h * 0.42 + size * 0.72 + px, st.brand, { size: px, weight: 600, family: st.titleFont, fill: st.ink, anchor: 'middle', opacity: 0.8 }));
+        const trackW = w * 0.34;
+        const trackH = Math.max(2, m * 0.006);
+        parts.push('<rect x="' + r2((w - trackW) / 2) + '" y="' + r2(h * 0.86) + '" width="' + r2(trackW) + '" height="' + r2(trackH) + '" rx="' + r2(trackH / 2) + '" fill="' + st.ink + '" fill-opacity="0.12"/>');
+        parts.push('<rect x="' + r2((w - trackW) / 2) + '" y="' + r2(h * 0.86) + '" width="' + r2(trackW * 0.38) + '" height="' + r2(trackH) + '" rx="' + r2(trackH / 2) + '" fill="' + st.accent + '"/>');
+      } else if (s.variant === 'empty') {
+        const ring = m * 0.15;
+        parts.push('<circle cx="' + r2(w / 2) + '" cy="' + r2(h * 0.29) + '" r="' + r2(ring) + '" fill="' + st.accent + '" fill-opacity="0.06" stroke="' + st.accent + '" stroke-opacity="0.32" stroke-width="' + r2(Math.max(1, m * 0.005)) + '" stroke-dasharray="' + r2(m * 0.018) + ' ' + r2(m * 0.016) + '"/>');
+        parts.push(glyphMark(st.glyph, w / 2 - ring * 0.4, h * 0.29 - ring * 0.4, ring * 0.8, st.accent, st.stroke));
+        const title = block(st.appHeadline, m * 0.068, st.weight, st.titleFont, w * 0.78, 2);
+        const body = block(st.appBody, m * 0.038, 500, st.subFont, w * 0.7, 3);
+        let y = h * 0.52;
+        parts.push(drawLines(title.lines, { x: w / 2, y, px: title.px, weight: st.weight, family: st.titleFont, fill: st.ink, anchor: 'middle', lineH: title.px * 1.16 }));
+        y += title.lines.length * title.px * 1.16 + m * 0.035;
+        parts.push(drawLines(body.lines, { x: w / 2, y, px: body.px, weight: 500, family: st.subFont, fill: st.ink, anchor: 'middle', opacity: 0.66, lineH: body.px * 1.35 }));
+        const ctaW = w * 0.52;
+        const ctaH = m * 0.105;
+        const ctaY = h * 0.83;
+        parts.push('<rect x="' + r2((w - ctaW) / 2) + '" y="' + r2(ctaY) + '" width="' + r2(ctaW) + '" height="' + r2(ctaH) + '" rx="' + r2(ctaH / 2) + '" fill="' + st.accent + '"/>');
+        parts.push(textEl(w / 2, ctaY + ctaH / 2 + m * 0.019, 'Clone a repository', { size: m * 0.032, weight: 650, family: st.titleFont, fill: st.surface, anchor: 'middle' }));
+      } else {
+        const pad = w * 0.09;
+        const size = m * 0.075;
+        parts.push(glyphMark(st.glyph, pad, pad, size, st.accent, st.stroke));
+        const title = block(st.appHeadline, m * 0.078, st.weight, st.titleFont, w - pad * 2, 2);
+        const body = block(st.appBody, m * 0.034, 500, st.subFont, w - pad * 2, 3);
+        let y = pad + size + m * 0.06;
+        parts.push(drawLines(title.lines, { x: pad, y, px: title.px, weight: st.weight, family: st.titleFont, fill: st.ink, lineH: title.px * 1.14 }));
+        y += title.lines.length * title.px * 1.14 + m * 0.025;
+        parts.push(drawLines(body.lines, { x: pad, y, px: body.px, weight: 500, family: st.subFont, fill: st.ink, opacity: 0.66, lineH: body.px * 1.35 }));
+        const steps = ['Connect a workspace', 'Edit with the coding bar', 'Commit and push'];
+        const rowH = h * 0.108;
+        let rowY = h * 0.55;
+        steps.forEach((label, i) => {
+          const cy = rowY + rowH * i;
+          parts.push('<rect x="' + r2(pad) + '" y="' + r2(cy) + '" width="' + r2(w - pad * 2) + '" height="' + r2(rowH * 0.82) + '" rx="' + r2(m * 0.018) + '" fill="' + st.ink + '" fill-opacity="0.05" stroke="' + st.ink + '" stroke-opacity="0.1"/>');
+          const r = m * 0.028;
+          parts.push('<circle cx="' + r2(pad + m * 0.045) + '" cy="' + r2(cy + rowH * 0.41) + '" r="' + r2(r) + '" fill="' + st.accent + '" fill-opacity="0.16" stroke="' + st.accent + '" stroke-opacity="0.4"/>');
+          parts.push(textEl(pad + m * 0.045, cy + rowH * 0.41 + m * 0.0115, String(i + 1), { size: m * 0.028, weight: 650, family: 'mono', fill: st.accent, anchor: 'middle' }));
+          parts.push(textEl(pad + m * 0.09, cy + rowH * 0.41 + m * 0.012, label, { size: m * 0.034, weight: 550, family: st.subFont, fill: st.ink }));
+        });
+        const ctaW = w * 0.68;
+        const ctaH = h * 0.062;
+        const ctaY = h * 0.9;
+        parts.push('<rect x="' + r2((w - ctaW) / 2) + '" y="' + r2(ctaY) + '" width="' + r2(ctaW) + '" height="' + r2(ctaH) + '" rx="' + r2(ctaH / 2) + '" fill="' + st.accent + '"/>');
+        parts.push(textEl(w / 2, ctaY + ctaH / 2 + m * 0.0115, 'Get started', { size: m * 0.03, weight: 650, family: st.titleFont, fill: st.surface, anchor: 'middle' }));
+      }
+      return { body: parts.join(''), defs: bd.defs, meta: { fitted: 1 } };
+    }
+
+    function artFor(s, o) {
+      if (s.kind === 'icon') return iconArt(s, o);
+      if (s.kind === 'banner') return bannerArt(s, o);
+      if (s.kind === 'pill') return pillArt(s, o);
+      if (s.kind === 'chrome') return chromeArt(s, o);
+      return statementArt(s, o);
+    }
+    function renderSurface(s, thumb) {
+      const art = artFor(s, { thumb: !!thumb });
+      return { svg: svgDoc(s, art), meta: art.meta || {} };
+    }
+    const dataURI = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+    /* ── checks ─────────────────────────────────────────────── */
+    function checksFor(s) {
+      const inkC = contrast(st.ink, st.surface);
+      const accC = contrast(st.accent, st.surface);
+      const out = [];
+      if (s.kind === 'icon') {
+        const markC = s.tone === 'ink' ? inkC : accC;
+        out.push({ label: 'Mark contrast', value: markC.toFixed(1) + ':1', state: markC >= 3 ? 'pass' : 'warn', note: 'graphics need 3:1' });
+        const strokePx = st.stroke * (s.markScale || 0.44) * 2;
+        out.push({ label: 'Stroke at 32px', value: strokePx.toFixed(1) + 'px', state: strokePx >= 0.75 ? 'pass' : 'warn', note: 'under 0.75px hairlines fill in' });
+        if (s.safeCircle) {
+          const frac = meta.markFrac || 0;
+          const safe = s.safeDiameter * 100;
+          out.push({ label: 'Safe zone', value: Math.round(frac) + '% / ' + Math.round(safe) + '%', state: frac <= safe ? 'pass' : 'fail', note: 'conservative mark bound; inspect the platform crop' });
+        } else {
+          out.push({ label: 'Text contrast', value: inkC.toFixed(1) + ':1', state: inkC >= 4.5 ? 'pass' : 'warn', note: 'name and labels' });
+        }
+      } else {
+        out.push({ label: 'Text contrast', value: inkC.toFixed(1) + ':1', state: inkC >= 4.5 ? 'pass' : inkC >= 3 ? 'warn' : 'fail', note: 'AA body text needs 4.5:1' });
+        out.push({ label: 'Accent contrast', value: accC.toFixed(1) + ':1', state: accC >= 3 ? 'pass' : 'warn', note: 'rules, dots and outlines' });
+        const ratio = meta.fitted === undefined ? 1 : meta.fitted;
+        out.push({ label: 'Copy fits', value: Math.round(ratio * 100) + '%', state: ratio >= 0.8 ? 'pass' : 'warn', note: 'scaled to stay inside the canvas' });
+      }
+      return out;
+    }
+
+    /* ── brief and snippets ─────────────────────────────────── */
+    const listCopy = () => SURFACES.map((s) => s.name).join(' · ');
+    function briefText() {
+      const parts = [];
+      parts.push('Build the ' + st.brand + ' surface kit from one seed.');
+      parts.push('');
+      parts.push('Mark: ' + (st.markStyle === 'initials' ? 'the initials "' + st.initials + '"' : GLYPH_NAMES[st.glyph].toLowerCase() + ' line glyph') + ', ' + st.stroke + 'u stroke, ' + st.accent + ' on ' + st.surface + ', ' + st.patternOpacity + '% ' + PATTERN_NAMES[st.pattern] + ' texture, ' + st.radius + '% plate radius.');
+      parts.push('Type: ' + { display: 'SF Pro Display', text: 'SF Pro Text', rounded: 'SF Pro Rounded', mono: 'SF Mono' }[st.titleFont] + ' at ' + st.weight + ' for titles; ' + { display: 'SF Pro Display', text: 'SF Pro Text', rounded: 'SF Pro Rounded', mono: 'SF Mono' }[st.subFont] + ' for secondary lines.');
+      parts.push('Copy: "' + st.brand + '" / "' + st.tagline + '" / "' + st.org + '".');
+      parts.push('');
+      parts.push('Surfaces (' + SURFACES.length + '): ' + listCopy() + '.');
+      parts.push('');
+      parts.push('Rules: the 1024 app icon is square, full-bleed and opaque (the platform applies its own corners); maskable and adaptive icons keep the mark inside the 66% safe circle; the menu-bar and tab glyphs are transparent template art; the store shot and Open Graph cards carry a neutral window mock rather than a screenshot.');
+      parts.push('');
+      parts.push('Deliver: SVG for every surface, PNG at 1×/2×/3×, a complete iOS AppIcon set with Contents.json, web icons and manifest, the head, README and Xcode snippets, and this brief.');
+      return parts.join('\n');
+    }
+    function headSnippet() {
+      return [
+        '<!-- Paste into the site root document; keep the kit folders as unzipped. -->',
+        '<link rel="icon" href="web/favicon-32.png" sizes="32x32">',
+        '<link rel="apple-touch-icon" href="web/apple-touch-icon.png">',
+        '<link rel="manifest" href="web/manifest.webmanifest">',
+        '<meta name="theme-color" content="' + esc(st.surface) + '">',
+        '<!-- Replace the example origin below with your public HTTPS site URL. -->',
+        '<meta property="og:image" content="https://your-site.example/web/og.png">',
+        '<meta property="og:title" content="' + esc(st.brand) + '">',
+        '<meta property="og:description" content="' + esc(st.tagline) + '">',
+        '<meta name="twitter:card" content="summary_large_image">'
+      ].join('\n');
+    }
+    function manifestSnippet() {
+      return JSON.stringify({
+        name: st.brand,
+        short_name: (st.initials || st.brand).slice(0, 12),
+        description: st.tagline,
+        start_url: '../',
+        scope: '../',
+        display: 'standalone',
+        background_color: st.surface,
+        theme_color: st.surface,
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      }, null, 2) + '\n';
+    }
+    const xcodeSnippet = () => JSON.stringify(IOS_CONTENTS, null, 2) + '\n';
+    function readmeSnippet() {
+      return [
+        '<img alt="' + esc(st.brand + ' — ' + st.tagline) + '" src="svg/repo-banner.svg" width="1280">',
+        '',
+        '<!-- Dark and light twins: rerun the playground with the Paper look and',
+        '     wrap the two files in <picture> with prefers-color-scheme. -->',
+        '<!-- GitHub: Repository → Settings → Social preview → upload the',
+        '     1280×640 card drawn from the Social preview surface. -->'
+      ].join('\n');
+    }
+    const TAB_LABELS = [['brief', 'Brief'], ['head', 'HTML head'], ['manifest', 'Manifest'], ['xcode', 'Xcode'], ['readme', 'README']];
+    function snippetText() {
+      if (tab === 'head') return headSnippet();
+      if (tab === 'manifest') return manifestSnippet();
+      if (tab === 'xcode') return xcodeSnippet();
+      if (tab === 'readme') return readmeSnippet();
+      return briefText();
+    }
+
+    /* ── rendering ──────────────────────────────────────────── */
+    function queueRender() {
+      if (renderTimer) clearTimeout(renderTimer);
+      renderTimer = setTimeout(render, 90);
+    }
+
+    function render() {
+      renderTimer = 0;
+      const s = current();
+      const result = renderSurface(s);
+      const next = dataURI(result.svg);
+      meta = result.meta || {};
+      $('#preview').src = next;
+      $('#preview').alt = s.name + ' for ' + st.brand;
+      $('#stage').dataset.checker = st.checker ? 'on' : 'off';
+      $('#stage-meta').textContent = s.group + ' · ' + s.kind;
+      $('#dims').textContent = s.w + ' × ' + s.h + ' · ' + s.note;
+      $('#preview').style.borderRadius = s.fullBleed && st.cropPreview ? (s.id === 'adaptive' ? '50%' : '22.37%') : '';
+      const small = Math.min(s.w, s.h) < 160;
+      $('#preview').style.height = small ? '112px' : '';
+      $('#preview').style.width = small ? 'auto' : '';
+      $('#preview').style.maxHeight = s.id === 'tray' || s.id === 'tab-icon' ? '112px' : '';
+      renderChecks(s);
+      renderLadder(s);
+      renderFamily();
+      renderTabs();
+    }
+
+    function renderChecks(s) {
+      const host = $('#checks');
+      host.replaceChildren();
+      const list = checksFor(s);
+      const worst = list.some((c) => c.state === 'fail') ? 'fail' : list.some((c) => c.state === 'warn') ? 'warn' : 'pass';
+      for (const check of list) {
+        const row = document.createElement('p');
+        row.className = 'check';
+        row.dataset.state = check.state;
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('b');
+        name.textContent = check.label;
+        const value = document.createElement('span');
+        value.className = 'val';
+        value.textContent = check.value;
+        const note = document.createElement('span');
+        note.className = 'note';
+        note.textContent = check.note;
+        row.append(dot, name, value, note);
+        host.append(row);
+      }
+      const summary = $('#surface-count');
+      summary.textContent = SURFACES.length + ' surfaces · ' + (worst === 'pass' ? 'checks pass' : worst === 'warn' ? '1 warning' : 'needs attention');
+      summary.dataset.state = worst;
+    }
+
+    function renderLadder(s) {
+      const host = $('#ladder');
+      host.replaceChildren();
+      if (s.kind !== 'icon') {
+        host.hidden = true;
+        return;
+      }
+      host.hidden = false;
+      const svg = dataURI(renderSurface(s, true).svg);
+      const widths = s.bare ? [24, 32, 48] : [16, 32, 64, 128];
+      for (const width of widths) {
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = svg;
+        img.width = width;
+        img.height = width;
+        img.alt = '';
+        const caption = document.createElement('figcaption');
+        caption.textContent = width + 'px';
+        figure.append(img, caption);
+        host.append(figure);
+      }
+      const note = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = 'legibility';
+      note.append(caption);
+      host.append(note);
+    }
+
+    function renderFamily() {
+      const host = $('#family');
+      const term = query.trim().toLowerCase();
+      let shown = 0;
+      for (const s of SURFACES) {
+        const tile = thumbs.get(s.id);
+        if (!tile) continue;
+        const matchGroup = group === 'all' || s.group === group;
+        const matchQuery = !term || (s.name + ' ' + s.note + ' ' + s.group).toLowerCase().includes(term);
+        const visible = matchGroup && matchQuery;
+        tile.el.hidden = !visible;
+        if (!visible) continue;
+        shown++;
+        tile.el.setAttribute('aria-pressed', String(s.id === selectedId));
+        tile.img.src = dataURI(renderSurface(s, true).svg);
+      }
+      $('#family-count').textContent = shown + ' of ' + SURFACES.length;
+      let empty = host.querySelector('.empty-note');
+      if (!shown) {
+        if (!empty) {
+          empty = document.createElement('p');
+          empty.className = 'empty-note';
+          empty.textContent = 'No surface matches that filter.';
+          host.append(empty);
+        }
+        empty.hidden = false;
+      } else if (empty) {
+        empty.hidden = true;
+      }
+    }
+
+    function renderTabs() {
+      const host = $('#tabs');
+      for (const button of host.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+      }
+      $('#snippet').textContent = snippetText();
+    }
+
+    /* ── building the UI ────────────────────────────────────── */
+    function buildFamily() {
+      const host = $('#family');
+      host.replaceChildren();
+      for (const s of SURFACES) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tile';
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', 'Edit ' + s.name + ' (' + s.w + ' by ' + s.h + ')');
+        const thumb = document.createElement('span');
+        thumb.className = 'thumb';
+        const img = document.createElement('img');
+        img.alt = '';
+        thumb.append(img);
+        const strong = document.createElement('strong');
+        strong.textContent = s.name;
+        const small = document.createElement('small');
+        small.textContent = s.w + '×' + s.h;
+        button.append(thumb, strong, small);
+        button.addEventListener('click', () => {
+          selectedId = s.id;
+          render();
+          setStatus('Editing ' + s.name + '.');
+        });
+        host.append(button);
+        thumbs.set(s.id, { el: button, img });
+      }
+    }
+
+    function buildFilters() {
+      const host = $('#filters');
+      for (const [key, label] of GROUPS) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'filter';
+        button.textContent = label;
+        button.setAttribute('aria-pressed', String(key === group));
+        button.addEventListener('click', () => {
+          group = key;
+          for (const other of host.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === button));
+          renderFamily();
+        });
+        host.append(button);
+      }
+    }
+
+    function buildTabs() {
+      const host = $('#tabs');
+      for (const [key, label] of TAB_LABELS) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tab';
+        button.dataset.tab = key;
+        button.textContent = label;
+        button.setAttribute('aria-pressed', String(key === tab));
+        button.addEventListener('click', () => {
+          tab = key;
+          renderTabs();
+        });
+        host.append(button);
+      }
+    }
+
+    function buildPresets() {
+      const host = $('#presets');
+      for (const [name, look] of Object.entries(LOOKS)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'preset';
+        button.textContent = name;
+        button.addEventListener('click', () => {
+          Object.assign(st, look);
+          syncControls();
+          saveState();
+          render();
+          setStatus('Look: ' + name + '.');
+        });
+        host.append(button);
+      }
+    }
+
+    function buildSwatches() {
+      const host = $('#swatches');
+      for (const [hex, name] of SWATCHES) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'swatch';
+        button.style.background = hex;
+        button.setAttribute('aria-label', name + ' ' + hex);
+        button.setAttribute('aria-pressed', String(st.accent.toLowerCase() === hex.toLowerCase()));
+        button.addEventListener('click', () => {
+          st.accent = hex;
+          syncControls();
+          saveState();
+          render();
+        });
+        host.append(button);
+      }
+    }
+
+    function syncControls() {
+      $('#brand').value = st.brand;
+      $('#initials').value = st.initials;
+      $('#glyph').value = st.glyph;
+      $('#markStyle').value = st.markStyle;
+      $('#tagline').value = st.tagline;
+      $('#org').value = st.org;
+      $('#badgeLabel').value = st.badgeLabel;
+      $('#appHeadline').value = st.appHeadline;
+      $('#appBody').value = st.appBody;
+      $('#titleFont').value = st.titleFont;
+      $('#subFont').value = st.subFont;
+      $('#pattern').value = st.pattern;
+      for (const key of COLOUR_KEYS) {
+        $('#' + key).value = st[key];
+        $('#' + key + '-hex').value = st[key].toUpperCase();
+      }
+      $('#weight').value = String(st.weight);
+      $('#radius').value = String(st.radius);
+      $('#stroke').value = String(st.stroke);
+      $('#patternOpacity').value = String(st.patternOpacity);
+      $('#weight-out').textContent = String(st.weight);
+      $('#radius-out').textContent = st.radius + '%';
+      $('#stroke-out').textContent = st.stroke.toFixed(1) + 'u';
+      $('#patternOpacity-out').textContent = st.patternOpacity + '%';
+      $('#tog-crop').setAttribute('aria-pressed', String(st.cropPreview));
+      $('#tog-safe').setAttribute('aria-pressed', String(st.safeZone));
+      $('#tog-checker').setAttribute('aria-pressed', String(st.checker));
+      for (const button of $('#swatches').querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.getAttribute('aria-label').toLowerCase().includes(st.accent.toLowerCase())));
+      }
+    }
+
+    function wire() {
+      const text = (id, key) => $('#' + id).addEventListener('input', (event) => {
+        st[key] = event.target.value;
+        saveState();
+        queueRender();
+      });
+      text('brand', 'brand');
+      text('initials', 'initials');
+      text('tagline', 'tagline');
+      text('org', 'org');
+      text('badgeLabel', 'badgeLabel');
+      text('appHeadline', 'appHeadline');
+      text('appBody', 'appBody');
+
+      $('#' + 'glyph').addEventListener('change', (event) => { st.glyph = event.target.value; saveState(); render(); });
+      $('#markStyle').addEventListener('change', (event) => { st.markStyle = event.target.value; saveState(); render(); });
+      $('#titleFont').addEventListener('change', (event) => { st.titleFont = event.target.value; saveState(); render(); });
+      $('#subFont').addEventListener('change', (event) => { st.subFont = event.target.value; saveState(); render(); });
+      $('#pattern').addEventListener('change', (event) => { st.pattern = event.target.value; saveState(); render(); });
+
+      const range = (id, key, out, format) => $('#' + id).addEventListener('input', (event) => {
+        st[key] = Number(event.target.value);
+        $('#' + out + '-out').textContent = format(st[key]);
+        saveState();
+        queueRender();
+      });
+      range('weight', 'weight', 'weight', (v) => String(v));
+      range('radius', 'radius', 'radius', (v) => v + '%');
+      range('stroke', 'stroke', 'stroke', (v) => v.toFixed(1) + 'u');
+      range('patternOpacity', 'patternOpacity', 'patternOpacity', (v) => v + '%');
+
+      for (const key of COLOUR_KEYS) {
+        $('#' + key).addEventListener('input', (event) => {
+          st[key] = event.target.value;
+          $('#' + key + '-hex').value = st[key].toUpperCase();
+          saveState();
+          queueRender();
+        });
+        $('#' + key + '-hex').addEventListener('input', (event) => {
+          const value = event.target.value.trim();
+          if (!/^#?[0-9a-f]{6}$/i.test(value)) return;
+          st[key] = (value.startsWith('#') ? value : '#' + value).toLowerCase();
+          $('#' + key).value = st[key];
+          saveState();
+          queueRender();
+        });
+      }
+
+      $('#tog-crop').addEventListener('click', () => { st.cropPreview = !st.cropPreview; saveState(); syncControls(); render(); });
+      $('#tog-safe').addEventListener('click', () => { st.safeZone = !st.safeZone; saveState(); syncControls(); render(); });
+      $('#tog-checker').addEventListener('click', () => { st.checker = !st.checker; saveState(); syncControls(); render(); });
+
+      $('#search').addEventListener('input', (event) => { query = event.target.value; renderFamily(); });
+
+      $('#copy-snippet').addEventListener('click', async () => {
+        await copyToClipboard(snippetText());
+        toast('Copied the ' + tab + ' tab.');
+      });
+
+      $('#submit').addEventListener('click', async () => {
+        const payload = {
+          skill: 'html-interactive-playground',
+          kind: 'surface-kit',
+          data: {
+            target: 'brand surface kit for ' + st.brand,
+            seed: Object.fromEntries(Object.entries(st).filter(([key]) => key !== 'cropPreview' && key !== 'safeZone' && key !== 'checker')),
+            surfaces: SURFACES.map((s) => ({ id: s.id, name: s.name, w: s.w, h: s.h })),
+            brief: briefText()
+          },
+          version: 1
+        };
+        await copyKit(payload);
+      });
+
+      $('#download-svg').addEventListener('click', downloadSVG);
+      $('#download-png').addEventListener('click', downloadPNG);
+      $('#download-kit').addEventListener('click', downloadKit);
+
+      window.addEventListener('resize', () => { renderTimer = 0; });    }
+
+    /* ── clipboard, submit, status ──────────────────────────── */
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (error) { /* fall through */ }
+      try {
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.top = '-1000px';
+        document.body.append(field);
+        field.select();
+        const ok = document.execCommand('copy');
+        field.remove();
+        return ok;
+      } catch (error) {
+        return false;
+      }
+    }
+    async function copyKit(payload) {
+      const json = JSON.stringify(payload, null, 2);
+      const ok = await PlaygroundSuite.copy(json);
+      setStatus(ok ? 'Kit JSON copied. Nothing was uploaded.' : 'Clipboard blocked. Copy the selected JSON manually.', ok ? 'pass' : 'warn');
+    }
+    let statusTimer = 0;
+    function setStatus(message, state) {
+      const el = $('#status');
+      el.textContent = message;
+      if (state) el.dataset.state = state;
+      else delete el.dataset.state;
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => { el.textContent = 'Ready.'; delete el.dataset.state; }, 9000);
+    }
+    let toastTimer = 0;
+    function toast(message) {
+      const el = $('#toast');
+      el.textContent = message;
+      el.dataset.show = 'true';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.dataset.show = 'false'; }, 2600);
+    }
+
+    /* ── export ─────────────────────────────────────────────── */
+    const MAX_PIXELS = 32000000;
+    const exportState = () => ({ ...st, safeZone: false, cropPreview: false });
+
+    function download(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    async function rasterise(svg, width, height, signal) {
+      const blob = await PlaygroundSuite.rasterise(svg, width, height, signal);
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    function withSeed(seed, read) {
+      // A synchronous rendering context only: never hold live state across await.
+      const live = st;
+      st = { ...seed, safeZone: false, cropPreview: false };
+      try { return read(); } finally { st = live; }
+    }
+    function currentSVG(surface = current(), seed = st) {
+      return withSeed(seed, () => renderSurface(surface).svg);
+    }
+    function currentName() {
+      return slugOf(st.brand) + '-' + current().id;
+    }
+    function downloadSVG() {
+      const s = current();
+      download(new Blob([currentSVG()], { type: 'image/svg+xml' }), currentName() + '.svg');
+      setStatus('SVG downloaded · ' + s.w + ' × ' + s.h + '.', 'pass');
+    }
+    let pngExportBusy = false;
+    async function downloadPNG() {
+      if (pngExportBusy || kitController) return;
+      const s = current(), scale = Number($('#scale').value), width = s.w * scale, height = s.h * scale;
+      const name = currentName() + '@' + scale + 'x.png', source = currentSVG();
+      pngExportBusy = true; $('#download-png').disabled = true;
+      setStatus('Rendering ' + width + ' × ' + height + ' …');
+      try {
+        const bytes = await rasterise(source, width, height);
+        download(new Blob([bytes], { type: 'image/png' }), name);
+        setStatus('PNG download prepared · ' + width + ' × ' + height + ' px.', 'pass');
+      } catch (error) { setStatus(error.message, 'warn'); }
+      finally { pngExportBusy = false; $('#download-png').disabled = false; }
+    }
+
+    /* ZIP, stored without compression; the same shape Chrome and Finder read */
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function makeZip(entries) {
+      const encoder = new TextEncoder();
+      const now = new Date();
+      const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+      const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      const chunks = [];
+      const central = [];
+      let offset = 0;
+      for (const entry of entries) {
+        const name = encoder.encode(entry.name);
+        const data = typeof entry.data === 'string' ? encoder.encode(entry.data) : entry.data;
+        const crc = crc32(data);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0x0800, true);
+        local.setUint16(8, 0, true);
+        local.setUint16(10, dosTime, true);
+        local.setUint16(12, dosDate, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, data.length, true);
+        local.setUint32(22, data.length, true);
+        local.setUint16(26, name.length, true);
+        local.setUint16(28, 0, true);
+        chunks.push(local, name, data);
+        const dir = new DataView(new ArrayBuffer(46));
+        dir.setUint32(0, 0x02014b50, true);
+        dir.setUint16(4, 20, true);
+        dir.setUint16(6, 20, true);
+        dir.setUint16(8, 0x0800, true);
+        dir.setUint16(10, 0, true);
+        dir.setUint16(12, dosTime, true);
+        dir.setUint16(14, dosDate, true);
+        dir.setUint32(16, crc, true);
+        dir.setUint32(20, data.length, true);
+        dir.setUint32(24, data.length, true);
+        dir.setUint16(28, name.length, true);
+        dir.setUint32(42, offset, true);
+        central.push(dir, name);
+        offset += 30 + name.length + data.length;
+      }
+      const centralSize = central.reduce((total, part) => total + part.byteLength, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, entries.length, true);
+      end.setUint16(10, entries.length, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...chunks, ...central, end], { type: 'application/zip' });
+    }
+
+    let kitController = null;
+    async function downloadKit() {
+      if (kitController) return;
+      const seed = { ...st }, base = slugOf(seed.brand), button = $('#download-kit');
+      const controller = new AbortController(); kitController = controller;
+      const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel export';
+      cancel.addEventListener('click', () => controller.abort()); button.after(cancel); button.disabled = true;
+      try {
+        const entries = SURFACES.map((s) => ({ name: 'svg/' + s.id + '.svg', data: currentSVG(s, seed) }));
+        const svgFor = (id) => entries.find((e) => e.name === 'svg/' + id + '.svg').data;
+        const iconSVG = svgFor('app-icon'), maskSVG = svgFor('maskable');
+        const snippets = withSeed(seed, () => ({ manifest: manifestSnippet(), head: headSnippet(), readme: readmeSnippet(), brief: briefText() }));
+        for (const size of IOS_SIZES) {
+          setStatus('Kit · iOS icon ' + size + ' px…');
+          entries.push({ name: 'ios/AppIcon.appiconset/AppIcon-' + size + '.png', data: await rasterise(iconSVG, size, size, controller.signal) });
+        }
+        entries.push({ name: 'ios/AppIcon.appiconset/Contents.json', data: JSON.stringify(IOS_CONTENTS, null, 2) });
+        for (const [name, size] of WEB_ICONS) entries.push({ name, data: await rasterise(iconSVG, size, size, controller.signal) });
+        entries.push({ name: 'web/maskable-512.png', data: await rasterise(maskSVG, 512, 512, controller.signal) });
+        for (const id of ['og', 'repo-social']) {
+          const s = SURFACES.find((item) => item.id === id);
+          entries.push({ name: 'web/' + id + '.png', data: await rasterise(svgFor(id), s.w, s.h, controller.signal) });
+        }
+        entries.push({ name: 'web/manifest.webmanifest', data: snippets.manifest });
+        entries.push({ name: 'web/head.html', data: snippets.head });
+        entries.push({ name: 'readme-picture.md', data: snippets.readme });
+        entries.push({ name: 'brief.md', data: snippets.brief });
+        entries.push({ name: 'kit.json', data: JSON.stringify({ app: 'ivs-surface-kit', version: 1, data: { seed, selected: selectedId } }, null, 2) });
+        if (controller.signal.aborted) throw new Error('Export cancelled.');
+        download(PlaygroundSuite.zip(entries), base + '-surface-kit.zip');
+        setStatus('Kit download prepared · ' + entries.length + ' files.', 'pass');
+      } catch (error) { setStatus(error.message + ' Your current design was kept.', 'warn'); }
+      finally { kitController = null; cancel.remove(); button.disabled = false; }
+    }
+
+    /* ── boot ───────────────────────────────────────────────── */
+    function buildGlyphs() {
+      const select = $('#glyph');
+      for (const [key, name] of Object.entries(GLYPH_NAMES)) {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = name;
+        select.append(option);
+      }
+    }
+
+    function validateProject(raw) {
+      if (!raw || typeof raw.seed !== 'object' || raw.seed === null || Array.isArray(raw.seed) || !SURFACES.some((s) => s.id === raw.selected)) throw new Error('Invalid Surface Kit project.');
+      return { seed: { ...DEFAULTS, ...sanitise(raw.seed) }, selected: raw.selected };
+    }
+    PlaygroundSuite.project({ id: 'ivs-surface-kit', snapshot: () => ({ seed: { ...st }, selected: selectedId }), validate: validateProject, restore(next) {
+      st = next.seed; selectedId = next.selected; syncControls(); render(); saveState();
+    } });
+    buildGlyphs();
+    buildFilters();
+    buildPresets();
+    buildSwatches();
+    buildTabs();
+    buildFamily();
+    wire();
+    syncControls();
+    render();
+    setStatus('Ready. Pick a surface, change the seed, export.');
+  </script>
+</body>
+</html>
