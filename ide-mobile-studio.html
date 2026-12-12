@@ -575,8 +575,6 @@
       justify-content: center;
       padding: 20px;
       background: rgba(0, 0, 0, 0.72);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
       animation: aw-fade-in 140ms ease-out;
     }
     .aw-backdrop[hidden] { display: none; }
@@ -603,6 +601,8 @@
     .aw-library { background: var(--ide-bg-chassis); border-right: 1px solid var(--ide-border-subtle); }
     .aw-stage-col { background: var(--ide-bg-canvas); }
     .aw-workflow { background: var(--ide-bg-elevated); border-left: 1px solid var(--ide-border-subtle); }
+    .aw-lib-actions { display: flex; align-items: center; gap: 8px; }
+    .aw-library-toggle, .aw-library-back { display: none; }
 
     .aw-lib-head, .aw-stage-head {
       display: flex;
@@ -615,7 +615,7 @@
     }
     .aw-lib-head h2 { margin: 2px 0 0; font-size: 18px; letter-spacing: -0.01em; }
     .aw-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ide-ink-muted); }
-    .aw-muted { color: var(--ide-ink-muted); }
+    .aw-muted { color: var(--ide-ink-secondary); }
     .aw-icon-btn {
       width: 44px; height: 44px; flex: 0 0 44px;
       display: grid; place-items: center;
@@ -717,7 +717,7 @@
     .aw-stage-head { flex-wrap: wrap; }
     .aw-stage-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .aw-stage-id span:first-child { font-size: 16px; font-weight: 600; }
-    .aw-stage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .aw-stage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .aw-stage {
       position: relative;
       display: flex;
@@ -758,7 +758,7 @@
     .aw-zoom { display: flex; gap: 4px; margin-left: auto; }
     .aw-zoom button {
       min-width: 44px;
-      height: 34px;
+      min-height: 44px;
       border: 1px solid var(--ide-border-subtle);
       border-radius: 8px;
       background: transparent;
@@ -806,8 +806,8 @@
       border-bottom: 1px solid var(--ide-border-subtle);
     }
     .aw-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-    .aw-group-title { color: var(--ide-ink-secondary); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-    .aw-hint, .aw-note { margin: 0; color: var(--ide-ink-muted); font-size: 12px; }
+    .aw-group-title { color: var(--ide-ink-secondary); font-size: 12px; font-weight: 700; }
+    .aw-hint, .aw-note { margin: 0; color: var(--ide-ink-secondary); font-size: 12px; }
     .aw-field { display: flex; flex-direction: column; gap: 6px; }
     .aw-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .aw-label { color: var(--ide-ink-secondary); font-size: 12px; }
@@ -821,9 +821,9 @@
     .aw-range { width: 100%; min-height: 44px; accent-color: var(--ide-role-accent); }
     .aw-color { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ide-border-subtle); border-radius: 10px; background: var(--ide-bg-canvas); }
     .aw-color-row { display: flex; align-items: center; gap: 8px; }
-    .aw-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+    .aw-swatches { display: grid; grid-template-columns: repeat(4, 44px); gap: 8px; }
     .aw-swatch {
-      width: 26px; height: 26px;
+      width: 44px; height: 44px;
       padding: 0;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 8px;
@@ -860,8 +860,8 @@
     }
     .aw-btn:hover:not(:disabled) { border-color: var(--ide-border-strong); }
     .aw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .aw-btn-small { min-height: 36px; padding: 0 10px; font-size: 12px; }
-    .aw-btn-primary { background: var(--ide-bg-oled-true); border-color: var(--ide-role-accent); color: var(--ide-role-accent); }
+    .aw-btn-small { min-height: 44px; padding: 0 10px; font-size: 12px; }
+    .aw-btn-primary { background: var(--ide-signal-emerald); border-color: var(--ide-signal-emerald); color: var(--ide-bg-canvas); }
 
     .aw-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .aw-preset {
@@ -936,22 +936,64 @@
       }
     }
     @media (max-width: 760px) {
-      .aw-backdrop { padding: 0; }
+      .aw-backdrop { padding: 0; align-items: stretch; height: 100dvh; }
       .aw-shell {
+        position: relative;
         grid-template-columns: 1fr;
-        grid-template-rows: minmax(0, 1fr) auto auto;
+        grid-template-rows: minmax(220px, 38dvh) minmax(0, 1fr);
         width: 100%;
-        height: 100%;
+        height: 100dvh;
         min-height: 0;
         border: 0;
         border-radius: 0;
       }
-      .aw-stage-col { order: 1; }
-      .aw-workflow { order: 2; max-height: 42vh; border-top: 1px solid var(--ide-border-subtle); }
-      .aw-library { order: 3; max-height: 34vh; border-top: 1px solid var(--ide-border-subtle); border-right: 0; }
-      .aw-stage-head { flex-wrap: wrap; }
-      .aw-stage-actions { width: 100%; justify-content: flex-start; }
-      .aw-stage { padding: 12px; }
+      .aw-stage-col { order: 1; min-height: 0; }
+      .aw-workflow { order: 2; min-height: 0; max-height: none; border-top: 1px solid var(--ide-border-subtle); border-left: 0; }
+      .aw-library {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        max-height: none;
+        border: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(100%);
+        transition: transform 160ms ease;
+      }
+      .aw-library-open .aw-library {
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateX(0);
+      }
+      .aw-library-toggle, .aw-library-back { display: inline-flex; }
+      .aw-stage-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .aw-stage-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        overscroll-behavior-inline: contain;
+      }
+      .aw-stage-actions .aw-btn { flex: 0 0 auto; }
+      .aw-stage { padding: 10px 12px; }
+      .aw-stage-foot { gap: 8px; padding: 8px 12px; }
+      .aw-tabs { padding: 8px; }
+      .aw-tabs [role="tab"] { padding: 0 4px; font-size: 11px; }
+      .aw-panel { padding: 12px; }
+      .aw-glyph-grid { grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 8px; }
+      .aw-preset-grid { grid-template-columns: 1fr; }
+      .aw-color-row { align-items: flex-start; }
+      .aw-swatches { grid-template-columns: repeat(4, 44px); }
+      .aw-toast { bottom: max(16px, env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aw-backdrop, .aw-library { animation: none; transition: none; }
     }
   </style>
 </head>

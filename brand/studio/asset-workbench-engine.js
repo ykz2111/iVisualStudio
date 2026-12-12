@@ -1,14 +1,12 @@
-/* Generated from brand/studio/playground-v5.html — pure SVG asset engine.
-   Do not hand-edit. Regenerate with: node brand/scripts/extract-workbench-engine.mjs
-*/"use strict";
-const AssetWorkbenchEngine = (() => {
+/* Generated from playground-v5.html by extract-workbench-engine.mjs. Do not edit. */
 "use strict";
+const AssetWorkbenchEngine = (() => {
       const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
       const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
       const slug = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "asset";
       const pick = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key]]));
       const blobURL = (svg) => URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      const MAX_PIXELS = 32000000;
+      const MAX_PIXELS = 16000000;
       const LOOK_KEY = "ivs.bench.looks.v5";
 
       /* ── vocabulary ──────────────────────────────────────────── */
@@ -36,7 +34,6 @@ const AssetWorkbenchEngine = (() => {
       };
       const FONTS = {
         system: '-apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif',
-        serif: 'Georgia, "Times New Roman", serif',
         mono: '"SF Mono", ui-monospace, Menlo, monospace'
       };
       const RANGES = { width: [16, 4000], height: [16, 4000], radius: [0, 120], fontSize: [12, 160], glyphSize: [5, 90], stroke: [0, 8], patternOpacity: [0, 40] };
@@ -54,14 +51,14 @@ const AssetWorkbenchEngine = (() => {
         Paper: { accent: "#007acc", surface: "#f4f9fd", ink: "#05080e", radius: 24, stroke: 1.5, pattern: "lines", patternOpacity: 8, fontFamily: "system", fontWeight: 650, glow: false, innerFrame: true },
         "Coral launch": { accent: "#fc6d26", surface: "#0a0f18", ink: "#f4f9fd", radius: 40, stroke: 2, pattern: "dots", patternOpacity: 22, fontFamily: "system", fontWeight: 800, glow: true, innerFrame: true },
         "Emerald grid": { accent: "#34d399", surface: "#000000", ink: "#f4f9fd", radius: 12, stroke: 1, pattern: "grid", patternOpacity: 14, fontFamily: "mono", fontWeight: 650, glow: true, innerFrame: true },
-        "Editorial serif": { accent: "#fbbf24", surface: "#111926", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "rings", patternOpacity: 10, fontFamily: "serif", fontWeight: 500, glow: true, innerFrame: false },
+        "Amber rings": { accent: "#fbbf24", surface: "#111926", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "rings", patternOpacity: 10, fontFamily: "system", fontWeight: 500, glow: false, innerFrame: false },
         "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, fontFamily: "mono", fontWeight: 500, glow: false, innerFrame: true },
-        iVisualStudio: { accent: "#1e9bff", surface: "#131e2e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, fontFamily: "system", fontWeight: 650, glow: true, innerFrame: true }
+        iVisualStudio: { accent: "#38bdf8", surface: "#131e2e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, fontFamily: "system", fontWeight: 650, glow: false, innerFrame: true }
       };
       const PALETTE = {
         accent: [["#38BDF8", "Azure"], ["#14F1D9", "Cyan"], ["#34D399", "Emerald"], ["#FBBF24", "Amber"], ["#FC6D26", "Coral"], ["#A855F7", "Violet"], ["#007ACC", "Legacy blue"], ["#F4F9FD", "Ink"]],
-        surface: [["#000000", "OLED"], ["#05080E", "Obsidian"], ["#0A0F18", "Chassis"], ["#111926", "Elevated"], ["#F4F9FD", "Paper"], ["#FFFFFF", "White"]],
-        ink: [["#F4F9FD", "Ink"], ["#9BB0C5", "Slate"], ["#05080E", "Night"], ["#000000", "Black"], ["#FFFFFF", "White"]]
+        surface: [["#000000", "OLED"], ["#05080E", "Obsidian"], ["#0A0F18", "Chassis"], ["#111926", "Elevated"], ["#131E2E", "Thumb bar"], ["#F4F9FD", "Paper"]],
+        ink: [["#F4F9FD", "Ink"], ["#9BB0C5", "Slate"], ["#05080E", "Night"], ["#000000", "Black"]]
       };
       const GROUP_LABELS = { badges: "Badge", icons: "Icon", banners: "Banner", wallpapers: "Wallpaper", custom: "Custom canvas" };
 
@@ -102,21 +99,20 @@ const AssetWorkbenchEngine = (() => {
         def("ios-splash", "iOS launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "code", { size: 84, align: "center" }),
         def("desktop-wallpaper", "Desktop wallpaper", "wallpapers", "card", 1920, 1080, "iVisualStudio", "Your code. Within reach.", "cube", { size: 84, pattern: "grid", patternOpacity: 7 }),
         def("ipad-wallpaper", "iPad Pro wallpaper", "wallpapers", "card", 2048, 2732, "iVisualStudio", "Pocket IDE · Groove Labs", "terminal", { size: 104, pattern: "dots", patternOpacity: 8 }),
-        def("ix-mark", "ix mark", "icons", "icon", 1024, 1024, "", "", "ix", { radius: 224, glyphSize: 62, innerFrame: false }),
-        def("ix-maskable", "Maskable icon", "icons", "icon", 512, 512, "", "", "ix", { radius: 0, glyphSize: 52, glow: false, innerFrame: false }),
-        def("ix-round", "Round icon", "icons", "icon", 512, 512, "", "", "ix", { radius: 256, glyphSize: 52, innerFrame: false }),
-        def("ix-tray", "Menu bar glyph", "icons", "icon", 32, 32, "", "", "ix", { radius: 0, glyphSize: 90, glow: false, innerFrame: false, pattern: "none" }),
-        def("ix-repo-social", "Social preview", "banners", "card", 1280, 640, "iVisualStudio", "Pocket iOS IDE · Groove Labs", "ix", { size: 72, glyphSize: 40, pattern: "grid", patternOpacity: 8 }),
-        def("ix-story", "Story", "banners", "card", 1080, 1920, "iVisualStudio", "Your code. Within reach.", "ix", { size: 96, glyphSize: 30, pattern: "grid", patternOpacity: 8 }),
-        def("ix-square", "Square post", "banners", "card", 1080, 1080, "iVisualStudio", "Your code. Within reach.", "ix", { size: 84, glyphSize: 30, pattern: "dots", patternOpacity: 10 }),
-        def("ix-app-store", "App Store shot", "wallpapers", "card", 1290, 2796, "iVisualStudio", "Your code. Within reach.", "ix", { size: 96, glyphSize: 34 }),
-        def("ix-play-feature", "Play feature", "banners", "card", 1024, 500, "iVisualStudio", "Pocket iOS IDE for Codespaces, OpenVSCode and SSH", "ix", { size: 64, glyphSize: 34 }),
-        def("ix-launch", "Launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "ix", { size: 84, align: "center", glyphSize: 40 }),
-        def("ix-empty-state", "Empty state", "wallpapers", "card", 640, 640, "No workspace yet", "Open a repository to start", "ix", { size: 40, align: "center", glyphSize: 40 }),
-        def("ix-onboarding", "Onboarding card", "banners", "card", 1080, 1350, "Three steps, one idea", "Connect. Edit. Ship.", "ix", { size: 72, glyphSize: 30 }),
-        def("ix-tab", "Tab bar glyph", "icons", "icon", 96, 96, "", "", "ix", { radius: 0, glyphSize: 80, glow: false, innerFrame: false, pattern: "none" })
+        def("ix-mark", "ix mark", "icons", "icon", 1024, 1024, "", "", "ix", { collection: "brand", radius: 224, glyphSize: 62, innerFrame: false }),
+        def("ix-maskable", "Maskable icon", "icons", "icon", 512, 512, "", "", "ix", { collection: "brand", radius: 0, glyphSize: 52, glow: false, innerFrame: false }),
+        def("ix-round", "Round icon", "icons", "icon", 512, 512, "", "", "ix", { collection: "brand", radius: 256, glyphSize: 52, innerFrame: false }),
+        def("ix-tray", "Menu bar glyph", "icons", "icon", 32, 32, "", "", "ix", { collection: "brand", radius: 0, glyphSize: 90, glow: false, innerFrame: false, pattern: "none" }),
+        def("ix-repo-social", "Social preview", "banners", "card", 1280, 640, "iVisualStudio", "Pocket iOS IDE · Groove Labs", "ix", { collection: "brand", size: 72, glyphSize: 40, pattern: "grid", patternOpacity: 8 }),
+        def("ix-story", "Story", "banners", "card", 1080, 1920, "iVisualStudio", "Your code. Within reach.", "ix", { collection: "brand", size: 96, glyphSize: 30, pattern: "grid", patternOpacity: 8 }),
+        def("ix-square", "Square post", "banners", "card", 1080, 1080, "iVisualStudio", "Your code. Within reach.", "ix", { collection: "brand", size: 84, glyphSize: 30, pattern: "dots", patternOpacity: 10 }),
+        def("ix-app-store", "App Store shot", "wallpapers", "card", 1290, 2796, "iVisualStudio", "Your code. Within reach.", "ix", { collection: "brand", size: 96, glyphSize: 34 }),
+        def("ix-play-feature", "Play feature", "banners", "card", 1024, 500, "iVisualStudio", "Pocket iOS IDE for Codespaces, OpenVSCode and SSH", "ix", { collection: "brand", size: 64, glyphSize: 34 }),
+        def("ix-launch", "Launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "ix", { collection: "brand", size: 84, align: "center", glyphSize: 40 }),
+        def("ix-empty-state", "Empty state", "wallpapers", "card", 640, 640, "No workspace yet", "Open a repository to start", "ix", { collection: "brand", size: 40, align: "center", glyphSize: 40 }),
+        def("ix-onboarding", "Onboarding card", "banners", "card", 1080, 1350, "Three steps, one idea", "Connect. Edit. Ship.", "ix", { collection: "brand", size: 72, glyphSize: 30 }),
+        def("ix-tab", "Tab bar glyph", "icons", "icon", 96, 96, "", "", "ix", { collection: "brand", radius: 0, glyphSize: 80, glow: false, innerFrame: false, pattern: "none" })
       ];
-
 
       function defaultsFor(a) {
         return {
@@ -271,5 +267,5 @@ const AssetWorkbenchEngine = (() => {
       }
 
 
-  return { ASSETS, defaultsFor, norm, buildSVG, GLYPHS, GLYPH_NAMES, PATTERNS, FONTS, RANGES, COLOUR_KEYS, STYLE_KEYS, ENUMS, LOOKS, PALETTE, GROUP_LABELS };
+return { ASSETS, defaultsFor, norm, sanitise, buildSVG, GLYPHS, GLYPH_NAMES, PATTERNS, FONTS, RANGES, COLOUR_KEYS, STYLE_KEYS, ENUMS, LOOKS, PALETTE, GROUP_LABELS };
 })();

@@ -35,6 +35,7 @@
     filter: "all",
     zoom: "fit",
     imagineLook: "",
+    imaginePrompt: "",
     directions: [],
     promptHistory: [],
     promptTarget: "svg",
@@ -229,7 +230,10 @@
       '<aside class="aw-library">' +
         '<div class="aw-lib-head">' +
           '<div><span class="aw-eyebrow">Asset library</span><h2 id="awTitle">iDE Asset Workbench</h2></div>' +
-          '<button type="button" class="aw-icon-btn" id="awClose" aria-label="Close Asset Workbench">&#215;</button>' +
+          '<div class="aw-lib-actions">' +
+            '<button type="button" class="aw-btn aw-btn-small aw-library-back" id="awLibraryBack">Back to stage</button>' +
+            '<button type="button" class="aw-icon-btn" id="awClose" aria-label="Close Asset Workbench">&#215;</button>' +
+          '</div>' +
         '</div>' +
         '<input class="aw-input" id="awSearch" type="search" placeholder="Search assets…" aria-label="Search assets" />' +
         '<div class="aw-filters" id="awFilters"></div>' +
@@ -240,12 +244,13 @@
         '<header class="aw-stage-head">' +
           '<div class="aw-stage-id"><span id="awAssetName"></span><span id="awAssetMeta" class="aw-muted"></span></div>' +
           '<div class="aw-stage-actions">' +
+            '<button type="button" class="aw-btn aw-btn-small" id="awClose2">Close</button>' +
+            '<button type="button" class="aw-btn aw-btn-small aw-library-toggle" id="awLibraryToggle">Assets</button>' +
             '<button type="button" class="aw-btn aw-btn-small" id="awUndo">Undo</button>' +
             '<button type="button" class="aw-btn aw-btn-small" id="awRedo">Redo</button>' +
             '<button type="button" class="aw-btn aw-btn-small" id="awCopySvg">Copy SVG</button>' +
             '<button type="button" class="aw-btn aw-btn-small" id="awDownloadSvg">SVG</button>' +
             '<button type="button" class="aw-btn aw-btn-small" id="awDownloadPng">PNG</button>' +
-            '<button type="button" class="aw-btn aw-btn-small aw-btn-primary" id="awClose2">Close</button>' +
           '</div>' +
         '</header>' +
         '<div class="aw-stage" id="awStage">' +
@@ -286,11 +291,11 @@
   /* ------------------------------------------------------------------ */
 
   function renderFilters() {
-    const filters = ["all"].concat(ASSETS.map(function (a) { return a.group; }).filter(function (group, i, arr) {
+    const filters = ["all", "brand"].concat(ASSETS.map(function (a) { return a.group; }).filter(function (group, i, arr) {
       return arr.indexOf(group) === i;
     }));
     $("#awFilters").innerHTML = filters.map(function (group) {
-      const label = group === "all" ? "All" : (GROUP_LABELS[group] || group);
+      const label = group === "all" ? "All" : group === "brand" ? "Brand kit" : (GROUP_LABELS[group] || group);
       return '<button type="button" class="aw-chip aw-chip-filter' + (state.filter === group ? " is-active" : "") + '" data-filter="' + esc(group) + '" aria-pressed="' + (state.filter === group) + '">' + esc(label) + '</button>';
     }).join("");
   }
@@ -298,8 +303,8 @@
   function renderLibrary() {
     const query = state.query.trim().toLowerCase();
     const shown = ASSETS.filter(function (asset) {
-      const matchesGroup = state.filter === "all" || asset.group === state.filter;
-      const matchesQuery = !query || (asset.name + " " + asset.group + " " + asset.label + " " + (asset.sub || "")).toLowerCase().indexOf(query) !== -1;
+      const matchesGroup = state.filter === "all" || (state.filter === "brand" ? asset.collection === "brand" : asset.group === state.filter);
+      const matchesQuery = !query || (asset.name + " " + asset.group + " " + (asset.collection || "") + " " + asset.label + " " + (asset.sub || "")).toLowerCase().indexOf(query) !== -1;
       return matchesGroup && matchesQuery;
     });
     $("#awLibList").innerHTML = shown.map(function (asset, index) {
@@ -321,6 +326,8 @@
     renderLibrary();
     renderStage();
     renderWorkflow();
+    save();
+    setLibraryOpen(false);
   }
 
   /* ------------------------------------------------------------------ */
@@ -389,10 +396,12 @@
   }
 
   function textField(label, key, value, multiline) {
-    const tag = multiline ? "textarea" : "input";
-    const attrs = multiline ? 'rows="3"' : '';
+    if (multiline) {
+      return '<div class="aw-field"><label class="aw-label" for="tw-' + esc(key) + '">' + esc(label) + '</label>' +
+        '<textarea class="aw-input" id="tw-' + esc(key) + '" data-key="' + esc(key) + '" rows="3">' + esc(value) + '</textarea></div>';
+    }
     return '<div class="aw-field"><label class="aw-label" for="tw-' + esc(key) + '">' + esc(label) + '</label>' +
-      '<' + tag + ' class="aw-input" id="tw-' + esc(key) + '" data-key="' + esc(key) + '" ' + attrs + '>' + esc(value) + '</' + tag + '></div>';
+      '<input class="aw-input" id="tw-' + esc(key) + '" data-key="' + esc(key) + '" value="' + esc(value) + '" /></div>';
   }
 
   function checkboxField(label, key, checked) {
@@ -467,7 +476,7 @@
 
       '<div class="aw-group">' +
         '<div class="aw-group-title">Type</div>' +
-        selectField("Font family", "fontFamily", ["system", "serif", "mono"], values.fontFamily) +
+        selectField("Font family", "fontFamily", ["system", "mono"], values.fontFamily) +
         selectField("Font weight", "fontWeight", [500, 650, 800], values.fontWeight) +
         rangeField("Font size", "fontSize", 12, 160, 1, values.fontSize) +
         textField("Label", "label", values.label) +
@@ -567,8 +576,9 @@
 
     panel.querySelectorAll("[data-glyph]").forEach(function (button) {
       button.addEventListener("click", function () {
-        state.values[asset.id].glyph = button.dataset.glyph;
-        commitEditNow();
+        applyEdit(function () {
+          state.values[asset.id].glyph = button.dataset.glyph;
+        });
         renderTweak();
         renderStage();
         save();
@@ -631,7 +641,6 @@
     if (/\b(bold|heavy|strong)\b/.test(src)) set("fontWeight", 800);
     if (/\b(light|thin|hairline)\b/.test(src)) set("fontWeight", 500);
     if (/\b(mono|monospace)\b/.test(src)) set("fontFamily", "mono");
-    if (/\b(serif|editorial)\b/.test(src)) set("fontFamily", "serif");
     if (/\b(rounded|soft|round)\b/.test(src)) set("radius", 40);
     if (/\b(sharp|square|hard)\b/.test(src)) set("radius", 0);
     if (/\b(glow|neon|bloom)\b/.test(src) && !/\b(no\s+glow|flat)\b/.test(src)) set("glow", true);
@@ -653,11 +662,14 @@
     const accents = ["#38BDF8", "#14F1D9", "#34D399", "#FBBF24", "#FC6D26", "#A855F7", "#007ACC", "#F4F9FD"];
     const patterns = ["none", "grid", "dots", "lines", "rings", "cross"];
     const glyphKeys = Object.keys(GLYPHS);
+    const baseAccentIndex = Math.max(0, accents.findIndex(function (accent) {
+      return accent.toLowerCase() === String(base.accent || "").toLowerCase();
+    }));
     const variants = [];
 
     for (let i = 0; i < 4; i += 1) {
       const values = Object.assign({}, base, basePatch, cues);
-      values.accent = accents[(i + (look ? 1 : 0)) % accents.length];
+      if (!cues.accent && !basePatch.accent) values.accent = accents[(i + baseAccentIndex) % accents.length];
       if (i === 1) {
         const flipSurface = values.surface === "#F4F9FD" ? "#05080E" : "#F4F9FD";
         values.surface = flipSurface;
@@ -699,7 +711,7 @@
         '<div class="aw-group-title">Imagine</div>' +
         '<p class="aw-hint">Generate four directions from the current asset. Apply one to make it current.</p>' +
         '<label class="aw-label" for="imPrompt">Direction / prompt</label>' +
-        '<textarea class="aw-textarea" id="imPrompt" rows="3" placeholder="dark aurora, minimal, single accent, grid texture"></textarea>' +
+        '<textarea class="aw-textarea" id="imPrompt" rows="3" placeholder="dark, minimal, single accent, grid texture"></textarea>' +
         '<div class="aw-chip-row" id="imLookChips">' +
           Object.keys(LOOKS).map(function (key) {
             return '<button type="button" class="aw-chip' + (state.imagineLook === key ? " is-active" : "") + '" data-look="' + esc(key) + '" aria-pressed="' + (state.imagineLook === key) + '">' + esc(key) + '</button>';
@@ -715,8 +727,8 @@
 
     const prompt = panel.querySelector("#imPrompt");
     if (prompt) {
-      prompt.value = prompt.dataset.value || "";
-      prompt.addEventListener("input", function () { prompt.dataset.value = prompt.value; });
+      prompt.value = state.imaginePrompt;
+      prompt.addEventListener("input", function () { state.imaginePrompt = prompt.value; });
     }
 
     panel.querySelectorAll("[data-look]").forEach(function (button) {
@@ -730,6 +742,7 @@
     panel.querySelector("#imClear").addEventListener("click", function () {
       if (prompt) prompt.value = "";
       state.imagineLook = "";
+      state.imaginePrompt = "";
       renderImagine();
     });
 
@@ -761,7 +774,7 @@
       { name: "Minimal strip", note: "Light paper strip, no border.", values: { surface: "#F4F9FD", ink: "#05080E", radius: 4, pattern: "none", patternOpacity: 0, glow: false, innerFrame: false, fontWeight: 500 } },
       { name: "Status dot", note: "Signal dot with a generous accent field.", values: { radius: 32, pattern: "none", patternOpacity: 0, glow: true, innerFrame: false, fontWeight: 650 } },
       { name: "Technical tag", note: "Monospace, sharp corners, cross texture.", values: { fontFamily: "mono", radius: 0, pattern: "cross", patternOpacity: 20, glow: false, innerFrame: true, fontWeight: 500 } },
-      { name: "Soft plaque", note: "Large radius, ring texture, editorial weight.", values: { radius: 48, pattern: "rings", patternOpacity: 12, glow: true, innerFrame: true, fontWeight: 500, fontFamily: "serif" } }
+      { name: "Soft plaque", note: "Large radius, ring texture, measured weight.", values: { radius: 48, pattern: "rings", patternOpacity: 12, glow: false, innerFrame: true, fontWeight: 500, fontFamily: "system" } }
     ],
     icons: [
       { name: "Store 1024", note: "1024 master, squircle, generous glow.", values: { width: 1024, height: 1024, radius: 228, pattern: "none", patternOpacity: 0, glow: true, innerFrame: true, glyphSize: 44, fontSize: 64 } },
@@ -1017,7 +1030,7 @@
     const values = currentValues();
     const panel = $("#awPanelPrompt");
     if (!panel) return;
-    const prompt = buildPrompt(asset, values, "svg");
+    const prompt = buildPrompt(asset, values, state.promptTarget);
     panel.innerHTML =
       '<div class="aw-group">' +
         '<div class="aw-group-title">Prompt</div>' +
@@ -1025,7 +1038,7 @@
         '<div class="aw-chip-row" id="promptTargets">' +
           Object.keys({ svg: 1, appstore: 1, og: 1, badge: 1, wallpaper: 1 }).map(function (target) {
             const label = { svg: "SVG", appstore: "App Store", og: "OG card", badge: "Badge 32px", wallpaper: "Wallpaper" }[target];
-            return '<button type="button" class="aw-chip' + (state.promptTarget === target ? " is-active" : "") + '" data-target="' + target + '">' + label + '</button>';
+            return '<button type="button" class="aw-chip' + (state.promptTarget === target ? " is-active" : "") + '" data-target="' + target + '" aria-pressed="' + (state.promptTarget === target) + '">' + label + '</button>';
           }).join("") +
         '</div>' +
         '<label class="aw-label" for="promptText">Prompt</label>' +
@@ -1049,7 +1062,9 @@
         state.promptTarget = button.dataset.target;
         panel.querySelectorAll("[data-target]").forEach(function (other) {
           other.classList.toggle("is-active", other === button);
+          other.setAttribute("aria-pressed", String(other === button));
         });
+        $("#promptText").value = buildPrompt(asset, currentValues(), state.promptTarget);
         toast("Prompt target: " + state.promptTarget);
       });
     });
@@ -1152,17 +1167,34 @@
     updateHistoryButtons();
   }
 
+  function setLibraryOpen(open) {
+    const visible = Boolean(open) && window.matchMedia("(max-width: 760px)").matches;
+    overlay.classList.toggle("aw-library-open", visible);
+    const library = $(".aw-library", overlay);
+    if (library) library.setAttribute("aria-hidden", String(!visible && window.matchMedia("(max-width: 760px)").matches));
+    if (visible && library) {
+      const back = $("#awLibraryBack", library);
+      if (back) back.focus();
+    } else if (overlay.hidden === false && window.matchMedia("(max-width: 760px)").matches) {
+      const toggle = $("#awLibraryToggle");
+      if (toggle) toggle.focus();
+    }
+  }
+
   function openWorkbench() {
     renderAll();
     overlay.hidden = false;
     document.body.classList.add("aw-open");
-    const close = $("#awClose");
-    if (close) close.focus();
+    setLibraryOpen(false);
+    const mobile = window.matchMedia("(max-width: 760px)").matches;
+    const initial = mobile ? $("#awLibraryToggle") : $("#awClose");
+    if (initial) initial.focus();
   }
 
   function closeWorkbench() {
     overlay.hidden = true;
     document.body.classList.remove("aw-open");
+    setLibraryOpen(false);
     commitEditNow();
     const trigger = $("#awOpenBtn");
     if (trigger) trigger.focus();
@@ -1275,6 +1307,8 @@
 
   $("#awClose").addEventListener("click", closeWorkbench);
   $("#awClose2").addEventListener("click", closeWorkbench);
+  $("#awLibraryToggle").addEventListener("click", function () { setLibraryOpen(true); });
+  $("#awLibraryBack").addEventListener("click", function () { setLibraryOpen(false); });
   overlay.addEventListener("click", function (event) {
     if (event.target === overlay) closeWorkbench();
   });
@@ -1292,7 +1326,8 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !overlay.hidden) {
-      closeWorkbench();
+      if (overlay.classList.contains("aw-library-open")) setLibraryOpen(false);
+      else closeWorkbench();
       return;
     }
     if (overlay.hidden) return;
@@ -1301,7 +1336,7 @@
     // Tab must remain trapped even when the last control is an input.
     if (event.key === "Tab") {
       const focusable = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', overlay).filter(function (el) {
-        return !el.disabled && el.offsetParent !== null;
+        return !el.disabled && el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
       });
       if (!focusable.length) return;
       const first = focusable[0];
