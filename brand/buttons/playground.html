@@ -79,6 +79,7 @@
       </section>
     </div>
   </main>
+  <script src="../studio/shared/runtime.js"></script>
   <script>
     const buttons = [
       { id: "codespaces", label: "Codespaces", accent: "#14F1D9", glyph: "terminal", width: 128 },
@@ -208,30 +209,18 @@
       download(URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml" })), `${selected.id}-edited.svg`);
       byId("status").textContent = "SVG downloaded.";
     });
-    byId("download-png").addEventListener("click", () => {
-      const scale = Number(byId("scale").value);
-      const width = currentWidth;
-      const filename = `${selected.id}-${scale}x.png`;
-      const source = new Image();
-      const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml" }));
-      source.onload = () => {
-        URL.revokeObjectURL(url);
-        const canvas = document.createElement("canvas");
-        canvas.width = width * scale;
-        canvas.height = 32 * scale;
-        const context = canvas.getContext("2d");
-        if (!context) { byId("status").textContent = "Could not render the PNG. Try SVG export instead."; return; }
-        context.drawImage(source, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => {
-          if (!blob) { byId("status").textContent = "Could not render the PNG. Try SVG export instead."; return; }
-          download(URL.createObjectURL(blob), filename);
-          byId("status").textContent = `${scale}× PNG downloaded (${canvas.width} × ${canvas.height} px).`;
-        }, "image/png");
-      };
-      source.onerror = () => { URL.revokeObjectURL(url); byId("status").textContent = "Could not render the PNG. Try SVG export instead."; };
-      source.src = url;
+    let pngBusy = false;
+    byId('download-png').addEventListener('click', async () => {
+      if (pngBusy) return;
+      const scale = Number(byId('scale').value), width = currentWidth * scale, height = 32 * scale;
+      const source = currentSVG, name = selected.id + '-' + scale + 'x.png';
+      pngBusy = true; byId('download-png').disabled = true;
+      try { PlaygroundSuite.download(await PlaygroundSuite.rasterise(source, width, height), name); byId('status').textContent = 'PNG download prepared · ' + width + ' × ' + height + ' px.'; }
+      catch (error) { byId('status').textContent = error.message; }
+      finally { pngBusy = false; byId('download-png').disabled = false; }
     });
     selectButton(selected);
+    PlaygroundSuite.formProject({ id: 'connections', fields: [...fields, 'scale'], selected: () => selected.id, choices: buttons.map((b) => b.id), select: (id) => selectButton(buttons.find((b) => b.id === id)) });
   </script>
 </body>
 </html>

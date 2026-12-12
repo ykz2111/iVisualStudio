@@ -387,6 +387,7 @@
     </div>
   </main>
 
+  <script src="shared/runtime.js"></script>
   <script>
   (function () {
     "use strict";
@@ -1028,7 +1029,7 @@
       $("brief-text").textContent = brief();
       const scale = Number(state[state.tab].png);
       const px = c.w * c.h * scale * scale;
-      const oversized = px > 32000000;
+      const oversized = px > 16000000 || currentW * scale > 8192 || currentH * scale > 8192;
       $("download-png").disabled = oversized;
       $("stats").innerHTML =
         "<div><dt>Output</dt><dd>" + c.w + "×" + c.h + "</dd></div>" +
@@ -1213,28 +1214,16 @@
       download(URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" })), fileBase() + ".svg");
       setStatus("SVG downloaded · " + currentW + " × " + currentH + " px, vector, editable.");
     });
-    $("download-png").addEventListener("click", () => {
-      const scale = Number(state[state.tab].png);
-      if (currentW * currentH * scale * scale > 32000000) { setStatus("That export is over 32 million pixels. Lower the PNG scale or the canvas.", true); return; }
-      const src = new Image();
-      const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
-      setStatus("Rendering " + scale + "× PNG…");
-      src.onload = () => {
-        URL.revokeObjectURL(url);
-        const canvas = document.createElement("canvas");
-        canvas.width = currentW * scale;
-        canvas.height = currentH * scale;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) { setStatus("This browser could not rasterise the SVG. Use the SVG export.", true); return; }
-        ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => {
-          if (!blob) { setStatus("The PNG came back empty. Try the SVG export.", true); return; }
-          download(URL.createObjectURL(blob), fileBase() + "-" + scale + "x.png");
-          setStatus(scale + "× PNG downloaded · " + canvas.width + " × " + canvas.height + " px.");
-        }, "image/png");
-      };
-      src.onerror = () => { URL.revokeObjectURL(url); setStatus("Could not rasterise the SVG. Use the SVG export.", true); };
-      src.src = url;
+    let pngBusy = false;
+    $("download-png").addEventListener("click", async () => {
+      if (pngBusy) return;
+      const scale = Number(state[state.tab].png), width = currentW * scale, height = currentH * scale;
+      const source = currentSVG, name = fileBase() + '-' + scale + 'x.png';
+      pngBusy = true; $("download-png").disabled = true;
+      setStatus('Rendering ' + width + ' × ' + height + '…');
+      try { PlaygroundSuite.download(await PlaygroundSuite.rasterise(source, width, height), name); setStatus('PNG download prepared.'); }
+      catch (error) { setStatus(error.message, true); }
+      finally { pngBusy = false; render(); }
     });
     $("reset").addEventListener("click", () => {
       if (state.tab === "lab") selectAsset(state.lab.assetId);
@@ -1277,8 +1266,33 @@
       });
     });
 
-    selectAsset("pill-codespaces");
-    setTab("lab");
+    const initialProject = PlaygroundSuite.clone(state), projectKey = 'ivs.project.bench.v2';
+    function validateProject(raw) {
+      if (!raw || !['lab', 'kit'].includes(raw.tab)) throw new Error('Invalid v2 project.');
+      const next = PlaygroundSuite.clone(initialProject); next.tab = raw.tab;
+      const ranges = { width: [128, 2400], height: [32, 2400], radius: [0, 120], textScale: [0.5, 2], depth: [0, 100], seed: [1, 99], png: [2, 8] };
+      const enums = { motif: ['groove', 'orbit', 'pulse', 'monogram', 'sigil'], glyph: ['terminal', 'code', 'brackets', 'container', 'desktop'], pattern: ['none', 'grid', 'lines', 'dots'], align: ['left', 'center'] };
+      for (const section of ['lab', 'kit']) {
+        if (!raw[section] || typeof raw[section] !== 'object') throw new Error('Missing ' + section + ' settings.');
+        for (const key of Object.keys(next[section])) {
+          const value = raw[section][key];
+          if (typeof value !== typeof next[section][key]) throw new Error('Invalid ' + key + '.');
+          if (ranges[key]) { if (!Number.isFinite(value)) throw new Error('Invalid number.'); next[section][key] = clamp(value, ...ranges[key]); }
+          else if (enums[key]) { if (!enums[key].includes(value)) throw new Error('Unsupported ' + key + '.'); next[section][key] = value; }
+          else if (['accent', 'accent2', 'surface'].includes(key)) { if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error('Invalid colour.'); next[section][key] = value; }
+          else next[section][key] = typeof value === 'string' ? value.slice(0, 160) : value;
+        }
+        if (!(section === 'lab' ? LAB_ASSETS : KIT_ASSETS).some((a) => a.id === next[section].assetId)) throw new Error('Unknown asset.');
+      }
+      return next;
+    }
+    function persist() { PlaygroundSuite.save(projectKey, state); }
+    const saved = PlaygroundSuite.load(projectKey, validateProject, initialProject);
+    Object.assign(state, saved); setTab(state.tab);
+    document.addEventListener('input', () => setTimeout(persist, 0));
+    document.addEventListener('click', () => setTimeout(persist, 0));
+    window.addEventListener('pagehide', persist);
+    PlaygroundSuite.project({ id: 'ivs-bench-v2', snapshot: () => state, validate: validateProject, restore(next) { Object.assign(state, next); setTab(state.tab); persist(); } });
   })();
   </script>
 </body>

@@ -48,19 +48,35 @@
     state.values[asset.id] = E.defaultsFor(asset);
   });
 
-  try {
-    const saved = JSON.parse(localStorage.getItem("ivs-aw-v1") || "null");
-    if (saved && typeof saved === "object") {
-      if (saved.values && typeof saved.values === "object") {
-        ASSETS.forEach(function (asset) {
-          if (saved.values[asset.id]) state.values[asset.id] = Object.assign({}, E.defaultsFor(asset), saved.values[asset.id]);
-        });
-      }
-      if (saved.markup && typeof saved.markup === "object") state.markup = saved.markup;
-      if (saved.selectedId && ASSETS.some(function (a) { return a.id === saved.selectedId; })) state.selectedId = saved.selectedId;
-      if (Array.isArray(saved.promptHistory)) state.promptHistory = saved.promptHistory.slice(0, 20);
+  function cleanValues(raw, asset) {
+    const next = E.defaultsFor(asset);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return next;
+    for (const key of Object.keys(next)) {
+      const value = raw[key];
+      if (E.RANGES[key]) { if (typeof value === 'number' && Number.isFinite(value)) next[key] = clamp(value, ...E.RANGES[key]); }
+      else if (E.ENUMS[key]) { if (E.ENUMS[key].includes(value)) next[key] = value; }
+      else if (E.COLOUR_KEYS.includes(key)) { if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) next[key] = value; }
+      else if (typeof next[key] === 'string' && typeof value === 'string') next[key] = value.slice(0, 160);
+      else if (typeof next[key] === 'boolean' && typeof value === 'boolean') next[key] = value;
     }
-  } catch (err) { /* corrupted or unavailable storage — start clean */ }
+    return next;
+  }
+  function cleanProject(saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Invalid Workbench project.');
+    const next = { values: {}, markup: {}, selectedId: ASSETS[0].id, promptHistory: [] };
+    for (const asset of ASSETS) {
+      next.values[asset.id] = cleanValues(saved.values && saved.values[asset.id], asset);
+      const source = saved.markup && saved.markup[asset.id];
+      if (source !== undefined) { PlaygroundSuite.svgInfo(source, true); next.markup[asset.id] = source; }
+    }
+    if (ASSETS.some((a) => a.id === saved.selectedId)) next.selectedId = saved.selectedId;
+    if (Array.isArray(saved.promptHistory)) next.promptHistory = saved.promptHistory.filter((item) => item && typeof item.text === 'string').slice(0, 20).map((item) => ({ text: item.text.slice(0, 4000) }));
+    return next;
+  }
+  try {
+    const raw = localStorage.getItem('ivs-aw-v1');
+    if (raw) Object.assign(state, cleanProject(JSON.parse(raw)));
+  } catch (error) { PlaygroundSuite.warning('Workbench backup could not be restored: ' + error.message + ' The stored copy was kept.'); }
 
   function save() {
     try {
@@ -70,7 +86,7 @@
         selectedId: state.selectedId,
         promptHistory: state.promptHistory
       }));
-    } catch (err) { /* private mode */ }
+    } catch (err) { PlaygroundSuite.warning('Workbench autosave is unavailable. Download a project backup.'); }
   }
 
   function currentAsset() {
@@ -908,14 +924,14 @@
     const error = panel.querySelector("#edError");
 
     label.addEventListener("input", function () {
-      currentValues().label = label.value;
       beginEdit();
+      currentValues().label = label.value;
       renderStage();
       save();
     });
     subtitle.addEventListener("input", function () {
-      currentValues().subtitle = subtitle.value;
       beginEdit();
+      currentValues().subtitle = subtitle.value;
       renderStage();
       save();
     });
@@ -928,16 +944,16 @@
 
     panel.querySelector("#edApply").addEventListener("click", function () {
       const next = editorSource.value.trim();
-      if (!/^<svg[\s>]/i.test(next) || !/<\/svg>\s*$/i.test(next)) {
+      try { PlaygroundSuite.svgInfo(next, true); }
+      catch (err) {
         error.hidden = false;
-        error.textContent = "That is not a complete SVG document. Keep the <svg> and </svg> wrapper.";
+        error.setAttribute('role', 'alert');
+        error.textContent = err.message + ' Your previous artwork was kept.';
+        editorSource.setAttribute('aria-invalid', 'true');
+        editorSource.setAttribute('aria-describedby', 'edError');
         return;
       }
-      if (next.length > 1000000) {
-        error.hidden = false;
-        error.textContent = "SVG source is larger than the 1 MB workspace limit.";
-        return;
-      }
+      editorSource.removeAttribute('aria-invalid');
       const matchesGenerated = next === (state.markup[asset.id] || E.buildSVG(asset, currentValues()));
       applyEdit(function () {
         if (matchesGenerated) {
@@ -1115,11 +1131,14 @@
   function renderWorkflow() {
     $$(".aw-tabs [role=tab]").forEach(function (button) {
       const active = button.dataset.tab === state.tab;
-      button.setAttribute("aria-selected", String(active));
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      button.id = 'aw-tab-' + button.dataset.tab;
+      button.setAttribute('aria-controls', 'awPanel' + button.dataset.tab.charAt(0).toUpperCase() + button.dataset.tab.slice(1));
     });
     Object.keys(RENDERERS).forEach(function (name) {
       const panel = $("#awPanel" + name.charAt(0).toUpperCase() + name.slice(1));
-      if (panel) panel.hidden = name !== state.tab;
+      if (panel) { panel.hidden = name !== state.tab; panel.setAttribute('aria-labelledby', 'aw-tab-' + name); }
     });
     const renderer = RENDERERS[state.tab];
     if (renderer) renderer();
@@ -1154,58 +1173,48 @@
   /* ------------------------------------------------------------------ */
 
   function exportSvg() {
-    const asset = currentAsset();
-    const svg = currentSource();
-    downloadBlob(new Blob([svg], { type: "image/svg+xml" }), asset.id + ".svg");
-    toast("SVG downloaded.");
+    try {
+      const asset = currentAsset(), svg = currentSource();
+      PlaygroundSuite.svgInfo(svg, Boolean(state.markup[asset.id]));
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), asset.id + '.svg');
+      toast('SVG download prepared.');
+    } catch (error) { toast(error.message, true); }
   }
 
-  function exportPng(scale) {
-    const asset = currentAsset();
-    const svg = currentSource();
-    const image = new Image();
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    image.onload = function () {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(asset.width * scale));
-      canvas.height = Math.max(1, Math.round(asset.height * scale));
-      const context = canvas.getContext("2d");
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      canvas.toBlob(function (blob) {
-        if (blob) downloadBlob(blob, asset.id + "@" + scale + "x.png");
-        else toast("PNG export failed.", true);
-      }, "image/png");
-    };
-    image.onerror = function () {
-      URL.revokeObjectURL(url);
-      toast("Could not rasterise the SVG.", true);
-    };
-    image.src = url;
+  let exportBusy = false;
+  async function exportPng(scale) {
+    if (exportBusy) { toast('An export is already running.'); return; }
+    exportBusy = true;
+    try {
+      const id = currentAsset().id;
+      const source = currentSource();
+      const info = PlaygroundSuite.svgInfo(source, Boolean(state.markup[id]));
+      const width = Math.round(info.width * scale), height = Math.round(info.height * scale);
+      toast('Rendering ' + width + ' × ' + height + ' PNG…');
+      const blob = await PlaygroundSuite.rasterise(source, width, height);
+      downloadBlob(blob, id + '@' + scale + 'x.png');
+      toast('PNG download prepared · ' + width + ' × ' + height + '.');
+    } catch (error) { toast(error.message, true); }
+    finally { exportBusy = false; }
   }
 
-  function exportSizeSet(sizes) {
-    sizes.forEach(function (size, index) {
-      setTimeout(function () {
-        const asset = currentAsset();
-        const svg = currentSource();
-        const image = new Image();
-        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-        image.onload = function () {
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const context = canvas.getContext("2d");
-          context.drawImage(image, 0, 0, size, size);
-          URL.revokeObjectURL(url);
-          canvas.toBlob(function (blob) {
-            if (blob) downloadBlob(blob, asset.id + "-" + size + ".png");
-          }, "image/png");
-        };
-        image.src = url;
-      }, index * 250);
-    });
-    toast("Exporting " + sizes.length + " sizes.");
+  async function exportSizeSet(sizes) {
+    if (exportBusy) { toast('An export is already running.'); return; }
+    exportBusy = true;
+    try {
+      const id = currentAsset().id, source = currentSource();
+      const info = PlaygroundSuite.svgInfo(source, Boolean(state.markup[id]));
+      const entries = [];
+      for (const size of sizes) {
+        const height = Math.max(1, Math.round(size * info.height / info.width));
+        toast('Rendering ' + size + ' × ' + height + '…');
+        const blob = await PlaygroundSuite.rasterise(source, size, height);
+        entries.push({ name: id + '-' + size + '.png', data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      downloadBlob(PlaygroundSuite.zip(entries), id + '-sizes.zip');
+      toast('Size-set ZIP download prepared.');
+    } catch (error) { toast(error.message, true); }
+    finally { exportBusy = false; }
   }
 
   function copySvg() {
@@ -1213,11 +1222,7 @@
   }
 
   function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast("Copied."); }, function () { fallbackCopy(text); });
-    } else {
-      fallbackCopy(text);
-    }
+    PlaygroundSuite.copy(text).then(function (ok) { toast(ok ? 'Copied.' : 'Clipboard blocked. Copy the selected text manually.', !ok); });
   }
 
   function fallbackCopy(text) {
@@ -1293,7 +1298,7 @@
     if (overlay.hidden) return;
     const target = event.target;
     const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
-    if (typing) return;
+    // Tab must remain trapped even when the last control is an input.
     if (event.key === "Tab") {
       const focusable = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', overlay).filter(function (el) {
         return !el.disabled && el.offsetParent !== null;
@@ -1334,6 +1339,7 @@
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key.toLowerCase() === "w") {
       event.preventDefault();
+      event.stopImmediatePropagation();
       openWorkbench();
     }
   });
@@ -1347,6 +1353,12 @@
       closeWorkbench();
     }
   });
+
+  PlaygroundSuite.project({ id: 'ivs-workbench', snapshot: () => ({ values: state.values, markup: state.markup, selectedId: state.selectedId, promptHistory: state.promptHistory }), validate: cleanProject, restore(next) {
+    commitEditNow();
+    applyEdit(() => Object.assign(state, next));
+    renderAll(); save();
+  } });
 
   // Expose a small handle for debugging and for the smoke test.
   window.assetWorkbench = {

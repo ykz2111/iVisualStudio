@@ -424,6 +424,7 @@
     <p class="fineprint">Shortcuts: <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> previous or next asset · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> undo · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redo. Typefaces are the Apple system families SF Pro Display, SF Pro Text, SF Pro Rounded and SF Mono. SVG text names them but does not embed them, so open exports on a Mac or other Apple device, or outline the text in a design tool before print. Exports are local downloads and do not change the checked-in assets. Visual Studio is a Windows desktop IDE, not a browser connection; VS Code for the Web is a separate product. SSH connects to an existing host, not a new dev container. Provider names identify compatibility and do not imply endorsement. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.</p>
   </main>
 
+  <script src="shared/runtime.js"></script>
   <script>
     (() => {
       "use strict";
@@ -436,8 +437,8 @@
       const slug = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "asset";
       const pick = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key]]));
       const blobURL = (svg) => URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      const MAX_PIXELS = 32000000;
-      const LOOK_KEY = "ivs.bench.looks.v5";
+      const MAX_PIXELS = 16000000;
+      const LOOK_KEY = "ivs.forge.looks.v6";
 
       /* ── typography: Apple system families only (DESIGN.md §3, §9) ── */
       const TYPEFACES = {
@@ -735,24 +736,9 @@
       }
 
       /* rasterises an SVG string to PNG bytes at an exact pixel size */
-      function rasterise(svg, pw, ph) {
-        return new Promise((resolve, reject) => {
-          const url = blobURL(svg);
-          const image = new Image();
-          image.onload = () => {
-            URL.revokeObjectURL(url);
-            const canvas = document.createElement("canvas");
-            canvas.width = pw;
-            canvas.height = ph;
-            canvas.getContext("2d").drawImage(image, 0, 0, pw, ph);
-            canvas.toBlob((blob) => {
-              if (!blob) return reject(new Error("the browser could not encode the PNG"));
-              blob.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer)), reject);
-            }, "image/png");
-          };
-          image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("the SVG did not render")); };
-          image.src = url;
-        });
+      async function rasterise(svg, pw, ph) {
+        const blob = await PlaygroundSuite.rasterise(svg, pw, ph);
+        return new Uint8Array(await blob.arrayBuffer());
       }
 
       /* ── history (undo / redo) ───────────────────────────────── */
@@ -917,7 +903,7 @@
         const scale = Number(scaleEl.value);
         const pw = v.width * scale;
         const ph = v.height * scale;
-        pngBtn.disabled = pw * ph > MAX_PIXELS;
+        pngBtn.disabled = pw * ph > MAX_PIXELS || pw > 8192 || ph > 8192;
         dimsEl.textContent = pngBtn.disabled
           ? `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px is over the 32 million pixel limit`
           : `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px`;
@@ -1014,7 +1000,7 @@
       /* ── looks ───────────────────────────────────────────────── */
       function savedLooks() {
         try {
-          const list = JSON.parse(localStorage.getItem(LOOK_KEY) || "[]");
+          const list = JSON.parse(localStorage.getItem(LOOK_KEY) || localStorage.getItem('ivs.bench.looks.v5') || "[]");
           return Array.isArray(list)
             ? list
               .filter((l) => l && typeof l.name === "string" && l.style && typeof l.style === "object")
@@ -1274,9 +1260,8 @@
         setStatus("Project saved as JSON.");
       }
       function openProject(file) {
-        file.text().then((text) => {
-          const data = JSON.parse(text);
-          if (!data || data.app !== "ivisualstudio-bench" || !Array.isArray(data.customs) || !data.items || typeof data.items !== "object") {
+        PlaygroundSuite.readProject(file).then((data) => {
+          if (!data || data.app !== "ivisualstudio-bench" || ![5, 6].includes(data.version) || !Array.isArray(data.customs) || !data.items || Array.isArray(data.items) || typeof data.items !== "object") {
             throw new Error("this is not a bench project");
           }
           const nextCustoms = data.customs.map(cleanCustom).filter(Boolean).slice(0, 30);
@@ -1370,6 +1355,19 @@
       });
       window.addEventListener("beforeunload", commitEdit);
 
+      const projectKey = 'ivs.project.forge.v6';
+      function persistProject() { PlaygroundSuite.save(projectKey, { customs, items, selected: selectedId }); }
+      const stored = PlaygroundSuite.load(projectKey, (raw) => {
+        if (!raw || !Array.isArray(raw.customs) || !raw.items || typeof raw.items !== 'object') throw new Error('Invalid backup.');
+        const nextCustoms = raw.customs.map(cleanCustom).filter(Boolean).slice(0, 30), nextItems = {};
+        for (const asset of ASSETS.concat(nextCustoms)) if (raw.items[asset.id]) nextItems[asset.id] = sanitise(migrateStyle(raw.items[asset.id]), defaultsFor(asset));
+        return { customs: nextCustoms, items: nextItems, selected: raw.selected };
+      }, { customs: [], items: {}, selected: selectedId });
+      customs = stored.customs; items = stored.items;
+      if (findAsset(stored.selected)) selectedId = stored.selected;
+      document.addEventListener('input', () => setTimeout(persistProject, 0));
+      document.addEventListener('click', () => setTimeout(persistProject, 0));
+      window.addEventListener('pagehide', persistProject);
       /* ── start ───────────────────────────────────────────────── */
       buildGlyphGrid();
       buildFaceGrids();

@@ -8,6 +8,8 @@
   <title>Surface kit · asset playground · iVisualStudio</title>
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="stylesheet" href="../tokens.css">
+  <script src="shared/runtime.js"></script>
+  <script src="shared/navigation.js"></script>
   <style>
     :root {
       --canvas: var(--ide-bg-canvas, #05080E);
@@ -218,7 +220,7 @@
   <a class="skip" href="#bench">Skip to the bench</a>
   <header class="masthead">
     <div class="shell bar">
-      <a class="identity" href="../../ide-mobile-studio-regenerated.html">
+      <a class="identity" href="../../ide-mobile-studio.html">
         <img src="../ide-icon-64.png" alt="" width="34" height="34">
         <span><strong>Surface kit</strong><small>asset playground · one seed, every surface</small></span>
       </a>
@@ -226,7 +228,7 @@
         <a href="forge2.html">Forge 2</a>
         <a href="playground-v5.html">Bench v5</a>
         <a href="../buttons/playground.html">Connections</a>
-        <a href="../../ide-mobile-studio-regenerated.html">Studio</a>
+        <a href="../../ide-mobile-studio.html">Studio</a>
       </nav>
     </div>
   </header>
@@ -400,7 +402,7 @@
 
   <div class="dock">
     <div class="shell dock-in">
-      <button type="button" class="btn primary" id="submit">Submit kit</button>
+      <button type="button" class="btn primary" id="submit">Copy kit JSON</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="download-svg">SVG</button>
       <select id="scale" aria-label="PNG scale">
@@ -420,7 +422,7 @@
         <a href="forge2.html">Asset Forge 2</a>
         <a href="playground-v5.html">Bench v5</a>
         <a href="../buttons/playground.html">Connection editor</a>
-        <a href="../../ide-mobile-studio-regenerated.html">Studio</a>
+        <a href="../../ide-mobile-studio.html">Studio</a>
       </div>
       <span>Exports are local downloads; nothing is uploaded. Provider names mark compatibility, not endorsement.</span>
     </div>
@@ -497,8 +499,8 @@
     const def = (id, name, group, kind, w, h, extra = {}) => ({ id, name, group, kind, w, h, ...extra });
     const SURFACES = [
       def('app-icon', 'App icon', 'icons', 'icon', 1024, 1024, { fullBleed: true, note: 'iOS 1024 · square, opaque, no corners' }),
-      def('maskable', 'Maskable icon', 'icons', 'icon', 512, 512, { fullBleed: true, safeCircle: true, note: 'PWA maskable · 66% safe circle' }),
-      def('adaptive', 'Adaptive foreground', 'icons', 'icon', 432, 432, { fullBleed: true, safeCircle: true, note: 'Android 108dp @4x foreground' }),
+      def('maskable', 'Maskable icon', 'icons', 'icon', 512, 512, { fullBleed: true, safeCircle: true, safeDiameter: 0.8, note: 'PWA maskable · 80% safe circle' }),
+      def('adaptive', 'Adaptive foreground', 'icons', 'icon', 432, 432, { fullBleed: true, transparent: true, safeCircle: true, safeDiameter: 66 / 108, markScale: 0.38, note: 'Android 108dp @4x · transparent foreground, 66dp safe region' }),
       def('icon-round', 'Round icon', 'icons', 'icon', 512, 512, { round: true, note: 'Circle crop · legacy launchers' }),
       def('favicon', 'Favicon', 'icons', 'icon', 64, 64, { fullBleed: true, note: '64 · shown at 16 and 32' }),
       def('monogram', 'Monogram', 'icons', 'icon', 512, 512, { note: 'One letterform, no tagline' }),
@@ -566,12 +568,10 @@
     const thumbs = new Map();
 
     function loadState() {
-      const out = { ...DEFAULTS };
-      try {
-        const raw = JSON.parse(localStorage.getItem(storeKey) || 'null');
-        if (raw && typeof raw === 'object') Object.assign(out, sanitise(raw));
-      } catch (error) { /* a corrupt seed is simply replaced */ }
-      return out;
+      return PlaygroundSuite.load(storeKey, (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid seed.');
+        return { ...DEFAULTS, ...sanitise(raw) };
+      }, DEFAULTS);
     }
     function sanitise(raw) {
       const out = {};
@@ -593,9 +593,7 @@
       }
       return out;
     }
-    function saveState() {
-      try { localStorage.setItem(storeKey, JSON.stringify(st)); } catch (error) { /* private mode */ }
-    }
+    function saveState() { PlaygroundSuite.save(storeKey, st); }
     const current = () => SURFACES.find((s) => s.id === selectedId) || SURFACES[0];
 
     /* ── text measuring ─────────────────────────────────────── */
@@ -643,7 +641,7 @@
     }
     function textEl(x, y, value, o) {
       const size = Math.max(4, o.size);
-      return '<text x="' + r2(x) + '" y="' + r2(y) + '" fill="' + o.fill + '" font-family="' + (FAMILIES[o.family] || FAMILIES.text) + '" font-size="' + r2(size) + '" font-weight="' + (o.weight || 500) + '" text-anchor="' + (o.anchor || 'start') + '"' + (o.opacity !== undefined && o.opacity < 1 ? ' fill-opacity="' + r2(o.opacity) + '"' : '') + '>' + esc(value) + '</text>';
+      return '<text x="' + r2(x) + '" y="' + r2(y) + '" fill="' + o.fill + '" font-family="' + esc(FAMILIES[o.family] || FAMILIES.text) + '" font-size="' + r2(size) + '" font-weight="' + (o.weight || 500) + '" text-anchor="' + (o.anchor || 'start') + '"' + (o.opacity !== undefined && o.opacity < 1 ? ' fill-opacity="' + r2(o.opacity) + '"' : '') + '>' + esc(value) + '</text>';
     }
     function drawLines(lines, o) {
       const lineHeight = o.lineH || o.px * 1.15;
@@ -720,7 +718,7 @@
     function iconArt(s, o) {
       const side = Math.min(s.w, s.h);
       const parts = [];
-      const bd = backdrop(s, { transparent: !!s.bare, thumb: o.thumb, glow: !s.bare && side >= 192 ? { x: s.w / 2, y: s.h / 2, r: side * 0.58 } : null });
+      const bd = backdrop(s, { transparent: !!s.bare || !!s.transparent, thumb: o.thumb, glow: !s.bare && !s.transparent && side >= 192 ? { x: s.w / 2, y: s.h / 2, r: side * 0.58 } : null });
       parts.push(bd.body);
       if (!s.bare && side >= 192) {
         const inset = side * 0.035;
@@ -730,7 +728,7 @@
         parts.push('<circle cx="' + r2(s.w / 2) + '" cy="' + r2(s.h / 2) + '" r="' + r2(side * 0.4) + '" fill="none" stroke="' + st.accent + '" stroke-opacity="0.28" stroke-width="' + r2(Math.max(1, side * 0.006)) + '" stroke-dasharray="' + r2(side * 0.018) + ' ' + r2(side * 0.026) + '"/>');
       }
       if (s.safeCircle && st.safeZone) {
-        parts.push('<circle cx="' + r2(s.w / 2) + '" cy="' + r2(s.h / 2) + '" r="' + r2(side * 0.33) + '" fill="none" stroke="' + st.ink + '" stroke-opacity="0.55" stroke-width="' + r2(Math.max(1, side * 0.004)) + '" stroke-dasharray="' + r2(side * 0.012) + ' ' + r2(side * 0.012) + '"/>');
+        parts.push('<circle cx="' + r2(s.w / 2) + '" cy="' + r2(s.h / 2) + '" r="' + r2(side * s.safeDiameter / 2) + '" fill="none" stroke="' + st.ink + '" stroke-opacity="0.55" stroke-width="' + r2(Math.max(1, side * 0.004)) + '" stroke-dasharray="' + r2(side * 0.012) + ' ' + r2(side * 0.012) + '"/>');
       }
       const scale = s.markScale || 0.44;
       const colour = s.tone === 'ink' ? st.ink : st.accent;
@@ -744,7 +742,9 @@
       } else {
         parts.push(glyphMark(st.glyph, (s.w - size) / 2, (s.h - size) / 2, size, colour, st.stroke));
       }
-      return { body: parts.join(''), defs: bd.defs, meta: { markFrac: markWidth / side * 100, fitted: 1 } };
+      const markHeight = st.markStyle === 'initials' ? side * 0.46 : size * (1 + st.stroke / 16);
+      const bound = Math.hypot(markWidth, markHeight) / side * 100;
+      return { body: parts.join(''), defs: bd.defs, meta: { markFrac: bound, fitted: 1 } };
     }
 
     function bannerArt(s, o) {
@@ -961,7 +961,8 @@
         out.push({ label: 'Stroke at 32px', value: strokePx.toFixed(1) + 'px', state: strokePx >= 0.75 ? 'pass' : 'warn', note: 'under 0.75px hairlines fill in' });
         if (s.safeCircle) {
           const frac = meta.markFrac || 0;
-          out.push({ label: 'Safe zone', value: Math.round(frac) + '% of 66%', state: frac <= 66 ? 'pass' : 'fail', note: 'the mask keeps the centre circle only' });
+          const safe = s.safeDiameter * 100;
+          out.push({ label: 'Safe zone', value: Math.round(frac) + '% / ' + Math.round(safe) + '%', state: frac <= safe ? 'pass' : 'fail', note: 'conservative mark bound; inspect the platform crop' });
         } else {
           out.push({ label: 'Text contrast', value: inkC.toFixed(1) + ':1', state: inkC >= 4.5 ? 'pass' : 'warn', note: 'name and labels' });
         }
@@ -993,14 +994,15 @@
     }
     function headSnippet() {
       return [
-        '<!-- paths match the kit ZIP: web/ and svg/ stay as unzipped -->',
+        '<!-- Paste into the site root document; keep the kit folders as unzipped. -->',
         '<link rel="icon" href="web/favicon-32.png" sizes="32x32">',
         '<link rel="apple-touch-icon" href="web/apple-touch-icon.png">',
         '<link rel="manifest" href="web/manifest.webmanifest">',
-        '<meta name="theme-color" content="' + st.surface + '">',
-        '<meta property="og:image" content="svg/og.svg">',
-        '<meta property="og:title" content="' + st.brand + '">',
-        '<meta property="og:description" content="' + st.tagline + '">',
+        '<meta name="theme-color" content="' + esc(st.surface) + '">',
+        '<!-- Replace the example origin below with your public HTTPS site URL. -->',
+        '<meta property="og:image" content="https://your-site.example/web/og.png">',
+        '<meta property="og:title" content="' + esc(st.brand) + '">',
+        '<meta property="og:description" content="' + esc(st.tagline) + '">',
         '<meta name="twitter:card" content="summary_large_image">'
       ].join('\n');
     }
@@ -1009,7 +1011,8 @@
         name: st.brand,
         short_name: (st.initials || st.brand).slice(0, 12),
         description: st.tagline,
-        start_url: '/',
+        start_url: '../',
+        scope: '../',
         display: 'standalone',
         background_color: st.surface,
         theme_color: st.surface,
@@ -1023,7 +1026,7 @@
     const xcodeSnippet = () => JSON.stringify(IOS_CONTENTS, null, 2) + '\n';
     function readmeSnippet() {
       return [
-        '<img alt="' + st.brand + ' — ' + st.tagline + '" src="svg/repo-banner.svg" width="1280">',
+        '<img alt="' + esc(st.brand + ' — ' + st.tagline) + '" src="svg/repo-banner.svg" width="1280">',
         '',
         '<!-- Dark and light twins: rerun the playground with the Paper look and',
         '     wrap the two files in <picture> with prefers-color-scheme. -->',
@@ -1369,7 +1372,7 @@
           },
           version: 1
         };
-        await submitToClaude(payload);
+        await copyKit(payload);
       });
 
       $('#download-svg').addEventListener('click', downloadSVG);
@@ -1401,18 +1404,10 @@
         return false;
       }
     }
-    async function submitToClaude(payload) {
+    async function copyKit(payload) {
       const json = JSON.stringify(payload, null, 2);
-      const endpoint = window.__CLAUDE_SUBMIT_URL__;
-      if (endpoint) {
-        try {
-          const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
-          if (response.ok) { toast('Kit submitted to the listening session.'); setStatus('Kit submitted.', 'pass'); return; }
-        } catch (error) { /* fall back to the clipboard */ }
-      }
-      const ok = await copyToClipboard(json);
-      toast(ok ? 'Kit copied — paste it back into the chat.' : 'Could not copy automatically; select the brief and copy it by hand.');
-      setStatus(ok ? 'Kit JSON copied to the clipboard (' + Math.round(json.length / 1024) + ' KB).' : 'Clipboard blocked. Copy the brief tab by hand.', ok ? 'pass' : 'warn');
+      const ok = await PlaygroundSuite.copy(json);
+      setStatus(ok ? 'Kit JSON copied. Nothing was uploaded.' : 'Clipboard blocked. Copy the selected JSON manually.', ok ? 'pass' : 'warn');
     }
     let statusTimer = 0;
     function setStatus(message, state) {
@@ -1447,34 +1442,19 @@
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     }
 
-    function rasterise(svg, width, height) {
-      return new Promise((resolve, reject) => {
-        if (width * height > MAX_PIXELS) { reject(new Error('too large')); return; }
-        const image = new Image();
-        image.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(image, 0, 0, width, height);
-          if (!canvas.toBlob) { reject(new Error('canvas export unsupported')); return; }
-          canvas.toBlob(async (blob) => {
-            if (!blob) { reject(new Error('PNG encode failed')); return; }
-            try { resolve(new Uint8Array(await blob.arrayBuffer())); }
-            catch (error) { reject(error); }
-          }, 'image/png');
-        };
-        image.onerror = () => reject(new Error('the SVG could not be drawn'));
-        image.src = dataURI(svg);
-      });
+    async function rasterise(svg, width, height, signal) {
+      const blob = await PlaygroundSuite.rasterise(svg, width, height, signal);
+      return new Uint8Array(await blob.arrayBuffer());
     }
 
-    function currentSVG() {
-      const saved = { ...st };
-      Object.assign(st, exportState());
-      const svg = renderSurface(current()).svg;
-      Object.assign(st, saved);
-      return svg;
+    function withSeed(seed, read) {
+      // A synchronous rendering context only: never hold live state across await.
+      const live = st;
+      st = { ...seed, safeZone: false, cropPreview: false };
+      try { return read(); } finally { st = live; }
+    }
+    function currentSVG(surface = current(), seed = st) {
+      return withSeed(seed, () => renderSurface(surface).svg);
     }
     function currentName() {
       return slugOf(st.brand) + '-' + current().id;
@@ -1484,20 +1464,19 @@
       download(new Blob([currentSVG()], { type: 'image/svg+xml' }), currentName() + '.svg');
       setStatus('SVG downloaded · ' + s.w + ' × ' + s.h + '.', 'pass');
     }
+    let pngExportBusy = false;
     async function downloadPNG() {
-      const s = current();
-      const scale = Number($('#scale').value);
-      const width = s.w * scale;
-      const height = s.h * scale;
-      if (width * height > MAX_PIXELS) { setStatus('Too large for one PNG at ' + scale + '×. Drop the scale.', 'warn'); return; }
+      if (pngExportBusy || kitController) return;
+      const s = current(), scale = Number($('#scale').value), width = s.w * scale, height = s.h * scale;
+      const name = currentName() + '@' + scale + 'x.png', source = currentSVG();
+      pngExportBusy = true; $('#download-png').disabled = true;
       setStatus('Rendering ' + width + ' × ' + height + ' …');
       try {
-        const bytes = await rasterise(currentSVG(), width, height);
-        download(new Blob([bytes], { type: 'image/png' }), currentName() + '@' + scale + 'x.png');
-        setStatus('PNG downloaded · ' + width + ' × ' + height + ' px.', 'pass');
-      } catch (error) {
-        setStatus('PNG failed: ' + error.message + '. Use the SVG.', 'warn');
-      }
+        const bytes = await rasterise(source, width, height);
+        download(new Blob([bytes], { type: 'image/png' }), name);
+        setStatus('PNG download prepared · ' + width + ' × ' + height + ' px.', 'pass');
+      } catch (error) { setStatus(error.message, 'warn'); }
+      finally { pngExportBusy = false; $('#download-png').disabled = false; }
     }
 
     /* ZIP, stored without compression; the same shape Chrome and Finder read */
@@ -1566,46 +1545,39 @@
       return new Blob([...chunks, ...central, end], { type: 'application/zip' });
     }
 
+    let kitController = null;
     async function downloadKit() {
-      const base = slugOf(st.brand);
-      const button = $('#download-kit');
-      button.disabled = true;
-      const saved = { ...st };
-      Object.assign(st, exportState());
+      if (kitController) return;
+      const seed = { ...st }, base = slugOf(seed.brand), button = $('#download-kit');
+      const controller = new AbortController(); kitController = controller;
+      const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel export';
+      cancel.addEventListener('click', () => controller.abort()); button.after(cancel); button.disabled = true;
       try {
-        const entries = [];
-        for (const s of SURFACES) {
-          entries.push({ name: 'svg/' + s.id + '.svg', data: renderSurface(s).svg });
-        }
-        setStatus('Kit · drawing the iOS icon set…');
-        const icon = SURFACES.find((s) => s.id === 'app-icon');
-        const mask = SURFACES.find((s) => s.id === 'maskable');
-        const iconSVG = renderSurface(icon).svg;
-        const maskSVG = renderSurface(mask).svg;
+        const entries = SURFACES.map((s) => ({ name: 'svg/' + s.id + '.svg', data: currentSVG(s, seed) }));
+        const svgFor = (id) => entries.find((e) => e.name === 'svg/' + id + '.svg').data;
+        const iconSVG = svgFor('app-icon'), maskSVG = svgFor('maskable');
+        const snippets = withSeed(seed, () => ({ manifest: manifestSnippet(), head: headSnippet(), readme: readmeSnippet(), brief: briefText() }));
         for (const size of IOS_SIZES) {
-          entries.push({ name: 'ios/AppIcon.appiconset/AppIcon-' + size + '.png', data: await rasterise(iconSVG, size, size) });
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          setStatus('Kit · iOS icon ' + size + ' px…');
+          entries.push({ name: 'ios/AppIcon.appiconset/AppIcon-' + size + '.png', data: await rasterise(iconSVG, size, size, controller.signal) });
         }
-        entries.push({ name: 'ios/AppIcon.appiconset/Contents.json', data: JSON.stringify(IOS_CONTENTS, null, 2) + '\n' });
-        setStatus('Kit · drawing the web icons…');
-        for (const [path, size] of WEB_ICONS) {
-          entries.push({ name: path, data: await rasterise(iconSVG, size, size) });
+        entries.push({ name: 'ios/AppIcon.appiconset/Contents.json', data: JSON.stringify(IOS_CONTENTS, null, 2) });
+        for (const [name, size] of WEB_ICONS) entries.push({ name, data: await rasterise(iconSVG, size, size, controller.signal) });
+        entries.push({ name: 'web/maskable-512.png', data: await rasterise(maskSVG, 512, 512, controller.signal) });
+        for (const id of ['og', 'repo-social']) {
+          const s = SURFACES.find((item) => item.id === id);
+          entries.push({ name: 'web/' + id + '.png', data: await rasterise(svgFor(id), s.w, s.h, controller.signal) });
         }
-        entries.push({ name: 'web/maskable-512.png', data: await rasterise(maskSVG, 512, 512) });
-        entries.push({ name: 'web/manifest.webmanifest', data: manifestSnippet() });
-        entries.push({ name: 'web/head.html', data: headSnippet() + '\n' });
-        entries.push({ name: 'readme-picture.md', data: readmeSnippet() + '\n' });
-        entries.push({ name: 'brief.md', data: briefText() + '\n' });
-        entries.push({ name: 'kit.json', data: JSON.stringify({ brand: st.brand, seed: saved, surfaces: SURFACES.map((s) => ({ id: s.id, w: s.w, h: s.h })) }, null, 2) + '\n' });
-        const blob = makeZip(entries);
-        download(blob, base + '-surface-kit.zip');
-        setStatus('Kit downloaded · ' + entries.length + ' files, ' + Math.round(blob.size / 1024) + ' KB.', 'pass');
-      } catch (error) {
-        setStatus('Kit failed: ' + error.message + '. Export surfaces one at a time.', 'fail');
-      } finally {
-        Object.assign(st, saved);
-        button.disabled = false;
-      }
+        entries.push({ name: 'web/manifest.webmanifest', data: snippets.manifest });
+        entries.push({ name: 'web/head.html', data: snippets.head });
+        entries.push({ name: 'readme-picture.md', data: snippets.readme });
+        entries.push({ name: 'brief.md', data: snippets.brief });
+        entries.push({ name: 'kit.json', data: JSON.stringify({ app: 'ivs-surface-kit', version: 1, data: { seed, selected: selectedId } }, null, 2) });
+        if (controller.signal.aborted) throw new Error('Export cancelled.');
+        download(PlaygroundSuite.zip(entries), base + '-surface-kit.zip');
+        setStatus('Kit download prepared · ' + entries.length + ' files.', 'pass');
+      } catch (error) { setStatus(error.message + ' Your current design was kept.', 'warn'); }
+      finally { kitController = null; cancel.remove(); button.disabled = false; }
     }
 
     /* ── boot ───────────────────────────────────────────────── */
@@ -1619,6 +1591,13 @@
       }
     }
 
+    function validateProject(raw) {
+      if (!raw || typeof raw.seed !== 'object' || raw.seed === null || Array.isArray(raw.seed) || !SURFACES.some((s) => s.id === raw.selected)) throw new Error('Invalid Surface Kit project.');
+      return { seed: { ...DEFAULTS, ...sanitise(raw.seed) }, selected: raw.selected };
+    }
+    PlaygroundSuite.project({ id: 'ivs-surface-kit', snapshot: () => ({ seed: { ...st }, selected: selectedId }), validate: validateProject, restore(next) {
+      st = next.seed; selectedId = next.selected; syncControls(); render(); saveState();
+    } });
     buildGlyphs();
     buildFilters();
     buildPresets();

@@ -119,11 +119,11 @@
       "asset": "app-icon",
       "decided": null
     },
-    "actionGlyph": {
+    "action-glyph": {
       "asset": "app-icon",
       "decided": null
     },
-    "ogFallback": {
+    "og-fallback": {
       "asset": "social-card",
       "decided": null
     }

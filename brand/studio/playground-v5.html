@@ -393,6 +393,7 @@
     <p class="fineprint">Shortcuts: <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> previous or next asset · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> undo · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redo. Exports are local downloads and do not change the checked-in assets. Visual Studio is a Windows desktop IDE, not a browser connection; VS Code for the Web is a separate product. SSH connects to an existing host, not a new dev container. Provider names identify compatibility and do not imply endorsement. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.</p>
   </main>
 
+  <script src="shared/runtime.js"></script>
   <script>
     (() => {
       "use strict";
@@ -405,7 +406,7 @@
       const slug = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "asset";
       const pick = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key]]));
       const blobURL = (svg) => URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      const MAX_PIXELS = 32000000;
+      const MAX_PIXELS = 16000000;
       const LOOK_KEY = "ivs.bench.looks.v5";
 
       /* ── vocabulary ──────────────────────────────────────────── */
@@ -814,7 +815,7 @@
         const scale = Number(scaleEl.value);
         const pw = v.width * scale;
         const ph = v.height * scale;
-        pngBtn.disabled = pw * ph > MAX_PIXELS;
+        pngBtn.disabled = pngBusy || pw * ph > MAX_PIXELS || pw > 8192 || ph > 8192;
         dimsEl.textContent = pngBtn.disabled
           ? `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px is over the 32 million pixel limit`
           : `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px`;
@@ -1077,29 +1078,19 @@
         download(blobURL(buildSVG(a, v)), `${slug(a.name)}-${v.width}x${v.height}.svg`);
         setStatus(`SVG downloaded (${v.width} × ${v.height}).`);
       }
-      function exportPNG() {
-        const a = currentAsset();
-        const v = norm(valuesFor(a.id));
-        const scale = Number(scaleEl.value);
-        const pw = v.width * scale;
-        const ph = v.height * scale;
-        if (pw * ph > MAX_PIXELS) { setStatus("Too large for one PNG. Lower the scale or the canvas size.", true); return; }
-        const url = blobURL(buildSVG(a, v));
-        const image = new Image();
-        image.onload = () => {
-          URL.revokeObjectURL(url);
-          const canvas = document.createElement("canvas");
-          canvas.width = pw;
-          canvas.height = ph;
-          canvas.getContext("2d").drawImage(image, 0, 0, pw, ph);
-          canvas.toBlob((blob) => {
-            if (!blob) { setStatus("Could not render the PNG. Try SVG instead.", true); return; }
-            download(URL.createObjectURL(blob), `${slug(a.name)}-${scale}x.png`);
-            setStatus(`PNG downloaded (${pw} × ${ph} px).`);
-          }, "image/png");
-        };
-        image.onerror = () => { URL.revokeObjectURL(url); setStatus("Could not render the PNG. Try SVG instead.", true); };
-        image.src = url;
+      let pngBusy = false;
+      async function exportPNG() {
+        if (pngBusy) return;
+        const a = currentAsset(), v = norm(valuesFor(a.id)), scale = Number(scaleEl.value);
+        const source = buildSVG(a, v), name = `${slug(a.name)}-${scale}x.png`;
+        pngBusy = true; pngBtn.disabled = true;
+        setStatus('Rendering PNG…');
+        try {
+          const blob = await PlaygroundSuite.rasterise(source, v.width * scale, v.height * scale);
+          PlaygroundSuite.download(blob, name);
+          setStatus(`PNG download prepared (${v.width * scale} × ${v.height * scale} px).`);
+        } catch (error) { setStatus(error.message, true); }
+        finally { pngBusy = false; render(); }
       }
       async function copySVG() {
         if (!navigator.clipboard) { setStatus("This browser cannot copy here. Use Download SVG.", true); return; }
@@ -1116,9 +1107,8 @@
         setStatus("Project saved as JSON.");
       }
       function openProject(file) {
-        file.text().then((text) => {
-          const data = JSON.parse(text);
-          if (!data || data.app !== "ivisualstudio-bench" || !Array.isArray(data.customs) || !data.items || typeof data.items !== "object") {
+        PlaygroundSuite.readProject(file).then((data) => {
+          if (!data || data.app !== "ivisualstudio-bench" || data.version !== 5 || !Array.isArray(data.customs) || !data.items || Array.isArray(data.items) || typeof data.items !== "object") {
             throw new Error("this is not a bench project");
           }
           const nextCustoms = data.customs.map(cleanCustom).filter(Boolean).slice(0, 30);
@@ -1212,6 +1202,19 @@
       });
       window.addEventListener("beforeunload", commitEdit);
 
+      const projectKey = 'ivs.project.bench.v5';
+      function persistProject() { PlaygroundSuite.save(projectKey, { customs, items, selected: selectedId }); }
+      const stored = PlaygroundSuite.load(projectKey, (raw) => {
+        if (!raw || !Array.isArray(raw.customs) || !raw.items || typeof raw.items !== 'object') throw new Error('Invalid backup.');
+        const nextCustoms = raw.customs.map(cleanCustom).filter(Boolean).slice(0, 30), nextItems = {};
+        for (const asset of ASSETS.concat(nextCustoms)) if (raw.items[asset.id]) nextItems[asset.id] = sanitise(raw.items[asset.id], defaultsFor(asset));
+        return { customs: nextCustoms, items: nextItems, selected: raw.selected };
+      }, { customs: [], items: {}, selected: selectedId });
+      customs = stored.customs; items = stored.items;
+      if (findAsset(stored.selected)) selectedId = stored.selected;
+      document.addEventListener('input', () => setTimeout(persistProject, 0));
+      document.addEventListener('click', () => setTimeout(persistProject, 0));
+      window.addEventListener('pagehide', persistProject);
       /* ── start ───────────────────────────────────────────────── */
       buildGlyphGrid();
       buildSwatches();

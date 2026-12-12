@@ -43,7 +43,7 @@ python3 brand/scripts/build-design-system-samples.py
 
 ## Testing the Studio
 
-From the repository root with Node.js 20 or later, install the browser test dependencies and run the smoke suite.
+From the repository root with Node.js 24, build the deployment artifact first, then install the browser test dependencies and run the smoke suite.
 
 ```bash
 cd brand
@@ -53,3 +53,14 @@ npm test
 ```
 
 Set `STUDIO_CHROMIUM_PATH` to an existing Chromium executable to use that browser. The suite checks the simulator at 320, 390, and 1280 px, including terminal feedback, the studio sheets, browser persistence, and asset downloads.
+
+
+## Public playground suite
+
+The web-suite primary is BASE-2 optical micro, recorded separately from native selections in `selected/selection.json`. The build regenerates the web identity from the micro generator; never patch generated assets manually.
+
+From the repository root, run `npm install` then `npm run build`. Sharp 0.35.6 is a build-only dependency for identity rasterization. The published output contains no npm packages, accounts or backend. `scripts/build-pages.py` remains a compatibility entry point to this same Node build.
+
+The build checks JavaScript syntax and internal resources, extracts page scripts, applies a local-only CSP, and regenerates the Workbench engine from the v5 source. Shared runtime, navigation and accessibility styles are in `studio/shared/`. Surface Kit and SVG Bones have portable project backups; the benches retain their legacy JSON formats.
+
+To test the actual deployment artifact: install the existing `brand/` test dependencies, run `npx playwright install --with-deps chromium firefox webkit` there, then `STUDIO_ROOT=dist PW_BROWSER=chromium npm --prefix brand test` from the root (repeat with firefox and webkit). CI gates Pages deployment on these checks. Device download and screen-reader acceptance remains a manual release check; see `docs/PLAYGROUND-RELEASE.md` in the repository root.

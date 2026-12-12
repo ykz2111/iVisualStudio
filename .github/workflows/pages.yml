@@ -15,16 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify:
+    uses: ./.github/workflows/brand-smoke.yml
   build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.13'
+          node-version: '24'
+      - run: npm install --ignore-scripts
       - name: Build site
-        run: python scripts/build-pages.py
+        run: npm run build:static
         env:
           SITE_URL: https://ykz2111.github.io/iVisualStudio
       - uses: actions/upload-pages-artifact@v3

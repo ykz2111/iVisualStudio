@@ -521,6 +521,7 @@
     </div>
   </main>
 
+  <script src="shared/runtime.js"></script>
   <script>
   (function () {
     "use strict";
@@ -1328,7 +1329,7 @@
       $("svg-source").value = currentSVG;
       $("brief-text").textContent = brief();
       const scale = state.scale;
-      const oversized = c.w * c.h * scale * scale > 32000000;
+      const oversized = c.w * c.h * scale * scale > 16000000 || c.w * scale > 8192 || c.h * scale > 8192;
       /* Never leave a click with no answer: the button stays live and the
          export explains itself when the size is past the 32 MP cap. */
       if (!exporting) $("download-png").disabled = false;
@@ -1607,10 +1608,8 @@
         setStatus("There is no artwork to export yet. Pick a deliverable first.", true);
         return;
       }
-      if (w * h * scale * scale > 32000000) {
-        setStatus("That is " + Math.round((w * h * scale * scale) / 1000000) + " million pixels; the cap is 32 million. Lower the PNG scale or the canvas.", true);
-        return;
-      }
+      try { PlaygroundSuite.checkSize(w * scale, h * scale); }
+      catch (error) { setStatus(error.message, true); return; }
       exporting = true;
       const btn = $("download-png");
       const label = btn.textContent;
@@ -1619,28 +1618,14 @@
       btn.textContent = "Rendering…";
       setStatus("Rendering " + scale + "× PNG…");
       const filename = fileBase() + "-" + scale + "x.png";
-      const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml;charset=utf-8" }));
+      const source = currentSVG;
       try {
-        const src = await loadSvgImage(url);
-        const canvas = document.createElement("canvas");
-        canvas.width = w * scale;
-        canvas.height = h * scale;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("this browser would not open a 2D canvas");
-        ctx.imageSmoothingQuality = "high";
-        try {
-          ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-        } catch (error) {
-          throw new Error("the SVG could not be drawn onto the canvas (" + error.message + ")");
-        }
-        const blob = await canvasToBlob(canvas);
-        download(URL.createObjectURL(blob), filename);
-        setStatus(scale + "× PNG downloaded · " + canvas.width + " × " + canvas.height + " px.");
+        const blob = await PlaygroundSuite.rasterise(source, w * scale, h * scale);
+        PlaygroundSuite.download(blob, filename);
+        setStatus(scale + '× PNG download prepared · ' + (w * scale) + ' × ' + (h * scale) + ' px.');
       } catch (error) {
-        setStatus("PNG export failed: " + (error && error.message ? error.message : "unknown error") +
-          ". The SVG export still works.", true);
+        setStatus('PNG export failed: ' + error.message, true);
       } finally {
-        URL.revokeObjectURL(url);
         exporting = false;
         btn.disabled = false;
         btn.removeAttribute("aria-busy");
@@ -1670,7 +1655,7 @@
     /* A project file is untrusted input: keep only known ids, known tokens,
        known keys and right types. Anything else is dropped, not rendered. */
     function normaliseProject(data) {
-      if (!data || typeof data !== "object" || data.format !== "ivisualstudio-studio") return null;
+      if (!data || typeof data !== "object" || data.format !== "ivisualstudio-studio" || data.version !== 4) return null;
       const identity = { ...IDENTITY_DEFAULTS };
       if (data.identity && typeof data.identity === "object") {
         Object.keys(IDENTITY_DEFAULTS).forEach((key) => {
@@ -2030,8 +2015,17 @@
       setTimeout(() => { btn.textContent = "Copy"; }, 1600);
     });
 
+    const backupKey = 'ivs.project.bench.v4';
+    function backup() {
+      PlaygroundSuite.save(backupKey, { format: 'ivisualstudio-studio', version: 4, identity: state.identity, photo: state.photo, items: state.items, itemId: state.itemId, scale: state.scale });
+    }
+    const saved = PlaygroundSuite.load(backupKey, (raw) => { const clean = normaliseProject(raw); if (!clean) throw new Error('Invalid v4 backup.'); return clean; }, null);
+    if (saved) { state.identity = saved.identity; state.photo = saved.photo; state.items = saved.items; if (saved.itemId) state.itemId = saved.itemId; if (saved.scale) state.scale = saved.scale; }
+    document.addEventListener('input', () => setTimeout(backup, 0));
+    document.addEventListener('click', () => setTimeout(backup, 0));
+    window.addEventListener('pagehide', backup);
     selectItem(state.itemId);
-    setStatus("Identity set. Pick a deliverable, add a photo, export.");
+    setStatus('Identity set. Pick a deliverable, add a photo, export.');
   })();
   </script>
 </body>

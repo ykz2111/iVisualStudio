@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#05080E">
   <title>SVG bones · iVisualStudio</title>
   <link rel="stylesheet" href="../tokens.css">
+  <script src="shared/runtime.js"></script>
+  <script src="shared/navigation.js"></script>
   <style>
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
@@ -65,7 +67,7 @@
   </header>
   <main class="wrap">
     <h1>SVG bones</h1>
-    <p class="lede">Describe an asset in plain words. The prompt sets the kind, size, colour, title, glyph, corners, pattern and background, and the page draws it as SVG. Bones draws only the skeleton: frame, safe area, glyph slot and text bars. Dressed draws the finished mark.</p>
+    <p class="lede">A local keyword-based generator, not an AI service. Describe an asset in plain words. The prompt sets the kind, size, colour, title, glyph, corners, pattern and background, and the page draws it as SVG. Bones draws only the skeleton: frame, safe area, glyph slot and text bars. Dressed draws the finished mark.</p>
 
     <form id="form" class="prompt">
       <label class="field" for="prompt">Prompt
@@ -103,7 +105,7 @@
   </main>
   <script>
     const $ = (id) => document.getElementById(id);
-    const INK = "#F4F9FD", INK_DARK = "#0B1220", INK_DIM = "#9BB0C5", INK_DIM_LIGHT = "#4B5B70";
+    const INK = "#F4F9FD", INK_DARK = "#05080E", INK_DIM = "#9BB0C5", INK_DIM_LIGHT = "#131E2E";
     const OBSIDIAN = "#05080E", CHASSIS = "#0A0F18", DEFAULT_ACCENT = "#14F1D9";
     const CORNER_NAMES = { circle: "Circle", square: "Square", auto: "Default" };
     const ACCENTS = { cyan: "#14F1D9", teal: "#14F1D9", coral: "#FC6D26", orange: "#FC6D26", sky: "#38BDF8", blue: "#38BDF8", emerald: "#34D399", green: "#34D399", violet: "#A78BFA", purple: "#A78BFA", gold: "#FBBF24", yellow: "#FBBF24", red: "#F87171", pink: "#F472B6" };
@@ -168,7 +170,8 @@
 
     function parse(raw) {
       const text = raw.slice(0, 300);
-      const p = text.toLowerCase();
+      // Quoted titles are content, never parser directives.
+      const p = text.replace(/["“”][^"“”]*["“”]/g, ' ').toLowerCase();
       const has = (re) => re.test(p);
       const notes = [];
       if (!p.trim()) notes.push("Empty prompt: showing the defaults.");
@@ -177,7 +180,7 @@
       const kind = rule ? rule[0] : "icon";
       let [w, h] = KIND_SIZE[kind];
       if (kind === "wallpaper" && has(/desktop|laptop|monitor|\bhd\b|16:9/)) [w, h] = [1920, 1080];
-      const box = p.match(/(\d{2,4})\s*[x×]\s*(\d{2,4})/);
+      const box = p.match(/\b(\d+)\s*[x×]\s*(\d+)\b/);
       if (box) {
         const bw = Number(box[1]), bh = Number(box[2]);
         w = clamp(bw, 32, 2400);
@@ -358,7 +361,11 @@
     function render() {
       const { spec, view } = state;
       state.svg = build(spec, view);
-      $("stage").innerHTML = state.svg;
+      PlaygroundSuite.svgInfo(state.svg);
+      let image = $("stage").querySelector('img');
+      if (!image) { image = document.createElement('img'); image.style.maxWidth = '100%'; image.style.maxHeight = '56vh'; $("stage").replaceChildren(image); }
+      image.alt = spec.title + ', ' + spec.kind + ' ' + view;
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(state.svg);
       $("source").value = state.svg;
       for (const button of document.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
       showSpec(spec);
@@ -405,12 +412,28 @@
         await navigator.clipboard.writeText(state.svg);
         setStatus("SVG copied.");
       } catch {
-        setStatus("Copy is not available here. Open the SVG source and copy it.");
+        document.querySelector('details').open = true;
+        $("source").focus(); $("source").select();
+        setStatus("Copy is not available here. Copy the selected SVG source.");
       }
     });
 
-    $("prompt").value = EXAMPLES[0];
+    function validateProject(raw) {
+      if (!raw || typeof raw.prompt !== 'string' || raw.prompt.length > 300 || !['bones', 'dressed'].includes(raw.view)) throw new Error('Invalid SVG Bones project.');
+      return { prompt: raw.prompt, view: raw.view };
+    }
+    function snapshot() { return { prompt: $("prompt").value, view: state.view }; }
+    const storageKey = 'ivs.svg-bones.v1';
+    const saved = PlaygroundSuite.load(storageKey, validateProject, { prompt: EXAMPLES[0], view: 'dressed' });
+    $("prompt").value = saved.prompt;
     generate(false);
+    state.view = saved.view;
+    render();
+    $("prompt").addEventListener('input', () => PlaygroundSuite.save(storageKey, snapshot()));
+    document.addEventListener('click', (event) => { if (event.target.closest('[data-view], #chips button')) PlaygroundSuite.save(storageKey, snapshot()); });
+    PlaygroundSuite.project({ id: 'ivs-svg-bones', snapshot, validate: validateProject, restore(next) {
+      $("prompt").value = next.prompt; generate(false); state.view = next.view; render(); PlaygroundSuite.save(storageKey, snapshot());
+    } });
   </script>
 </body>
 </html>

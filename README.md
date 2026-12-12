@@ -47,7 +47,7 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 Choose a format, edit the shared company/owner identity, then customize its mark, palette, composition and dimensions. SVG and PNG exports use the same artwork as the preview. PNG export shows its exact pixel dimensions and limits rasterization to 16 million pixels; SVG remains resolution-independent. Text stays editable SVG text and uses system font fallbacks, not embedded fonts. Business cards are digital RGB artwork, not a CMYK/bleed-ready print file; signatures are visual marks, not cryptographic signatures.
 
-Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external libraries. The root `index.html` opens it for FreeMilk Run; the Pages build publishes the [Asset Forge 2](./brand/studio/forge2.html) as the landing page and keeps the earlier homepage at `/home.html`.
+Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external runtime libraries. All three hosts—FreeMilk, GitHub Pages and GitLab Pages—open [Surface Kit](./brand/studio/surface-kit.html). The suite menu connects all editors, including [SVG Bones](./brand/studio/svg-bones.html). BASE-2 optical micro anchors the web identity; native iOS assets are unchanged. The earlier homepage stays at `/home.html`, and Forge 2 at `/forge.html`.
 
 <[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
@@ -166,11 +166,12 @@ For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.m
 
 <## Website
 
-The repository includes a responsive product site and interactive studio, published from the `main` branch to both GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Either deploy builds the site without installing third-party packages. The landing page at `/` is the [Asset Forge 2](./brand/studio/forge2.html), rebuilt from that same file with its links rewritten for the site root; the studio, the playgrounds and the earlier homepage (`/home.html`) sit around it.
+The repository publishes the same static playground suite to FreeMilk, GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). The landing route `/` opens [Surface Kit](./brand/studio/surface-kit.html); `/forge.html` and `/home.html` remain available. Node 24, pinned build-time Sharp and the existing Playwright test dependency produce and check the artifact. No runtime framework or backend is added.
 
 ```sh
-python3 scripts/build-pages.py
-python3 -m http.server 8000 --directory public
+npm install
+npm run build
+python3 -m http.server 8000 --directory dist
 ```
 
 Open `http://localhost:8000` to preview. The build uses Python's standard library and reads `SITE_URL` (GitHub Actions) or `CI_PAGES_URL` (GitLab CI) for the canonical URL and social preview metadata.

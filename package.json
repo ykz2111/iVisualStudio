@@ -1,0 +1,12 @@
+{
+  "name": "ivisualstudio-playgrounds",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-preview.mjs && node scripts/verify-preview.mjs",
+    "build:static": "node scripts/build-preview.mjs",
+    "test": "npm --prefix brand test"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "sharp": "0.35.6" }
+}

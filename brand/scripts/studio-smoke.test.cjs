@@ -4,9 +4,10 @@ const { readFile } = require("node:fs/promises");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const test = require("node:test");
-const { chromium } = require("playwright");
+const playwright = require("playwright");
+const browserType = playwright[process.env.PW_BROWSER || 'chromium'];
 
-const root = path.resolve(__dirname, "../..");
+const root = path.resolve(__dirname, "../..", process.env.STUDIO_ROOT || "");
 const contentTypes = new Map([
   ["/ide-mobile-studio.html", "text/html; charset=utf-8"],
   ["/brand/studio/forge2.html", "text/html; charset=utf-8"],
@@ -29,13 +30,12 @@ let studioURL;
 
 test.before(async () => {
   server = createServer(async (request, response) => {
-    const contentType = contentTypes.get(request.url);
-    if (!contentType) {
-      response.writeHead(404).end();
-      return;
-    }
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    const file = path.resolve(root, '.' + decodeURIComponent(pathname));
+    const contentType = contentTypes.get(pathname) || ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' })[path.extname(file)];
+    if (!contentType || !file.startsWith(root + path.sep)) { response.writeHead(404).end(); return; }
     try {
-      const body = await readFile(path.join(root, request.url));
+      const body = await readFile(file);
       response.writeHead(200, { "Content-Type": contentType }).end(body);
     } catch (error) {
       response.writeHead(500).end(error.message);
@@ -44,7 +44,7 @@ test.before(async () => {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   studioURL = "http://127.0.0.1:" + server.address().port + "/ide-mobile-studio.html";
-  browser = await chromium.launch({ executablePath: process.env.STUDIO_CHROMIUM_PATH });
+  browser = await browserType.launch({ executablePath: process.env.PW_BROWSER && process.env.PW_BROWSER !== 'chromium' ? undefined : process.env.STUDIO_CHROMIUM_PATH });
 });
 
 test.after(async () => {
@@ -498,6 +498,7 @@ test("Groove Labs preserves per-format edits, escapes text, and restores project
   ]);
   const saved = await readFile(await projectDownload.path());
   assert.equal(JSON.parse(saved).app, "groove-labs-brand-studio");
+  page.once('dialog', (dialog) => dialog.accept());
   await page.locator("#reset-format").click();
   assert.equal(await page.locator("#width").inputValue(), "1200");
   await page.locator("#project-file").setInputFiles({ name: "brand.json", mimeType: "application/json", buffer: saved });
