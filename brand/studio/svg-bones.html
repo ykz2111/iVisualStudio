@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05080E">
+  <title>SVG bones · iVisualStudio</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--ide-bg-canvas, #05080E); color: var(--ide-ink-primary, #F4F9FD); font-family: var(--ide-font-sans, system-ui, -apple-system, sans-serif); line-height: 1.5; }
+    a { color: var(--ide-signal-azure, #38BDF8); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--ide-signal-azure, #38BDF8); outline-offset: 3px; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+    header { border-bottom: 1px solid var(--ide-bg-elevated, #111926); padding-top: env(safe-area-inset-top); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+    .identity { color: var(--ide-ink-primary, #F4F9FD); font-weight: 700; text-decoration: none; }
+    nav { display: flex; gap: 14px; }
+    nav a { color: var(--ide-ink-secondary, #9BB0C5); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+    main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+    h1 { font-size: clamp(28px, 8vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 28px 0 10px; }
+    h2 { font-size: 17px; margin: 0 0 12px; }
+    .lede, .hint { color: var(--ide-ink-secondary, #9BB0C5); margin: 0; }
+    .prompt { display: grid; gap: 12px; margin-top: 24px; }
+    .field { display: grid; gap: 8px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; }
+    textarea { width: 100%; min-height: 112px; padding: 12px; border-radius: 10px; border: 1px solid var(--ide-bg-thumb-bar, #131E2E); background: var(--ide-bg-elevated, #111926); color: var(--ide-ink-primary, #F4F9FD); font-size: 16px; resize: vertical; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .btn, .seg button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--ide-ink-secondary, #9BB0C5); background: transparent; color: var(--ide-ink-primary, #F4F9FD); }
+    .btn { min-height: 48px; }
+    .btn.primary { background: var(--ide-signal-emerald, #34D399); border-color: var(--ide-signal-emerald, #34D399); color: var(--ide-bg-canvas, #05080E); font-weight: 600; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 0; padding: 0 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips button { flex: none; max-width: 78vw; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--ide-bg-elevated, #111926); background: var(--ide-bg-chassis, #0A0F18); color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; line-height: 1.3; text-align: left; }
+    .output { margin-top: 32px; }
+    .seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--ide-ink-secondary, #9BB0C5); }
+    .seg button { border: 0; border-radius: 0; color: var(--ide-ink-secondary, #9BB0C5); }
+    .seg button[aria-pressed="true"] { background: var(--ide-bg-elevated, #111926); color: var(--ide-ink-primary, #F4F9FD); }
+    .stage { display: grid; place-items: center; min-height: 200px; padding: 14px; background: var(--ide-bg-chassis, #0A0F18); border: 1px solid var(--ide-bg-elevated, #111926); border-radius: 14px; overflow: hidden; }
+    .stage svg { display: block; width: 100%; height: auto; max-height: 56vh; }
+    #status { color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; min-height: 1.5em; margin: 12px 0 0; }
+    dl { display: grid; grid-template-columns: minmax(104px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
+    dt { color: var(--ide-ink-secondary, #9BB0C5); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    #notes { color: #FBBF24; font-size: 14px; padding-left: 20px; margin: 12px 0 0; }
+    #notes:empty { display: none; }
+    details { margin-top: 24px; }
+    summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ide-ink-secondary, #9BB0C5); }
+    .source { width: 100%; min-height: 160px; padding: 12px; font-size: 12px; line-height: 1.5; font-family: var(--ide-font-mono, ui-monospace, monospace); color: var(--ide-ink-secondary, #9BB0C5); background: var(--ide-bg-oled-true, #000000); border: 1px solid var(--ide-bg-thumb-bar, #131E2E); border-radius: 8px; resize: vertical; }
+    @media (max-width: 420px) {
+      nav { gap: 10px; }
+      dl { grid-template-columns: 1fr; gap: 2px; }
+      dd { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="identity" href="../../ide-mobile-studio.html">iVisualStudio</a>
+      <nav aria-label="Studio"><a href="playground.html">Asset studio</a><a href="surface-kit.html">Surface kit</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>SVG bones</h1>
+    <p class="lede">Describe an asset in plain words. The prompt sets the kind, size, colour, title, glyph, corners, pattern and background, and the page draws it as SVG. Bones draws only the skeleton: frame, safe area, glyph slot and text bars. Dressed draws the finished mark.</p>
+
+    <form id="form" class="prompt">
+      <label class="field" for="prompt">Prompt
+        <textarea id="prompt" rows="4" maxlength="300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn primary" type="submit">Generate</button>
+        <span class="hint">Ctrl or ⌘ Enter also generates.</span>
+      </div>
+    </form>
+    <div class="chips" id="chips" aria-label="Example prompts"></div>
+
+    <section id="output" class="output" aria-labelledby="out-title">
+      <h2 id="out-title">Output</h2>
+      <div class="stage" id="stage"></div>
+      <div class="row" style="margin-top:14px">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-view="bones" aria-pressed="false">Bones</button>
+          <button type="button" data-view="dressed" aria-pressed="true">Dressed</button>
+        </div>
+      </div>
+      <p id="status" role="status"></p>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="download" type="button">Download SVG</button>
+        <button class="btn" id="copy" type="button">Copy SVG</button>
+      </div>
+      <h2 style="margin-top:28px">Understood as</h2>
+      <dl id="understood"></dl>
+      <ul id="notes"></ul>
+      <details>
+        <summary>SVG source</summary>
+        <textarea id="source" class="source" readonly aria-label="Generated SVG source"></textarea>
+      </details>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const INK = "#F4F9FD", INK_DARK = "#0B1220", INK_DIM = "#9BB0C5", INK_DIM_LIGHT = "#4B5B70";
+    const OBSIDIAN = "#05080E", CHASSIS = "#0A0F18", DEFAULT_ACCENT = "#14F1D9";
+    const CORNER_NAMES = { circle: "Circle", square: "Square", auto: "Default" };
+    const ACCENTS = { cyan: "#14F1D9", teal: "#14F1D9", coral: "#FC6D26", orange: "#FC6D26", sky: "#38BDF8", blue: "#38BDF8", emerald: "#34D399", green: "#34D399", violet: "#A78BFA", purple: "#A78BFA", gold: "#FBBF24", yellow: "#FBBF24", red: "#F87171", pink: "#F472B6" };
+    const COLOUR_RE = new RegExp(`\\b(${Object.keys(ACCENTS).join("|")})\\b`);
+    const KIND_RULES = [
+      ["wordmark", /wordmark|logotype|lockup/],
+      ["wallpaper", /wallpaper|backdrop|lock ?screen/],
+      ["story", /\bstor(y|ies)\b/],
+      ["post", /\bposts?\b|announcement|square (post|announcement)/],
+      ["banner", /banner|header|readme|profile/],
+      ["card", /social|\bcards?\b|\bog\b|release/],
+      ["pill", /\bpills?\b|\btags?\b|\bchips?\b/],
+      ["badge", /badge|name tag/]
+    ];
+    const KIND_SIZE = { icon: [512, 512], wordmark: [1000, 240], wallpaper: [1179, 2400], story: [1080, 1920], post: [1080, 1080], banner: [1280, 360], card: [1200, 630], pill: [480, 96], badge: [640, 240] };
+    const KIND_SUB = { banner: "Your code. Within reach.", card: "Your code. Within reach.", post: "Your code. Within reach.", story: "Your code. Within reach.", wallpaper: "Your code. Within reach.", badge: "Original glyph" };
+    const LEFT_KINDS = ["banner", "card", "wordmark", "badge", "pill"];
+    const LIGHT_WORDS = ["light", "white", "paper", "cream"];
+    const BG_WORD = "(light|white|paper|cream|dark|black|obsidian|night|transparent)";
+    const BG_RE = new RegExp(`(?:\\bon\\b|\\bbackground\\b|\\bbg\\b)\\s+(?:an?\\s+)?${BG_WORD}\\b|\\b${BG_WORD}\\s+(?:background|bg)\\b`);
+    const GLYPH_WORDS = [["terminal", "terminal"], ["shell", "terminal"], ["cli", "terminal"], ["code", "code"], ["editor", "code"], ["window", "code"], ["brackets", "brackets"], ["bracket", "brackets"], ["braces", "brackets"], ["container", "container"], ["docker", "container"], ["box", "container"], ["cube", "container"], ["ide", "desktop"], ["studio", "desktop"], ["workspace", "desktop"]];
+    const GLYPH_MAP = Object.fromEntries(GLYPH_WORDS);
+    const GLYPH_RE = new RegExp(`\\b(${GLYPH_WORDS.map(([word]) => word).join("|")})\\b`);
+    const GLYPHS = {
+      terminal: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m4 5 3 3-3 3m5 0h3"/>',
+      code: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m5 6-2 2 2 2m6-4 2 2-2 2m-2-4-2 6"/>',
+      brackets: '<path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/>',
+      container: '<path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7z"/><path d="M1.5 4.5 8 8l6.5-3.5M8 8v7"/>',
+      desktop: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="M1 6h14m-11 3 2 2-2 2m4 0h3"/>'
+    };
+    const EXAMPLES = [
+      "App icon, terminal glyph, cyan on obsidian",
+      'Repo banner "iVisualStudio" subtitle "Your code. Within reach." grid pattern',
+      "Phone wallpaper in violet with dots",
+      'Connection badge "Codespaces" container glyph bones',
+      "Social card on a light background, coral, circle corners",
+      "Story 1080x1920 emerald centered",
+      'Wordmark "iVisualStudio" sky, no glyph',
+      'Monogram 512x512 gold "iV" on a light background'
+    ];
+    const state = { spec: null, view: "dressed", svg: "" };
+
+    function escapeXML(value) {
+      return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+    }
+    function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+    function normaliseHex(hex) {
+      const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+      return "#" + full.toUpperCase();
+    }
+    function luminance(hex) {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    function contrast(a, b) {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    function parse(raw) {
+      const text = raw.slice(0, 300);
+      const p = text.toLowerCase();
+      const has = (re) => re.test(p);
+      const notes = [];
+      if (!p.trim()) notes.push("Empty prompt: showing the defaults.");
+
+      const rule = KIND_RULES.find(([, re]) => re.test(p));
+      const kind = rule ? rule[0] : "icon";
+      let [w, h] = KIND_SIZE[kind];
+      if (kind === "wallpaper" && has(/desktop|laptop|monitor|\bhd\b|16:9/)) [w, h] = [1920, 1080];
+      const box = p.match(/(\d{2,4})\s*[x×]\s*(\d{2,4})/);
+      if (box) {
+        const bw = Number(box[1]), bh = Number(box[2]);
+        w = clamp(bw, 32, 2400);
+        h = clamp(bh, 32, 2400);
+        if (w !== bw || h !== bh) notes.push(`Size ${bw} × ${bh} is outside 32–2400 px, so it was clamped to ${w} × ${h}.`);
+      }
+
+      const hex = p.match(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f])/);
+      const named = p.match(COLOUR_RE);
+      const accent = hex ? normaliseHex(hex[1]) : named ? ACCENTS[named[1]] : DEFAULT_ACCENT;
+
+      const bgMatch = p.match(BG_RE);
+      const bgWord = bgMatch ? (bgMatch[1] || bgMatch[2]) : (has(/\btransparent\b/) ? "transparent" : "");
+      let bg = CHASSIS;
+      if (bgWord === "transparent") bg = "none";
+      else if (LIGHT_WORDS.includes(bgWord)) bg = INK;
+      else if (bgWord) bg = OBSIDIAN;
+      const bgName = { none: "Transparent", [INK]: "Light", [OBSIDIAN]: "Obsidian", [CHASSIS]: "Chassis" }[bg];
+      const check = bg === "none" ? OBSIDIAN : bg;
+      const fg = contrast(INK, check) >= contrast(INK_DARK, check) ? INK : INK_DARK;
+      const subColour = fg === INK ? INK_DIM : INK_DIM_LIGHT;
+      const ratio = contrast(accent, check);
+      if (ratio < 3) notes.push(`The ${accent} outline is low-contrast on this background (${ratio.toFixed(1)}:1). Pick a stronger colour.`);
+
+      const quoted = [...text.matchAll(/["“”]([^"“”]{1,48})["“”]/g)].map((m) => m[1].trim()).filter(Boolean);
+      const called = text.match(/(?:\btext:|\b(?:says|called|named|reads|titled)\b)\s*[:\-]?\s*([^,.;\n"“”]{1,40}?)(?=\s+(?:for|with|on|in|using|and|at|as|over|no|bones?)\b|[,.;\n]|$)/i);
+      const explicitSub = text.match(/\bsubtitle\s*[:\-]?\s*([^,.;\n"“”]{1,60}?)(?=\s+(?:for|with|on|in|using|and|at|as|over|no|bones?)\b|[,.;\n]|$)/i);
+      const title = quoted[0] || (called && called[1].trim()) || (kind === "icon" ? "iV" : "iVisualStudio");
+      const subtitle = kind === "icon" ? "" : ((explicitSub && explicitSub[1].trim()) || quoted[1] || KIND_SUB[kind] || "");
+
+      const gm = p.match(GLYPH_RE);
+      const glyph = gm ? GLYPH_MAP[gm[1]] : "terminal";
+      const negated = has(/no glyph|without (?:a |the )?glyph|no icon|text only|no mark/);
+      const showGlyph = !negated && (Boolean(gm) || !has(/monogram|initials/));
+      const pm = p.match(/\b(grid|lines|dots)\b/);
+      const pattern = pm ? pm[1] : "none";
+      const corners = has(/\bcircle\b|\bround\b|capsule/) ? "circle" : has(/\bsharp\b|square corners|no radius|\bflat\b/) ? "square" : "auto";
+      const radius = corners === "circle" ? Math.round(Math.min(w, h) / 2) : corners === "square" ? 0 : kind === "icon" ? Math.round(Math.min(w, h) * 0.22) : 24;
+      const mode = has(/\bbones?\b|skeleton|wire ?frame|outline only|structure/) ? "bones" : "dressed";
+      const align = has(/\bcenter(?:ed)?\b|\bmiddle\b/) ? "center" : LEFT_KINDS.includes(kind) ? "left" : "center";
+
+      return { kind, w, h, glyph, showGlyph, accent, bg, bgName, fg, subColour, title, subtitle, radius, cornerName: CORNER_NAMES[corners], pattern, align, mode, contrast: ratio, notes };
+    }
+
+    function layout(spec) {
+      const { w, h, kind, showGlyph, align, title, subtitle } = spec;
+      const pad = Math.max(16, Math.round(Math.min(w, h) * 0.06));
+      if (kind === "icon") {
+        const gs = Math.round(Math.min(w, h) * 0.5);
+        const words = title.split(/\s+/).filter(Boolean);
+        const initials = words.length > 1 ? words.slice(0, 2).map((s) => s[0]).join("") : title.slice(0, 2);
+        const fs = Math.round(Math.min(w, h) * 0.34);
+        return { gs, gx: (w - gs) / 2, gy: (h - gs) / 2, initials, size: fs, subSize: 0, textX: w / 2, titleY: Math.round(h / 2 + fs * 0.35), subY: 0, anchor: "middle", titleW: 0, subW: 0, notes: [] };
+      }
+      const left = align === "left";
+      const gs = Math.round(Math.min(h * 0.4, 96));
+      const glyphW = showGlyph && left ? gs + pad * 0.6 : 0;
+      const glyphBand = showGlyph && !left ? gs + pad * 0.5 : 0;
+      const avail = Math.max(40, w - pad * 2 - glyphW);
+      const maxSize = Math.max(12, h * (kind === "wordmark" ? 0.42 : 0.2));
+      const size = Math.round(Math.max(10, Math.min(maxSize, avail / (title.length * 0.58))));
+      const subSize = subtitle ? Math.round(Math.max(10, Math.min(size * 0.38, avail / (subtitle.length * 0.56)))) : 0;
+      const blockH = subtitle ? size * 0.8 + subSize * 2.1 : size;
+      const topBlock = (h - blockH - glyphBand) / 2 + glyphBand;
+      const titleY = Math.round(topBlock + size * 0.8);
+      const subY = subtitle ? Math.round(titleY + subSize * 2.1) : 0;
+      const notes = [];
+      if (avail / (title.length * 0.58) < 10) notes.push("The title is too long for this canvas. Shorten it or enlarge the size.");
+      return {
+        gs,
+        gx: left ? pad : (w - gs) / 2,
+        gy: left ? (h - gs) / 2 : topBlock - glyphBand,
+        initials: "",
+        size,
+        subSize,
+        textX: left ? pad + glyphW : w / 2,
+        titleY,
+        subY,
+        anchor: left ? "start" : "middle",
+        titleW: Math.min(avail, title.length * size * 0.58),
+        subW: subtitle ? Math.min(avail, subtitle.length * subSize * 0.56) : 0,
+        notes
+      };
+    }
+
+    function glyphSVG(name, x, y, px, colour) {
+      const scale = px / 16;
+      const stroke = Math.max(1.5, px / 24) / scale;
+      return `<g transform="translate(${x} ${y}) scale(${scale})" fill="none" stroke="${colour}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</g>`;
+    }
+    function slot(x, y, s, colour) {
+      return `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * 0.12}" fill="none" stroke="${colour}" stroke-dasharray="6 6"/><path d="M${x} ${y}L${x + s} ${y + s}M${x + s} ${y}L${x} ${y + s}" stroke="${colour}" stroke-opacity=".35"/>`;
+    }
+    function bar(x, y, width, height, colour, opacity) {
+      return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${height * 0.2}" fill="${colour}" fill-opacity="${opacity}"/>`;
+    }
+
+    function build(spec, view) {
+      const L = layout(spec);
+      const { w, h, kind, accent, bg, fg, subColour, title, subtitle, glyph, showGlyph, radius, pattern } = spec;
+      const bones = view === "bones";
+      const font = 'font-family="system-ui,-apple-system,sans-serif"';
+      const lbl = Math.max(12, Math.round(Math.min(w, h) * 0.03));
+      const out = [];
+      const textured = !bones && pattern !== "none";
+      if (textured) {
+        const tile = {
+          grid: `<path d="M40 0H0V40" fill="none" stroke="${accent}" stroke-opacity=".15"/>`,
+          lines: `<path d="M0 40L40 0" fill="none" stroke="${accent}" stroke-opacity=".15"/>`,
+          dots: `<circle cx="4" cy="4" r="1.2" fill="${accent}" fill-opacity=".3"/>`
+        }[pattern];
+        out.push(`<defs><pattern id="tex" width="40" height="40" patternUnits="userSpaceOnUse">${tile}</pattern></defs>`);
+      }
+      out.push(`<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${bg === "none" ? "none" : bg}" stroke="${accent}" stroke-width="2"${bones ? ' stroke-dasharray="12 8"' : ""}/>`);
+      if (textured) out.push(`<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${Math.max(0, radius - 1)}" fill="url(#tex)"/>`);
+      if (bones) {
+        out.push(`<rect x="${w * 0.08}" y="${h * 0.08}" width="${w * 0.84}" height="${h * 0.84}" fill="none" stroke="${accent}" stroke-opacity=".35" stroke-dasharray="4 6"/>`);
+        out.push(`<path d="M${w / 2} 0V${h}M0 ${h / 2}H${w}" stroke="${accent}" stroke-opacity=".15" stroke-dasharray="2 6"/>`);
+        if (kind === "icon") out.push(`<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.33}" fill="none" stroke="${accent}" stroke-opacity=".35" stroke-dasharray="4 6"/>`);
+      }
+
+      if (kind === "icon") {
+        if (showGlyph) out.push(bones ? slot(L.gx, L.gy, L.gs, accent) : glyphSVG(glyph, L.gx, L.gy, L.gs, accent));
+        else if (!bones) out.push(`<text x="${L.textX}" y="${L.titleY}" text-anchor="middle" fill="${fg}" ${font} font-weight="700" font-size="${L.size}">${escapeXML(L.initials)}</text>`);
+      } else {
+        if (showGlyph) out.push(bones ? slot(L.gx, L.gy, L.gs, accent) : glyphSVG(glyph, L.gx, L.gy, L.gs, accent));
+        if (bones) {
+          const x = L.anchor === "middle" ? L.textX - L.titleW / 2 : L.textX;
+          out.push(bar(x, L.titleY - L.size * 0.72, L.titleW, L.size * 0.72, accent, ".35"));
+          if (subtitle) {
+            const sx = L.anchor === "middle" ? L.textX - L.subW / 2 : L.textX;
+            out.push(bar(sx, L.subY - L.subSize * 0.72, L.subW, L.subSize * 0.72, accent, ".18"));
+          }
+        } else {
+          out.push(`<text x="${L.textX}" y="${L.titleY}" text-anchor="${L.anchor}" fill="${fg}" ${font} font-weight="650" font-size="${L.size}">${escapeXML(title)}</text>`);
+          if (subtitle) out.push(`<text x="${L.textX}" y="${L.subY}" text-anchor="${L.anchor}" fill="${subColour}" ${font} font-size="${L.subSize}">${escapeXML(subtitle)}</text>`);
+        }
+      }
+
+      if (bones) out.push(`<text x="${lbl}" y="${h - lbl * 0.5}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="${lbl}" fill="${accent}" fill-opacity=".85">${escapeXML(`${kind} · ${w}×${h} · glyph ${showGlyph ? glyph : "off"}`)}</text>`);
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeXML(title)}, ${kind} ${view}"><title>${escapeXML(title)}</title>${out.join("")}</svg>`;
+    }
+
+    function setStatus(message) { $("status").textContent = message; }
+
+    function showSpec(spec) {
+      const rows = [
+        ["Kind", spec.kind],
+        ["Size", `${spec.w} × ${spec.h} px`],
+        ["Glyph", spec.showGlyph ? spec.glyph : "off"],
+        ["Accent", spec.accent],
+        ["Background", spec.bgName],
+        ["Title", spec.title],
+        ["Subtitle", spec.subtitle || "none"],
+        ["Corners", spec.cornerName],
+        ["Pattern", spec.pattern],
+        ["Alignment", spec.align],
+        ["Contrast", `${spec.contrast.toFixed(1)}:1 accent on background`]
+      ];
+      const list = $("understood");
+      list.replaceChildren();
+      for (const [key, value] of rows) {
+        const dt = document.createElement("dt");
+        dt.textContent = key;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        list.append(dt, dd);
+      }
+      const notes = $("notes");
+      notes.replaceChildren();
+      for (const note of spec.notes) {
+        const item = document.createElement("li");
+        item.textContent = note;
+        notes.append(item);
+      }
+    }
+
+    function render() {
+      const { spec, view } = state;
+      state.svg = build(spec, view);
+      $("stage").innerHTML = state.svg;
+      $("source").value = state.svg;
+      for (const button of document.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+      showSpec(spec);
+    }
+
+    function generate(scroll) {
+      const spec = parse($("prompt").value);
+      spec.notes.push(...layout(spec).notes);
+      state.spec = spec;
+      state.view = spec.mode;
+      render();
+      setStatus(`${spec.kind} · ${spec.w} × ${spec.h} px · ${state.view}.`);
+      if (scroll) $("output").scrollIntoView({ block: "start" });
+    }
+
+    $("form").addEventListener("submit", (event) => { event.preventDefault(); generate(true); });
+    $("prompt").addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); generate(true); }
+    });
+    for (const button of document.querySelectorAll("[data-view]")) {
+      button.addEventListener("click", () => { state.view = button.dataset.view; render(); setStatus(`${state.view} view.`); });
+    }
+    for (const example of EXAMPLES) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.textContent = example;
+      chip.addEventListener("click", () => { $("prompt").value = example; generate(true); });
+      $("chips").append(chip);
+    }
+    $("download").addEventListener("click", () => {
+      const { spec } = state;
+      const url = URL.createObjectURL(new Blob([state.svg], { type: "image/svg+xml" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${spec.kind}-${spec.w}x${spec.h}-${state.view}.svg`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setStatus("SVG downloaded.");
+    });
+    $("copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.svg);
+        setStatus("SVG copied.");
+      } catch {
+        setStatus("Copy is not available here. Open the SVG source and copy it.");
+      }
+    });
+
+    $("prompt").value = EXAMPLES[0];
+    generate(false);
+  </script>
+</body>
+</html>
