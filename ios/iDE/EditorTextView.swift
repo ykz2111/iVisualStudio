@@ -320,6 +320,8 @@ final class CodeTextView: UITextView {
     var onCaretMoved: (@MainActor () -> Void)?
     var onScroll: (@MainActor () -> Void)?
     var onMetricsChanged: (@MainActor (Int, CGFloat) -> Void)?
+    var onFindRequested: (@MainActor () -> Void)?
+    var onSaveRequested: (@MainActor () -> Void)?
 
     private(set) var wrapLines = true
     private var isHighlighting = false
@@ -643,6 +645,73 @@ final class CodeTextView: UITextView {
         scrollRangeToVisible(selectedRange)
     }
 
+    // MARK: Keyboard accessory target
+
+    func moveCursorWithModifiers(_ direction: CursorDirection, modifiers: KeyboardModifierState) {
+        let startSelection = selectedRange
+        if modifiers.ctrl || modifiers.alt {
+            jumpWithModifier(direction, extendSelection: modifiers.shift)
+            return
+        }
+        if modifiers.shift {
+            let anchor = startSelection.location
+            let previousEnd = NSMaxRange(startSelection)
+            selectedRange = NSRange(location: previousEnd, length: 0)
+            moveCursor(direction)
+            let moved = selectedRange.location
+            let lower = min(anchor, moved)
+            let upper = max(anchor, moved)
+            selectedRange = NSRange(location: lower, length: upper - lower)
+            scrollRangeToVisible(selectedRange)
+            return
+        }
+        moveCursor(direction)
+    }
+
+    private func jumpWithModifier(_ direction: CursorDirection, extendSelection: Bool) {
+        let nsSource = (text ?? "") as NSString
+        let caret = selectedRange.location
+        var target = caret
+
+        switch direction {
+        case .left:
+            var lineStart = 0
+            if nsSource.length > 0 {
+                let probe = min(caret, max(nsSource.length - 1, 0))
+                nsSource.getLineStart(&lineStart, end: nil, contentsEnd: nil, for: NSRange(location: probe, length: 0))
+            }
+            target = lineStart
+        case .right:
+            var lineEnd = nsSource.length
+            var contentsEnd = nsSource.length
+            if nsSource.length > 0 {
+                let probe = min(caret, max(nsSource.length - 1, 0))
+                nsSource.getLineStart(nil, end: &lineEnd, contentsEnd: &contentsEnd, for: NSRange(location: probe, length: 0))
+            }
+            target = contentsEnd
+        case .up:
+            target = 0
+        case .down:
+            target = nsSource.length
+        }
+
+        if extendSelection {
+            let lower = min(caret, target)
+            let upper = max(caret, target)
+            selectedRange = NSRange(location: lower, length: upper - lower)
+        } else {
+            selectedRange = NSRange(location: target, length: 0)
+        }
+        scrollRangeToVisible(selectedRange)
+    }
+
+    private func insertSnippet(_ snippet: String) {
+        insertText(snippet)
+        if ["{}", "()", "[]"].contains(snippet), selectedRange.location > 0 {
+            selectedRange = NSRange(location: selectedRange.location - 1, length: 0)
+        }
+    }
+
     // MARK: Syntax highlighting (line-scoped, incremental)
 
     private func highlightLines(containing range: NSRange, in storage: NSTextStorage) {
@@ -791,6 +860,9 @@ struct EditorTextView: UIViewRepresentable {
     let codeSize: CGFloat
     let wrapLines: Bool
     var initialPosition: (line: Int, column: Int)? = nil
+    var onFindRequested: (() -> Void)? = nil
+    var onSaveRequested: (() -> Void)? = nil
+    var onOpenKeyboardCustomizer: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -806,6 +878,13 @@ struct EditorTextView: UIViewRepresentable {
         view.onMetricsChanged = { [weak coordinator = context.coordinator] count, width in
             coordinator?.publishMetrics(lineCount: count, gutterWidth: width)
         }
+        view.onFindRequested = onFindRequested
+        view.onSaveRequested = onSaveRequested
+        context.coordinator.accessoryController.target = view
+        context.coordinator.accessoryController.onOpenCustomizer = onOpenKeyboardCustomizer
+        if IDESettings.keyboardToolbarEnabled {
+            view.inputAccessoryView = KeyboardAccessoryInputView(controller: context.coordinator.accessoryController)
+        }
         handle.textView = view
         view.updateGutterMetrics()
         return view
@@ -813,6 +892,17 @@ struct EditorTextView: UIViewRepresentable {
 
     func updateUIView(_ uiView: CodeTextView, context: Context) {
         context.coordinator.parent = self
+        uiView.onFindRequested = onFindRequested
+        uiView.onSaveRequested = onSaveRequested
+        context.coordinator.accessoryController.onOpenCustomizer = onOpenKeyboardCustomizer
+        let wantsToolbar = IDESettings.keyboardToolbarEnabled
+        if wantsToolbar && uiView.inputAccessoryView == nil {
+            uiView.inputAccessoryView = KeyboardAccessoryInputView(controller: context.coordinator.accessoryController)
+            uiView.reloadInputViews()
+        } else if !wantsToolbar && uiView.inputAccessoryView != nil {
+            uiView.inputAccessoryView = nil
+            uiView.reloadInputViews()
+        }
         if uiView.markedTextRange == nil {
             if !uiView.textStorage.string.utf16.elementsEqual(text.utf16) {
                 uiView.text = text
@@ -844,6 +934,7 @@ struct EditorTextView: UIViewRepresentable {
         private let handle: EditorHandle
         fileprivate var parent: EditorTextView
         fileprivate var didJumpToInitialPosition = false
+        let accessoryController = KeyboardAccessoryController(context: .editor)
         weak var textView: CodeTextView?
 
         init(_ parent: EditorTextView) {
@@ -863,8 +954,11 @@ struct EditorTextView: UIViewRepresentable {
             textDidChange()
         }
 
-        /// Intercepts Return so the newline goes through the indent engine.
+        /// Intercepts sticky-modifier combinations first, then routes Return through the indent engine.
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+            if textView.markedTextRange == nil, accessoryController.interceptTypedText(text) {
+                return false
+            }
             guard text == "\n", textView.markedTextRange == nil,
                   let codeTextView = textView as? CodeTextView else { return true }
             codeTextView.insertSmartNewline()
@@ -904,6 +998,107 @@ struct EditorTextView: UIViewRepresentable {
             if handle.lineCount != lineCount { handle.lineCount = lineCount }
             if handle.gutterWidth != gutterWidth { handle.gutterWidth = gutterWidth }
         }
+    }
+}
+
+extension CodeTextView: KeyboardInputTarget {
+    func handleAccessoryAction(_ action: KeyboardAccessoryAction, modifiers: KeyboardModifierState) {
+        switch action {
+        case .ctrl, .alt, .shift, .meta:
+            break
+        // ⌘ chords, palette and pasteboard keys belong to the web workspace, not the native editor.
+        case .commandCombo, .openPalette, .copy, .paste, .cut:
+            break
+        case .esc:
+            if selectedRange.length > 0 {
+                selectedRange = NSRange(location: selectedRange.location, length: 0)
+            } else {
+                endEditing(true)
+            }
+        case .tab:
+            if modifiers.shift {
+                dedentBlock()
+            } else {
+                insertTabOrIndentBlock()
+            }
+        case .enter:
+            insertSmartNewline()
+        case .up:
+            moveCursorWithModifiers(.up, modifiers: modifiers)
+        case .down:
+            moveCursorWithModifiers(.down, modifiers: modifiers)
+        case .left:
+            moveCursorWithModifiers(.left, modifiers: modifiers)
+        case .right:
+            moveCursorWithModifiers(.right, modifiers: modifiers)
+        case .snippet(let snippet):
+            insertSnippet(snippet)
+        case .controlCombo(let ctrl, let alt, let shift, let character):
+            let combo = KeyboardModifierState(ctrl: ctrl, alt: alt, shift: shift)
+            _ = handleModifiedTypedText(character, modifiers: combo)
+        case .undo:
+            undoManager?.undo()
+        case .redo:
+            undoManager?.redo()
+        case .dismissKeyboard:
+            endEditing(true)
+        }
+    }
+
+    func handleModifiedTypedText(_ text: String, modifiers: KeyboardModifierState) -> Bool {
+        if modifiers.ctrl {
+            switch text.lowercased() {
+            case "a":
+                jumpWithModifier(.left, extendSelection: modifiers.shift)
+                return true
+            case "e":
+                jumpWithModifier(.right, extendSelection: modifiers.shift)
+                return true
+            case "k":
+                let nsSource = (self.text ?? "") as NSString
+                let caret = selectedRange.location
+                var contentsEnd = nsSource.length
+                if nsSource.length > 0 {
+                    let probe = min(caret, max(nsSource.length - 1, 0))
+                    nsSource.getLineStart(nil, end: nil, contentsEnd: &contentsEnd, for: NSRange(location: probe, length: 0))
+                }
+                if contentsEnd > caret {
+                    performReplace(NSRange(location: caret, length: contentsEnd - caret), with: "")
+                }
+                return true
+            case "z":
+                if modifiers.shift { undoManager?.redo() } else { undoManager?.undo() }
+                return true
+            case "y":
+                undoManager?.redo()
+                return true
+            case "f":
+                onFindRequested?()
+                return true
+            case "s":
+                onSaveRequested?()
+                return true
+            case "c":
+                if selectedRange.length > 0, let nsText = self.text as NSString? {
+                    UIPasteboard.general.string = nsText.substring(with: selectedRange)
+                }
+                return true
+            case "x":
+                if selectedRange.length > 0, let nsText = self.text as NSString? {
+                    UIPasteboard.general.string = nsText.substring(with: selectedRange)
+                    performReplace(selectedRange, with: "")
+                }
+                return true
+            case "v":
+                if let pasted = UIPasteboard.general.string {
+                    insertText(pasted)
+                }
+                return true
+            default:
+                return false
+            }
+        }
+        return false
     }
 }
 

@@ -1,6 +1,13 @@
 {
   "name": "iVisualStudio",
   "pathsRelativeTo": "repository root",
+  "webSuitePrimary": {
+    "id": "BASE-2",
+    "label": "Simplified optical micro",
+    "source": "brand/ide-icon-micro.svg",
+    "generator": "brand/scripts/build-ide-brandkit.mjs",
+    "nativeAssetsUnchanged": true
+  },
   "selected": [
     {
       "id": "A2",

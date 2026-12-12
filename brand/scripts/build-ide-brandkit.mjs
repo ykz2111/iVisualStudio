@@ -265,21 +265,15 @@ function buildIdeMicroSvg() {
   <title id="ideMicroTitle">iVisualStudio Icon (Optical Micro Master 16-32px)</title>
   <defs>
     <clipPath id="microClip"><rect x="0" y="0" width="1024" height="1024" rx="192"/></clipPath>
-    <linearGradient id="microBg" gradientUnits="userSpaceOnUse" x1="512" y1="0" x2="512" y2="1024">
-      <stop offset="0%" stop-color="#121E2E"/>
-      <stop offset="100%" stop-color="#06090F"/>
-    </linearGradient>
   </defs>
   <g clip-path="url(#microClip)">
-    <rect width="1024" height="1024" fill="url(#microBg)"/>
-    <!-- 64-unit pixel-snapped iPhone Frame + dotted-i Touch Pillar + Code Ribbon -->
-    <path fill="#F6FAFE" fill-rule="evenodd" d="M 256 128 H 768 V 896 H 256 Z M 320 192 V 832 H 704 V 192 Z"/>
-    <!-- Left 'i' Touch Cursor Pillar -->
-    <rect x="128" y="384" width="128" height="320" fill="#1CF5DC"/>
+    <rect width="1024" height="1024" fill="#0A0F18"/>
+    <!-- BASE-2: preserve the 64-unit optical grid; canonical tokens only. -->
+    <path fill="#F4F9FD" fill-rule="evenodd" d="M 256 128 H 768 V 896 H 256 Z M 320 192 V 832 H 704 V 192 Z"/>
+    <rect x="128" y="384" width="128" height="320" fill="#14F1D9"/>
     <rect x="128" y="192" width="128" height="128" fill="#34D399"/>
-    <!-- Folded Code Ribbon Inside Screen -->
     <path d="M 384 384 L 768 640 V 320 L 832 320 V 704 L 384 448 Z" fill="#38BDF8"/>
-    <path d="M 384 640 L 768 320 H 832 L 448 704 Z" fill="#1CF5DC"/>
+    <path d="M 384 640 L 768 320 H 832 L 448 704 Z" fill="#14F1D9"/>
   </g>
 </svg>`;
 }
@@ -643,10 +637,8 @@ async function main() {
     '<g id="foregroundMark" transform="translate(512 512) scale(0.76) translate(-512 -512)">',
   );
 
-  // Canonical output is brand/ only; a sibling GROOVE-LABS-BRANDKIT checkout
-  // is written when (and only when) it already exists — never created.
+  // Generation is scoped to this repository, never a sibling checkout.
   const dirs = [BRAND_ROOT];
-  if (fs.existsSync(GROOVE_KIT_ROOT)) dirs.push(path.join(GROOVE_KIT_ROOT, "ide-concept"));
   for (const outDir of dirs) {
     fs.mkdirSync(path.join(outDir, "backgrounds"), { recursive: true });
     fs.mkdirSync(path.join(outDir, "badges"), { recursive: true });

@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080E">
+  <meta name="description" content="Asset Forge 2: a Studio-styled vector workbench for iVisualStudio assets, with token-based looks, live contrast checks, and local SVG/PNG export.">
+  <title>Asset Forge 2 · iVisualStudio</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    :root {
+      --canvas: var(--ide-bg-canvas, #05080E);
+      --chassis: var(--ide-bg-chassis, #0A0F18);
+      --elevated: var(--ide-bg-elevated, #111926);
+      --oled: var(--ide-bg-oled-true, #000000);
+      --ink: var(--ide-ink-primary, #F4F9FD);
+      --ink2: var(--ide-ink-secondary, #9BB0C5);
+      --muted: var(--ide-ink-muted, #64748B);
+      --azure: var(--ide-signal-azure, #38BDF8);
+      --emerald: var(--ide-signal-emerald, #34D399);
+      --coral: var(--ide-signal-coral, #FC6D26);
+      --amber: var(--ide-signal-amber, #FBBF24);
+      --hair: rgba(155, 176, 197, .16);
+      --hair-strong: rgba(155, 176, 197, .30);
+      --sans: var(--ide-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
+      --mono: var(--ide-font-mono, "SF Mono", ui-monospace, Menlo, monospace);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, select, summary { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--azure); outline-offset: 3px; border-radius: 6px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .skip { position: absolute; left: 16px; top: -90px; z-index: 20; padding: 12px 16px; border-radius: 8px; background: var(--elevated); color: var(--ink); }
+    .skip:focus { top: 12px; }
+    .shell { width: min(1520px, 100% - clamp(20px, 4vw, 60px)); margin-inline: auto; }
+
+    /* masthead */
+    .masthead { position: sticky; top: 0; z-index: 10; background: rgba(5, 8, 14, .9); border-bottom: 1px solid var(--hair); backdrop-filter: blur(18px) saturate(1.2); }
+    .masthead-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; padding-block: 8px; }
+    .identity { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; color: var(--ink); text-decoration: none; }
+    .identity .mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--chassis); box-shadow: inset 0 0 0 1px var(--hair); }
+    .identity strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+    .identity small { display: block; color: var(--ink2); font: 11px/1.4 var(--mono); }
+    .masthead nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+    .masthead nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 11px; border-radius: 8px; color: var(--ink2); text-decoration: none; font-size: 14px; }
+    .masthead nav a:hover { color: var(--ink); background: rgba(244, 249, 253, .05); }
+
+    /* intro */
+    .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; padding-block: clamp(22px, 3.5vw, 36px) 20px; }
+    .eyebrow { margin: 0 0 8px; color: var(--ink2); font-size: 12.5px; font-weight: 500; }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 46px); font-weight: 700; line-height: 1.05; letter-spacing: -.026em; }
+    .lede { margin: 12px 0 0; max-width: 72ch; color: var(--ink2); }
+    .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px; border-radius: 999px; background: var(--chassis); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink2); font: 11.5px/1 var(--mono); white-space: nowrap; }
+    .chip[data-state="pass"] { color: var(--ink); }
+    .chip[data-state="fail"], .chip[data-state="off"] { color: var(--coral); box-shadow: inset 0 0 0 1px rgba(252, 109, 38, .45); }
+    .chip[data-state="warn"] { color: var(--amber); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .45); }
+
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 15px; border-radius: 10px; border: 1px solid var(--hair-strong); background: var(--chassis); color: var(--ink); font-size: 14px; font-weight: 600; transition: border-color .14s ease, transform .14s ease; }
+    .btn:hover { border-color: rgba(155, 176, 197, .55); }
+    .btn:active { transform: translateY(1px) scale(.99); }
+    .btn.primary { border-color: transparent; background: var(--emerald); color: var(--canvas); font-weight: 700; }
+    .btn.quiet { background: transparent; border-color: var(--hair); color: var(--ink2); font-weight: 500; }
+    .btn.quiet:hover { color: var(--ink); }
+    .btn.small { min-height: 36px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+
+    /* workbench */
+    .bench { display: grid; grid-template-columns: 248px minmax(0, 1fr) 330px; gap: 18px; align-items: start; padding-bottom: 64px; }
+    .rail, .stage-col { min-width: 0; }
+    .rail { position: sticky; top: 72px; }
+    .inspector { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; }
+    .panel-title { margin: 0 0 9px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+    .count { color: var(--ink2); font: 11px/1 var(--mono); }
+    .rail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+    .search { position: relative; display: block; margin-bottom: 8px; }
+    .search input { width: 100%; min-height: 44px; padding: 0 12px 0 34px; border-radius: 9px; border: 1px solid var(--hair); background: var(--oled); font-size: 16px; }
+    .search svg { position: absolute; left: 11px; top: 14px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+    .filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .filter { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink2); font-size: 12px; font-weight: 500; }
+    .filter[aria-pressed="true"] { color: var(--ink); border-color: rgba(56, 189, 248, .55); background: rgba(56, 189, 248, .12); }
+
+    .catalog { display: grid; gap: 4px; max-height: calc(100vh - 290px); overflow: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; }
+    .catalog-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 5px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; transition: background .14s ease, border-color .14s ease; }
+    .catalog-item:hover { background: rgba(244, 249, 253, .04); }
+    .catalog-item[aria-pressed="true"] { background: var(--chassis); border-color: rgba(56, 189, 248, .5); }
+    .thumb { flex: none; display: grid; place-items: center; width: 44px; height: 34px; overflow: hidden; border-radius: 7px; background: var(--elevated); box-shadow: inset 0 0 0 1px rgba(244, 249, 253, .06); }
+    .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .catalog-item .meta { min-width: 0; }
+    .catalog-item strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; }
+    .catalog-item small { display: block; color: var(--ink2); font: 10.5px/1.4 var(--mono); }
+
+    /* stage */
+    .stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 10px; }
+    .stage-head > div:first-child { min-width: 0; }
+    .stage-head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+    .stage-head .sub { display: block; color: var(--ink2); font: 11.5px/1.5 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair); }
+    .segmented button { min-height: 34px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 600; }
+    .segmented button:hover { color: var(--ink); }
+    .segmented button[aria-pressed="true"] { color: var(--ink); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hair-strong); }
+    .stage-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .stage-frame { border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair), 0 24px 44px -38px #000; }
+    .stage { display: grid; place-items: center; height: clamp(300px, 50vh, 540px); padding: clamp(14px, 2.6vw, 34px); overflow: auto; overscroll-behavior: contain; background: var(--chassis); transition: background .18s ease; }
+    .stage[data-bg="light"] { background: #E9EEF4; }
+    .stage[data-bg="checker"] { background-color: var(--canvas); background-image: linear-gradient(45deg, rgba(155, 176, 197, .10) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .10) 75%), linear-gradient(45deg, rgba(155, 176, 197, .10) 25%, transparent 25%, transparent 75%, rgba(155, 176, 197, .10) 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
+    .art { margin: auto; }
+    .art img { display: block; width: auto; height: auto; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .5)); }
+    .stage[data-zoom="fit"] .art img { max-width: 100%; max-height: min(44vh, 470px); }
+    .stage:not([data-zoom="fit"]) .art img { max-width: none; max-height: none; filter: none; }
+    .stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--hair); background: var(--chassis); }
+    .stage-foot .note { color: var(--ink2); font: 11.5px/1.4 var(--mono); overflow-wrap: anywhere; }
+    .readouts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toolbar { display: inline-flex; gap: 4px; }
+    .toolbar button { min-height: 34px; padding: 0 11px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 600; }
+    .toolbar button:hover:not(:disabled) { color: var(--ink); background: rgba(244, 249, 253, .06); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+    .actions.secondary { margin-top: 8px; }
+    .scale-select { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 12.5px; }
+    .scale-select select { min-height: 44px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--hair-strong); background: var(--oled); font: 12.5px var(--mono); }
+    #status { min-height: 22px; margin: 12px 0 0; color: var(--ink2); font-size: 13px; }
+    #status[data-error="true"] { color: var(--coral); }
+    details.source { margin-top: 10px; border-top: 1px solid var(--hair); }
+    details.source summary { min-height: 44px; display: flex; align-items: center; color: var(--ink2); font-size: 13px; }
+    details.source textarea { width: 100%; min-height: 150px; padding: 12px; resize: vertical; border-radius: 9px; border: 1px solid var(--hair); background: var(--oled); color: var(--ink2); font: 12px/1.55 var(--mono); }
+    details.source .btn { margin: 8px 0 4px; }
+
+    /* inspector */
+    .group { border: 1px solid var(--hair); border-radius: 12px; background: var(--chassis); margin-bottom: 10px; }
+    .group > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 13px; font-size: 13.5px; font-weight: 600; list-style: none; }
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary::after { content: "+"; color: var(--ink2); font: 16px/1 var(--mono); }
+    .group[open] > summary::after { content: "−"; }
+    .group-body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 9px; padding: 2px 13px 14px; }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field.wide { grid-column: 1 / -1; }
+    .flabel { color: var(--ink2); font-size: 12px; font-weight: 500; }
+    .fhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .fhead output { color: var(--ink); font: 11px/1 var(--mono); }
+    .field input[type="text"], .field input[type="number"], .field input[type="search"], .field select { width: 100%; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--hair); background: var(--oled); font-size: 14px; }
+    .field select { appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%), linear-gradient(135deg, var(--ink2) 50%, transparent 50%); background-position: calc(100% - 15px) 18px, calc(100% - 10px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+    .field input:focus, .field select:focus { border-color: var(--azure); outline: none; box-shadow: 0 0 0 3px rgba(56, 189, 248, .16); }
+    .colour-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+    .colour-row input[type="color"] { flex: none; width: 44px; height: 40px; padding: 3px; border-radius: 8px; border: 1px solid var(--hair); background: var(--oled); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+    .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--elevated); background: var(--c); box-shadow: inset 0 0 0 1px rgba(244, 249, 253, .2); }
+    .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--chassis), 0 0 0 4px var(--azure); }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; grid-column: 1 / -1; }
+    .switch-row span { color: var(--ink2); font-size: 13px; }
+    .switch { appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair-strong); position: relative; transition: box-shadow .18s ease; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink2); transition: transform .18s cubic-bezier(.3, .7, .3, 1); }
+    .switch:checked { box-shadow: 0 0 0 1px var(--azure), 0 0 0 4px rgba(56, 189, 248, .12); }
+    .switch:checked::after { transform: translateX(18px); background: var(--ink); }
+    input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 26px; margin: 0; background: transparent; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--oled); box-shadow: inset 0 0 0 1px var(--hair); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 3px 8px rgba(0, 0, 0, .6); }
+    input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ink); }
+    .glyph-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .glyph-btn { display: grid; place-items: center; min-height: 46px; padding: 0; border-radius: 9px; border: 1px solid var(--hair); background: var(--oled); color: var(--ink2); }
+    .glyph-btn svg { width: 20px; height: 20px; }
+    .glyph-btn:hover { color: var(--ink); }
+    .glyph-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--azure); background: rgba(56, 189, 248, .12); }
+    .face-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .face-btn { display: grid; gap: 4px; align-content: start; min-height: 60px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--hair); background: var(--oled); color: var(--ink2); text-align: left; }
+    .face-btn .face-aa { font-size: 22px; line-height: 1; color: var(--ink); }
+    .face-btn .face-name { font: 11.5px/1.3 var(--sans); }
+    .face-btn:hover { color: var(--ink); }
+    .face-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--azure); background: rgba(56, 189, 248, .12); }
+    .hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .group-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .group-actions .btn { min-height: 40px; font-size: 13px; }
+    .look-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+    .look-row select, .look-row input { min-height: 44px; }
+
+    .fineprint { max-width: 90ch; margin: 22px 0 0; color: var(--ink2); font-size: 12px; line-height: 1.6; }
+    kbd { padding: 1px 6px; border-radius: 5px; border: 1px solid var(--hair-strong); background: var(--elevated); font: 11px var(--mono); }
+
+    @media (max-width: 1180px) {
+      .bench { grid-template-columns: 220px minmax(0, 1fr); }
+      .inspector { grid-column: 1 / -1; position: static; max-height: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+      .inspector .group { margin-bottom: 0; }
+    }
+    @media (max-width: 820px) {
+      .bench { grid-template-columns: 1fr; gap: 18px; }
+      .rail { position: static; }
+      .catalog { max-height: 280px; }
+      .inspector { grid-template-columns: 1fr; }
+      .stage { height: clamp(260px, 42vh, 420px); }
+    }
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 32px); }
+      .group-body { grid-template-columns: 1fr; }
+      .segmented button { padding: 0 8px; }
+      .masthead nav a { padding: 0 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    /* Asset Forge 2 · aligned to the iDE Studio token and surface language */
+    :root {
+      --canvas: var(--ide-bg-canvas);
+      --chassis: var(--ide-bg-chassis);
+      --elevated: var(--ide-bg-elevated);
+      --oled: var(--ide-bg-oled-true);
+      --ink: var(--ide-ink-primary);
+      --ink2: var(--ide-ink-secondary);
+      --muted: var(--ide-ink-muted);
+      --azure: var(--ide-signal-azure);
+      --emerald: var(--ide-signal-emerald);
+      --coral: var(--ide-signal-coral);
+      --amber: var(--ide-signal-amber);
+      --hair: var(--ide-border-subtle);
+      --hair-strong: var(--ide-border-strong);
+      --sans: var(--ide-font-sans);
+      --mono: var(--ide-font-mono);
+      --studio-radius-sm: var(--ide-radius-tile);
+      --studio-radius-md: var(--ide-radius-group);
+    }
+    body { font: var(--ide-type-code)/1.55 var(--ide-font-sans); background: var(--ide-bg-canvas); color: var(--ide-ink-primary); }
+    .shell { width: min(1400px, calc(100% - 32px)); }
+    .masthead { background: var(--ide-bg-chassis); border-bottom-color: var(--ide-bg-elevated); }
+    .masthead-in { max-width: 1400px; padding: var(--ide-space-2) 16px; }
+    .identity { gap: var(--ide-space-3); }
+    .identity .mark { width: 40px; height: 40px; border-radius: var(--ide-radius-tile); background: var(--ide-bg-elevated); box-shadow: none; border: 1px solid var(--ide-bg-elevated); }
+    .identity strong { font-size: var(--ide-type-headline); }
+    .identity small { color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .masthead nav { gap: var(--ide-hit-gap-min); }
+    .masthead nav a { min-height: var(--ide-hit-min-ios); padding-inline: 14px; border: 1px solid var(--ide-ink-muted); border-radius: var(--ide-radius-tile); background: var(--ide-bg-elevated); color: var(--ide-ink-primary); font-size: var(--ide-type-code); font-weight: 500; }
+    .masthead nav a:hover { background: var(--ide-bg-thumb-bar); border-color: var(--ide-ink-secondary); }
+    .intro { align-items: center; padding-block: var(--ide-space-6) var(--ide-space-4); }
+    .eyebrow { color: var(--ide-signal-cyan); font: 600 var(--ide-type-caption)/1.4 var(--ide-font-mono); letter-spacing: .04em; }
+    h1 { font-size: clamp(var(--ide-type-title-1), 4vw, var(--ide-type-large-title)); letter-spacing: var(--ide-type-large-title-tracking); }
+    .lede { max-width: 76ch; color: var(--ide-ink-secondary); font-size: var(--ide-type-code); }
+    .chip { border-radius: var(--ide-radius-tile); background: var(--ide-bg-chassis); border: 1px solid var(--ide-bg-elevated); box-shadow: none; color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.3 var(--ide-font-mono); }
+    .chip[data-state="pass"] { color: var(--ide-signal-emerald); }
+    .chip[data-state="fail"], .chip[data-state="off"] { color: var(--ide-signal-coral); border-color: var(--ide-signal-coral); }
+    .chip[data-state="warn"] { color: var(--ide-signal-amber); border-color: var(--ide-signal-amber); }
+    .btn { min-height: var(--ide-hit-min-ios); padding-inline: 14px; border-radius: var(--ide-radius-tile); border-color: var(--ide-ink-muted); background: var(--ide-bg-elevated); color: var(--ide-ink-primary); font-size: var(--ide-type-code); font-weight: 500; }
+    .btn:hover { border-color: var(--ide-ink-secondary); background: var(--ide-bg-thumb-bar); }
+    .btn.primary { border-color: var(--ide-ink-primary); background: var(--ide-ink-primary); color: var(--ide-bg-canvas); font-weight: 700; }
+    .btn.primary:hover { border-color: var(--ide-ink-secondary); background: var(--ide-ink-secondary); }
+    .btn.quiet { border-color: var(--ide-bg-elevated); background: transparent; color: var(--ide-ink-secondary); }
+    .btn.quiet:hover { background: var(--ide-bg-elevated); color: var(--ide-ink-primary); }
+    .btn.small { min-height: var(--ide-hit-min-ios); padding-inline: 12px; font-size: var(--ide-type-caption); }
+    .bench { grid-template-columns: minmax(220px, .78fr) minmax(400px, 1.45fr) minmax(310px, .95fr); max-width: 1400px; margin-inline: auto; gap: 0; padding-bottom: 0; border-block: 1px solid var(--ide-bg-elevated); background: var(--ide-bg-chassis); }
+    .rail, .stage-col, .inspector { min-width: 0; padding: var(--ide-space-4); }
+    .rail { top: 76px; border-right: 1px solid var(--ide-bg-elevated); background: var(--ide-bg-canvas); }
+    .stage-col { border-right: 1px solid var(--ide-bg-elevated); background: var(--ide-bg-chassis); }
+    .inspector { top: 76px; max-height: calc(100dvh - 92px); padding-right: var(--ide-space-4); scrollbar-color: var(--ide-ink-muted) var(--ide-bg-canvas); }
+    .panel-title { color: var(--ide-ink-secondary); font: 600 var(--ide-type-caption)/1.35 var(--ide-font-sans); letter-spacing: .08em; }
+    .count { color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.2 var(--ide-font-mono); }
+    .search { margin-bottom: var(--ide-space-2); }
+    .search input { min-height: var(--ide-hit-min-ios); border-color: var(--ide-ink-muted); border-radius: var(--ide-radius-tile); background: var(--ide-bg-chassis); color: var(--ide-ink-primary); font-size: var(--ide-type-code); }
+    .filters { gap: var(--ide-space-1); margin-bottom: var(--ide-space-3); }
+    .filter { min-height: 40px; padding-inline: 10px; border-color: var(--ide-bg-elevated); border-radius: var(--ide-radius-tile); color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .filter[aria-pressed="true"] { border-color: var(--ide-signal-azure); background: var(--ide-bg-elevated); color: var(--ide-ink-primary); }
+    .catalog { gap: var(--ide-space-1); max-height: calc(100dvh - 310px); }
+    .catalog-item { min-height: var(--ide-size-row); gap: var(--ide-space-2); padding: var(--ide-space-2); border-radius: var(--ide-radius-tile); }
+    .catalog-item:hover { background: var(--ide-bg-elevated); }
+    .catalog-item[aria-pressed="true"] { border-color: var(--ide-signal-azure); background: var(--ide-bg-elevated); box-shadow: inset 3px 0 0 var(--ide-signal-azure); }
+    .thumb { width: 48px; height: 40px; border-radius: 8px; background: var(--ide-bg-thumb-bar); box-shadow: none; }
+    .catalog-item strong { font-size: var(--ide-type-code); }
+    .catalog-item small { color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.35 var(--ide-font-mono); }
+    .stage-head h2 { font-size: var(--ide-type-title-2); }
+    .stage-head .sub { color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.5 var(--ide-font-mono); }
+    .segmented { gap: var(--ide-space-1); padding: 4px; border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); box-shadow: none; border: 1px solid var(--ide-bg-elevated); }
+    .segmented button { min-height: 36px; border-radius: 8px; color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .segmented button[aria-pressed="true"] { background: var(--ide-bg-thumb-bar); box-shadow: inset 0 0 0 1px var(--ide-ink-muted); color: var(--ide-ink-primary); }
+    .stage-frame { border: 1px solid var(--ide-bg-elevated); border-radius: var(--ide-radius-group); box-shadow: none; }
+    .stage { background: var(--ide-bg-canvas); }
+    .stage[data-bg="light"] { background: var(--ide-ink-primary); }
+    .stage-foot { border-top-color: var(--ide-bg-elevated); background: var(--ide-bg-chassis); padding: var(--ide-space-2) var(--ide-space-3); }
+    .stage-foot .note { color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.4 var(--ide-font-mono); }
+    .toolbar { gap: var(--ide-space-1); }
+    .toolbar button { min-height: var(--ide-hit-min-ios); border-radius: var(--ide-radius-tile); color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .toolbar button:hover:not(:disabled) { background: var(--ide-bg-thumb-bar); color: var(--ide-ink-primary); }
+    .actions { gap: var(--ide-space-2); margin-top: var(--ide-space-3); }
+    .actions.secondary { margin-top: var(--ide-space-2); }
+    .scale-select { color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .scale-select select { min-height: var(--ide-hit-min-ios); border-color: var(--ide-ink-muted); border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); font: 400 var(--ide-type-caption)/1.3 var(--ide-font-mono); }
+    #status { color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    details.source { border-top-color: var(--ide-bg-elevated); }
+    details.source summary { color: var(--ide-ink-secondary); font-size: var(--ide-type-code); }
+    details.source textarea { border-color: var(--ide-bg-elevated); border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); color: var(--ide-ink-primary); font: 400 var(--ide-type-caption)/1.5 var(--ide-font-mono); }
+    .group { margin-bottom: var(--ide-space-2); border-color: var(--ide-bg-elevated); border-radius: var(--ide-radius-card); background: var(--ide-bg-chassis); }
+    .group > summary { min-height: var(--ide-hit-min-ios); padding-inline: var(--ide-space-3); color: var(--ide-ink-primary); font-size: var(--ide-type-code); }
+    .group-body { gap: var(--ide-space-3) var(--ide-space-2); padding: var(--ide-space-2) var(--ide-space-3) var(--ide-space-3); }
+    .flabel, .switch-row span { color: var(--ide-ink-secondary); font-size: var(--ide-type-caption); }
+    .fhead output { font: 400 var(--ide-type-caption)/1.2 var(--ide-font-mono); }
+    .field input[type="text"], .field input[type="number"], .field input[type="search"], .field select { min-height: var(--ide-hit-min-ios); border-color: var(--ide-ink-muted); border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); font-size: var(--ide-type-code); }
+    .field select { background-image: none; }
+    .field input:focus, .field select:focus { border-color: var(--ide-signal-azure); box-shadow: 0 0 0 2px rgba(56, 189, 248, .18); }
+    .colour-row input[type="color"] { width: 48px; height: 44px; border-color: var(--ide-bg-elevated); border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); }
+    .swatches { gap: var(--ide-space-2); }
+    .swatch { width: 44px; height: 44px; border: 1px solid var(--ide-bg-elevated); border-radius: var(--ide-radius-tile); box-shadow: none; }
+    .swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ide-ink-primary); border-color: var(--ide-signal-azure); }
+    .switch { background: var(--ide-bg-canvas); box-shadow: inset 0 0 0 1px var(--ide-ink-muted); }
+    .switch:checked { box-shadow: 0 0 0 1px var(--ide-signal-azure), 0 0 0 3px rgba(56, 189, 248, .16); }
+    .glyph-grid { gap: var(--ide-space-2); }
+    .glyph-btn, .face-btn { border-color: var(--ide-bg-elevated); border-radius: var(--ide-radius-tile); background: var(--ide-bg-canvas); color: var(--ide-ink-secondary); }
+    .glyph-btn { min-height: var(--ide-hit-min-ios); }
+    .glyph-btn[aria-pressed="true"], .face-btn[aria-pressed="true"] { border-color: var(--ide-signal-azure); background: var(--ide-bg-elevated); color: var(--ide-ink-primary); }
+    .face-btn { min-height: 64px; }
+    .face-btn .face-name { font-size: var(--ide-type-caption); }
+    .hint { color: var(--ide-ink-muted); font-size: var(--ide-type-caption); }
+    .group-actions { gap: var(--ide-space-2); }
+    .group-actions .btn { min-height: var(--ide-hit-min-ios); font-size: var(--ide-type-caption); }
+    .look-row { gap: var(--ide-space-2); }
+    .look-row select, .look-row input { min-height: var(--ide-hit-min-ios); }
+    .fineprint { margin-top: var(--ide-space-6); color: var(--ide-ink-muted); font-size: var(--ide-type-caption); }
+    kbd { border-color: var(--ide-ink-muted); background: var(--ide-bg-elevated); color: var(--ide-ink-secondary); font: 400 var(--ide-type-caption)/1.2 var(--ide-font-mono); }
+    :focus-visible { outline-color: var(--ide-signal-azure); }
+
+    @media (min-width: 720px) {
+      .shell { width: min(1400px, calc(100% - 64px)); }
+      .masthead-in { padding-inline: 32px; }
+    }
+    @media (min-width: 1180px) {
+      .shell { width: min(1400px, calc(100% - 128px)); }
+      .masthead-in { padding-inline: 64px; }
+    }
+    @media (max-width: 1180px) {
+      .bench { grid-template-columns: minmax(220px, .75fr) minmax(0, 1.25fr); }
+      .rail { position: static; }
+      .stage-col { border-right: 0; }
+      .inspector { grid-column: 1 / -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ide-space-2); border-top: 1px solid var(--ide-bg-elevated); padding-right: var(--ide-space-4); }
+      .inspector .group { margin-bottom: 0; }
+    }
+    @media (max-width: 820px) {
+      .shell { width: calc(100% - 32px); }
+      .bench { grid-template-columns: 1fr; }
+      .rail, .stage-col { border-right: 0; border-bottom: 1px solid var(--ide-bg-elevated); }
+      .inspector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .catalog { max-height: 280px; }
+      .stage { height: clamp(260px, 42vh, 420px); }
+    }
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 32px); }
+      .masthead-in { padding-inline: 16px; }
+      .bench { border-inline: 0; }
+      .inspector { grid-template-columns: 1fr; }
+      .group-body { grid-template-columns: 1fr; }
+      .segmented button { padding-inline: 8px; }
+      .masthead nav a { padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#bench">Skip to the bench</a>
+  <header class="masthead">
+    <div class="shell masthead-in">
+      <a class="identity" href="../../index.html"><span class="mark"><img src="../ide-icon-32.png" alt="" width="22" height="22"></span><span><strong>iVisualStudio</strong><small>asset forge · v6</small></span></a>
+      <nav aria-label="Playgrounds">
+        <a href="../../index.html">Home</a>
+        <a href="../../ide-mobile-studio.html">Studio</a>
+        <a href="playground-v5.html">Bench v5</a>
+        <a href="surface-kit.html">Surface kit</a>
+        <a href="../buttons/playground.html">Connection editor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="bench">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Asset Forge 2 · v6, built on the v5 bench</p>
+        <h1 id="page-title">Asset Forge 2</h1>
+        <p class="lede">Shape every visual the app and its launch need. Choose two typefaces per asset, set weight and tracking, then adjust glyph, colour, shape and pattern. Each change shows its text contrast and whether it uses brand tokens. Export an SVG or PNG, a complete iOS AppIcon set, a ZIP kit, every asset at once, or a brief to hand to a design generator.</p>
+      </div>
+      <span class="chip" id="count-chip" aria-live="polite"></span>
+    </section>
+
+    <div class="bench">
+      <aside class="rail" aria-label="Asset library">
+        <div class="rail-head"><h2 class="panel-title">Library</h2><span class="count" id="visible-count"></span></div>
+        <label class="search">
+          <span class="sr-only">Search assets</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Search · press /" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="filters" role="group" aria-label="Filter by kind">
+          <button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter" data-filter="icons" aria-pressed="false">Icons</button>
+          <button type="button" class="filter" data-filter="badges" aria-pressed="false">Badges</button>
+          <button type="button" class="filter" data-filter="banners" aria-pressed="false">Banners</button>
+          <button type="button" class="filter" data-filter="store" aria-pressed="false">Store</button>
+          <button type="button" class="filter" data-filter="wallpapers" aria-pressed="false">Wallpapers</button>
+          <button type="button" class="filter" data-filter="custom" aria-pressed="false">Custom</button>
+        </div>
+        <div class="catalog" id="catalog"></div>
+      </aside>
+
+      <section class="stage-col" aria-labelledby="stage-title">
+        <div class="stage-head">
+          <div>
+            <h2 id="stage-title">Asset</h2>
+            <span class="sub" id="stage-sub"></span>
+          </div>
+          <div class="stage-meta">
+            <div class="segmented" role="group" aria-label="Zoom" id="zoom-group">
+              <button type="button" data-zoom="fit" aria-pressed="true">Fit</button>
+              <button type="button" data-zoom="50" aria-pressed="false">50%</button>
+              <button type="button" data-zoom="100" aria-pressed="false">100%</button>
+            </div>
+            <div class="segmented" role="group" aria-label="Backdrop" id="bg-group">
+              <button type="button" data-bg="dark" aria-pressed="true">Dark</button>
+              <button type="button" data-bg="light" aria-pressed="false">Light</button>
+              <button type="button" data-bg="checker" aria-pressed="false">Checker</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-frame">
+          <div class="stage" id="stage" data-bg="dark" data-zoom="fit">
+            <div class="art"><img id="preview" alt=""></div>
+          </div>
+          <div class="stage-foot">
+            <div>
+              <span class="note" id="dims"></span>
+              <div class="readouts" style="margin-top:6px">
+                <span class="chip" id="contrast" data-state="pass"></span>
+                <span class="chip" id="token-chip" data-state="pass"></span>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button type="button" id="undo" disabled>Undo</button>
+              <button type="button" id="redo" disabled>Redo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="download-svg" type="button">Download SVG</button>
+          <label class="scale-select">PNG scale
+            <select id="export-scale">
+              <option value="1">1×</option>
+              <option value="2">2× HD</option>
+              <option value="4" selected>4× ultra HD</option>
+              <option value="8">8×</option>
+            </select>
+          </label>
+          <button class="btn" id="download-png" type="button">Download PNG</button>
+          <button class="btn quiet" id="copy-svg" type="button">Copy SVG</button>
+        </div>
+        <div class="actions secondary">
+          <button class="btn" id="download-kit" type="button">Download kit (ZIP)</button>
+          <button class="btn quiet" id="download-all" type="button">Export all SVG (ZIP)</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">Pick an asset to start. Every change is live.</p>
+        <details class="source">
+          <summary>Brief for a design generator</summary>
+          <textarea id="brief" readonly aria-label="Brief for this asset"></textarea>
+          <button class="btn small" id="copy-brief" type="button">Copy brief</button>
+        </details>
+        <details class="source">
+          <summary>SVG source</summary>
+          <textarea id="svg-source" readonly aria-label="Generated SVG source"></textarea>
+        </details>
+      </section>
+
+      <aside class="inspector" aria-label="Controls">
+        <details class="group" open>
+          <summary>Content</summary>
+          <div class="group-body">
+            <label class="field wide"><span class="flabel">Primary text</span><input type="text" data-key="label" maxlength="48" autocomplete="off" spellcheck="false"></label>
+            <label class="field wide"><span class="flabel">Secondary text</span><input type="text" data-key="subtitle" maxlength="90" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span class="flabel">Alignment</span>
+              <select data-key="align"><option value="left">Left</option><option value="center">Centre</option></select>
+            </label>
+            <label class="switch-row"><span>Show glyph</span><input class="switch" type="checkbox" data-key="showGlyph"></label>
+          </div>
+        </details>
+
+        <details class="group" open>
+          <summary>Typography</summary>
+          <div class="group-body">
+            <div class="field wide"><span class="flabel">Title typeface</span>
+              <div class="face-grid" id="title-faces" data-faces="titleFont" role="group" aria-label="Title typeface"></div></div>
+            <div class="field wide"><span class="flabel">Caption typeface</span>
+              <div class="face-grid" id="sub-faces" data-faces="subFont" role="group" aria-label="Caption typeface"></div></div>
+            <label class="field"><span class="flabel">Title weight</span>
+              <select data-key="fontWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="650">Demi-bold</option><option value="700">Bold</option><option value="800">Heavy</option></select></label>
+            <label class="field wide"><span class="fhead"><span class="flabel">Title size</span><output data-out="fontSize"></output></span>
+              <input type="range" min="12" max="160" step="1" data-key="fontSize"></label>
+            <label class="field wide"><span class="fhead"><span class="flabel">Tracking (1/100 em)</span><output data-out="tracking"></output></span>
+              <input type="range" min="-4" max="20" step="1" data-key="tracking"></label>
+            <p class="hint">Mono is capped at Medium and never bold. Serif faces are not in the set: DESIGN.md bans them.</p>
+          </div>
+        </details>
+
+        <details class="group" open>
+          <summary>Glyph</summary>
+          <div class="group-body">
+            <div class="glyph-grid" id="glyph-grid" role="group" aria-label="Glyph"></div>
+            <label class="field wide"><span class="fhead"><span class="flabel">Glyph size</span><output data-out="glyphSize"></output></span>
+              <input type="range" min="5" max="90" step="1" data-key="glyphSize"></label>
+          </div>
+        </details>
+
+        <details class="group" open>
+          <summary>Colour</summary>
+          <div class="group-body">
+            <div class="field wide"><span class="flabel">Outline</span>
+              <div class="colour-row"><input type="color" data-key="accent" aria-label="Outline colour"><div class="swatches" data-swatches="accent"></div></div></div>
+            <div class="field wide"><span class="flabel">Surface</span>
+              <div class="colour-row"><input type="color" data-key="surface" aria-label="Surface colour"><div class="swatches" data-swatches="surface"></div></div></div>
+            <div class="field wide"><span class="flabel">Text</span>
+              <div class="colour-row"><input type="color" data-key="ink" aria-label="Text colour"><div class="swatches" data-swatches="ink"></div></div></div>
+            <label class="switch-row"><span>Transparent surface</span><input class="switch" type="checkbox" data-key="transparent"></label>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>Shape</summary>
+          <div class="group-body">
+            <label class="field"><span class="flabel">Width (px)</span><input type="number" min="16" max="4000" step="1" data-key="width"></label>
+            <label class="field"><span class="flabel">Height (px)</span><input type="number" min="16" max="4000" step="1" data-key="height"></label>
+            <label class="field wide"><span class="fhead"><span class="flabel">Corner radius</span><output data-out="radius"></output></span>
+              <input type="range" min="0" max="120" step="1" data-key="radius"></label>
+            <label class="field wide"><span class="fhead"><span class="flabel">Outline weight</span><output data-out="stroke"></output></span>
+              <input type="range" min="0" max="8" step="0.5" data-key="stroke"></label>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>Pattern</summary>
+          <div class="group-body">
+            <label class="field"><span class="flabel">Pattern</span>
+              <select data-key="pattern"><option value="none">None</option><option value="grid">Grid</option><option value="lines">Diagonal lines</option><option value="dots">Dot matrix</option><option value="cross">Crosses</option><option value="rings">Rings</option></select></label>
+            <label class="field"><span class="fhead"><span class="flabel">Strength</span><output data-out="patternOpacity"></output></span>
+              <input type="range" min="0" max="40" step="1" data-key="patternOpacity"></label>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>Looks</summary>
+          <div class="group-body">
+            <label class="field wide"><span class="flabel">Look</span>
+              <div class="look-row"><select id="look-select" aria-label="Look"></select><button type="button" class="btn small" id="delete-look">Delete</button></div></label>
+            <div class="group-actions">
+              <button type="button" class="btn" id="apply-look">Apply to this</button>
+              <button type="button" class="btn" id="apply-all">Apply to all</button>
+            </div>
+            <label class="field wide"><span class="flabel">Save the current style as a look</span>
+              <div class="look-row"><input type="text" id="look-name" maxlength="30" placeholder="Name it, e.g. Launch week" autocomplete="off"><button type="button" class="btn small" id="save-look">Save</button></div></label>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>Canvas and project</summary>
+          <div class="group-body">
+            <div class="group-actions">
+              <button type="button" class="btn" id="duplicate">Duplicate</button>
+              <button type="button" class="btn" id="delete-custom">Delete copy</button>
+              <button type="button" class="btn" id="reset-asset">Reset asset</button>
+              <button type="button" class="btn" id="save-project">Save project</button>
+            </div>
+            <label class="field wide"><span class="flabel">Open a project file</span>
+              <input type="file" id="project-file" accept=".json,application/json"></label>
+            <p class="hint">Projects keep every edit, every custom canvas and the selected asset in one JSON file. Projects from the v5 bench open here and convert their fonts.</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <p class="fineprint">Shortcuts: <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> previous or next asset · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> undo · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redo. Typefaces are the Apple system families SF Pro Display, SF Pro Text, SF Pro Rounded and SF Mono. SVG text names them but does not embed them, so open exports on a Mac or other Apple device, or outline the text in a design tool before print. Exports are local downloads and do not change the checked-in assets. Visual Studio is a Windows desktop IDE, not a browser connection; VS Code for the Web is a separate product. SSH connects to an existing host, not a new dev container. Provider names identify compatibility and do not imply endorsement. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.</p>
+  </main>
+
+  <script src="shared/runtime.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      /* ── helpers ─────────────────────────────────────────────── */
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+      const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+      const slug = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "asset";
+      const pick = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key]]));
+      const blobURL = (svg) => URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      const MAX_PIXELS = 16000000;
+      const LOOK_KEY = "ivs.bench.looks.forge2";
+
+      /* ── typography: Apple system families only (DESIGN.md §3, §9) ── */
+      const TYPEFACES = {
+        display: { name: "SF Pro Display", css: '"SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif', use: "Titles and large headings" },
+        text: { name: "SF Pro Text", css: '"SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif', use: "Captions and body copy" },
+        rounded: { name: "SF Pro Rounded", css: '"SF Pro Rounded", "SF Pro Display", -apple-system, system-ui, sans-serif', use: "Friendly badges and stickers" },
+        mono: { name: "SF Mono", css: '"SF Mono", ui-monospace, Menlo, monospace', use: "Values and code-like labels, never bold" }
+      };
+      const WEIGHT_NAMES = { 400: "Regular", 500: "Medium", 600: "Semibold", 650: "Demi-bold", 700: "Bold", 800: "Heavy" };
+
+      /* ── brand tokens (brand/design-tokens.json and tokens.css) ── */
+      const TOKEN_HEX = new Set(["#000000", "#05080e", "#0a0f18", "#111926", "#131e2e", "#f4f9fd", "#9bb0c5", "#64748b", "#38bdf8", "#007acc", "#14f1d9", "#34d399", "#a855f7", "#fbbf24", "#fc6d26"]);
+
+      /* ── vocabulary ──────────────────────────────────────────── */
+      const GLYPHS = {
+        terminal: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m4 5 3 3-3 3m5 0h3"/>',
+        code: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m5 6-2 2 2 2m6-4 2 2-2 2m-2-4-2 6"/>',
+        brackets: '<path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/>',
+        container: '<path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7z"/><path d="M1.5 4.5 8 8l6.5-3.5M8 8v7"/>',
+        desktop: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="M1 6h14m-11 3 2 2-2 2m4 0h3"/>',
+        branch: '<circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="5.5" r="1.6"/><path d="M4 5.1v5.8M12 7.1c0 2.6-8 1.6-8 3.8"/>',
+        spark: '<path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z"/>',
+        cube: '<path d="M8 1.5 14 4.5 8 7.5 2 4.5z"/><path d="M2 4.5v7L8 14.5v-7M14 4.5v7L8 14.5"/>',
+        bolt: '<path d="M9 1.5 3.5 9h4l-1 5.5L12.5 7h-4z"/>',
+        shield: '<path d="M8 1.5 13.5 3.5v4.5c0 3.2-2.4 5.6-5.5 6.5-3.1-.9-5.5-3.3-5.5-6.5V3.5z"/>'
+      };
+      const GLYPH_NAMES = { terminal: "Terminal", code: "Code window", brackets: "Brackets", container: "Container", desktop: "Desktop", branch: "Branch", spark: "Spark", cube: "Cube", bolt: "Bolt", shield: "Shield" };
+      const PATTERNS = {
+        none: null,
+        grid: (c) => `<path d="M40 0H0V40" fill="none" stroke="${c}" stroke-width="1"/>`,
+        lines: (c) => `<path d="M0 40 40 0" fill="none" stroke="${c}" stroke-width="1"/>`,
+        dots: (c) => `<circle cx="4" cy="4" r="1.6" fill="${c}"/>`,
+        cross: (c) => `<path d="M20 16v8M16 20h8" fill="none" stroke="${c}" stroke-width="1.2"/>`,
+        rings: (c) => `<circle cx="20" cy="20" r="11" fill="none" stroke="${c}" stroke-width="1"/>`
+      };
+      const PATTERN_NAMES = { none: "None", grid: "Grid", lines: "Diagonal lines", dots: "Dot matrix", cross: "Crosses", rings: "Rings" };
+      const RANGES = { width: [16, 4000], height: [16, 4000], radius: [0, 120], fontSize: [12, 160], glyphSize: [5, 90], stroke: [0, 8], patternOpacity: [0, 40], tracking: [-4, 20] };
+      const COLOUR_KEYS = ["accent", "surface", "ink"];
+      const STYLE_KEYS = ["accent", "surface", "ink", "radius", "stroke", "pattern", "patternOpacity", "titleFont", "subFont", "fontWeight", "tracking"];
+      const ENUMS = {
+        glyph: Object.keys(GLYPHS),
+        pattern: Object.keys(PATTERNS),
+        titleFont: Object.keys(TYPEFACES),
+        subFont: Object.keys(TYPEFACES),
+        align: ["left", "center"],
+        fontWeight: [400, 500, 600, 650, 700, 800]
+      };
+      const LOOKS = {
+        Obsidian: { accent: "#38bdf8", surface: "#05080e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, titleFont: "display", subFont: "text", fontWeight: 650, tracking: 0 },
+        Paper: { accent: "#007acc", surface: "#f4f9fd", ink: "#05080e", radius: 24, stroke: 1.5, pattern: "lines", patternOpacity: 8, titleFont: "display", subFont: "text", fontWeight: 650, tracking: 0 },
+        "Coral launch": { accent: "#fc6d26", surface: "#0a0f18", ink: "#f4f9fd", radius: 40, stroke: 2, pattern: "dots", patternOpacity: 22, titleFont: "display", subFont: "text", fontWeight: 800, tracking: -2 },
+        "Tight display": { accent: "#fbbf24", surface: "#0a0f18", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "none", patternOpacity: 0, titleFont: "display", subFont: "display", fontWeight: 800, tracking: -3 },
+        "Emerald grid": { accent: "#34d399", surface: "#000000", ink: "#f4f9fd", radius: 12, stroke: 1, pattern: "grid", patternOpacity: 14, titleFont: "mono", subFont: "mono", fontWeight: 500, tracking: 4 },
+        "Rounded soft": { accent: "#a855f7", surface: "#111926", ink: "#f4f9fd", radius: 40, stroke: 1, pattern: "rings", patternOpacity: 10, titleFont: "rounded", subFont: "text", fontWeight: 700, tracking: 0 },
+        "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, titleFont: "mono", subFont: "mono", fontWeight: 500, tracking: 0 },
+        "Studio Signal": { accent: "#38bdf8", surface: "#0a0f18", ink: "#f4f9fd", radius: 18, stroke: 1.5, pattern: "lines", patternOpacity: 8, titleFont: "display", subFont: "text", fontWeight: 600, tracking: 0 },
+        "Paper Signal": { accent: "#007acc", surface: "#f4f9fd", ink: "#05080e", radius: 14, stroke: 1, pattern: "grid", patternOpacity: 8, titleFont: "display", subFont: "text", fontWeight: 600, tracking: 0 }
+      };
+      const PALETTE = {
+        accent: [["#38BDF8", "Azure"], ["#14F1D9", "Cyan"], ["#34D399", "Emerald"], ["#FBBF24", "Amber"], ["#FC6D26", "Coral"], ["#A855F7", "Violet"], ["#007ACC", "Legacy blue"], ["#F4F9FD", "Ink"]],
+        surface: [["#000000", "OLED"], ["#05080E", "Obsidian"], ["#0A0F18", "Chassis"], ["#111926", "Elevated"], ["#F4F9FD", "Paper"], ["#FFFFFF", "White"]],
+        ink: [["#F4F9FD", "Ink"], ["#9BB0C5", "Slate"], ["#05080E", "Night"], ["#000000", "Black"], ["#FFFFFF", "White"]]
+      };
+      const GROUP_LABELS = { badges: "Badge", icons: "Icon", banners: "Banner", store: "Store", wallpapers: "Wallpaper", custom: "Custom canvas" };
+
+      /* kind: "icon" centres the glyph and label; "card" sets them left (or centred) */
+      const def = (id, name, group, kind, width, height, label, sub, glyph, extra = {}) => ({ id, name, group, kind, width, height, label, sub, glyph, ...extra });
+      const ASSETS = [
+        def("connection-codespaces", "Codespaces", "badges", "card", 480, 96, "Codespaces", "Connection design · original glyph", "terminal", { size: 28 }),
+        def("connection-gitlab", "GitLab IDE", "badges", "card", 480, 96, "GitLab IDE", "Connection design · original glyph", "code", { size: 28 }),
+        def("connection-openvscode", "OpenVSCode Server", "badges", "card", 480, 96, "OpenVSCode Server", "Connection design · original glyph", "brackets", { size: 28 }),
+        def("connection-ssh", "SSH DevContainers", "badges", "card", 480, 96, "SSH DevContainers", "Connection design · original glyph", "container", { size: 28 }),
+        def("connection-visualstudio", "Visual Studio note", "badges", "card", 480, 96, "Visual Studio", "Windows desktop IDE · not a browser link", "desktop", { size: 28 }),
+        def("name-badge", "Name badge", "badges", "card", 640, 240, "iVisualStudio", "Your code. Within reach.", "desktop", { size: 44 }),
+        def("team-badge", "Team badge", "badges", "card", 640, 240, "Team", "Groove Labs // ykz21", "branch", { size: 44 }),
+        def("app-icon", "App icon", "icons", "icon", 512, 512, "iV", "", "code"),
+        def("monogram", "Monogram", "icons", "icon", 512, 512, "iV", "", "brackets"),
+        def("sticker", "Sticker", "icons", "icon", 512, 512, "ship it", "", "spark"),
+        def("avatar", "Avatar", "icons", "icon", 512, 512, "iV", "", "shield"),
+        def("favicon", "Favicon", "icons", "icon", 32, 32, "", "", "code", { glyphSize: 80 }),
+        def("wordmark", "Wordmark", "banners", "card", 1000, 240, "iVisualStudio", "", "code", { size: 96, glyphSize: 30 }),
+        def("repo-banner", "Repository banner", "banners", "card", 1280, 360, "iVisualStudio", "Your code. Within reach.", "code", { size: 64 }),
+        def("docs-header", "Docs header", "banners", "card", 1280, 640, "iVisualStudio docs", "Setup, connections and shortcuts.", "brackets", { size: 64 }),
+        def("social-card", "Social card", "banners", "card", 1200, 630, "iVisualStudio", "Your code. Within reach.", "terminal", { size: 60 }),
+        def("square-post", "Square announcement", "banners", "card", 1080, 1080, "New in iVisualStudio", "Edit, build and ship from the iPhone.", "spark", { size: 84 }),
+        def("story", "Story", "banners", "card", 1080, 1920, "Your code.", "Within reach.", "desktop", { size: 96 }),
+        def("profile-header", "Profile header", "banners", "card", 1500, 500, "Groove Labs", "ykz21 · iVisualStudio", "cube", { size: 72 }),
+        def("release-card", "Release card", "banners", "card", 1200, 630, "Release notes", "What shipped this week", "bolt", { size: 64 }),
+        def("email-header", "Email header", "banners", "card", 600, 200, "iVisualStudio", "Your code. Within reach.", "code", { size: 40 }),
+        def("screenshot-store", "App Store screenshot", "store", "card", 1290, 2796, "Edit from anywhere.", "Code, terminal and Git on iPhone.", "terminal", { size: 120, glyphSize: 36 }),
+        def("feature-graphic", "Play feature graphic", "store", "card", 1024, 500, "iVisualStudio", "Your code. Within reach.", "code", { size: 80 }),
+        def("phone-wallpaper", "Phone wallpaper", "wallpapers", "card", 1179, 2400, "Your code.", "Within reach.", "spark", { size: 96 }),
+        def("desktop-wallpaper", "Desktop wallpaper", "wallpapers", "card", 1920, 1080, "iVisualStudio", "Your code. Within reach.", "cube", { size: 84 })
+      ];
+
+      /* iOS AppIcon catalogue: the same 14 slots as brand/ios/AppIcon.appiconset */
+      const IOS_SIZES = [1024, 180, 167, 152, 120, 87, 80, 60, 58, 40];
+      const IOS_CONTENTS = {
+        images: [
+          { idiom: "ios-marketing", scale: "1x", size: "1024x1024", filename: "AppIcon-1024.png" },
+          { idiom: "iphone", scale: "2x", size: "20x20", filename: "AppIcon-40.png" },
+          { idiom: "iphone", scale: "3x", size: "20x20", filename: "AppIcon-60.png" },
+          { idiom: "iphone", scale: "2x", size: "29x29", filename: "AppIcon-58.png" },
+          { idiom: "iphone", scale: "3x", size: "29x29", filename: "AppIcon-87.png" },
+          { idiom: "iphone", scale: "2x", size: "40x40", filename: "AppIcon-80.png" },
+          { idiom: "iphone", scale: "3x", size: "40x40", filename: "AppIcon-120.png" },
+          { idiom: "iphone", scale: "2x", size: "60x60", filename: "AppIcon-120.png" },
+          { idiom: "iphone", scale: "3x", size: "60x60", filename: "AppIcon-180.png" },
+          { idiom: "ipad", scale: "2x", size: "20x20", filename: "AppIcon-40.png" },
+          { idiom: "ipad", scale: "2x", size: "29x29", filename: "AppIcon-58.png" },
+          { idiom: "ipad", scale: "2x", size: "40x40", filename: "AppIcon-80.png" },
+          { idiom: "ipad", scale: "2x", size: "76x76", filename: "AppIcon-152.png" },
+          { idiom: "ipad", scale: "2x", size: "83.5x83.5", filename: "AppIcon-167.png" }
+        ],
+        info: { author: "xcode", version: 1 }
+      };
+
+      /* ── state ───────────────────────────────────────────────── */
+      let customs = [];          // user-made canvases (group "custom")
+      let items = {};            // id -> edited values
+      let selectedId = "name-badge";
+      let filter = "all";
+      let query = "";
+      let past = [];
+      let future = [];
+      let pendingBase = null;
+      let pendingTimer = 0;
+      let previewURL = "";
+      let thumbURLs = [];
+      let thumbQueued = false;
+
+      const catalogEl = $("#catalog");
+      const stageEl = $("#stage");
+      const previewEl = $("#preview");
+      const dimsEl = $("#dims");
+      const svgSource = $("#svg-source");
+      const briefEl = $("#brief");
+      const statusEl = $("#status");
+      const searchEl = $("#search");
+      const inspector = $(".inspector");
+      const undoBtn = $("#undo");
+      const redoBtn = $("#redo");
+      const scaleEl = $("#export-scale");
+      const pngBtn = $("#download-png");
+      const lookSelect = $("#look-select");
+      const contrastEl = $("#contrast");
+      const tokenEl = $("#token-chip");
+
+      /* ── asset and value model ───────────────────────────────── */
+      const allAssets = () => ASSETS.concat(customs);
+      const findAsset = (id) => allAssets().find((a) => a.id === id);
+      const currentAsset = () => findAsset(selectedId) || ASSETS[0];
+
+      function defaultsFor(a) {
+        return {
+          ...LOOKS.Obsidian,
+          label: a.label,
+          subtitle: a.sub || "",
+          glyph: a.glyph,
+          showGlyph: a.show !== false,
+          align: a.align || "left",
+          glyphSize: a.glyphSize || (a.kind === "icon" ? 44 : 22),
+          fontSize: a.size || (a.kind === "icon" ? 64 : 44),
+          width: a.width,
+          height: a.height,
+          transparent: false
+        };
+      }
+      function valuesFor(id) {
+        if (!items[id]) items[id] = defaultsFor(findAsset(id));
+        return items[id];
+      }
+      /* clamps numbers for drawing; the stored values stay exactly as typed */
+      function norm(v) {
+        const out = { ...v };
+        for (const [key, [min, max]] of Object.entries(RANGES)) out[key] = clamp(Number(out[key]) || min, min, max);
+        out.width = Math.round(out.width);
+        out.height = Math.round(out.height);
+        return out;
+      }
+      function sanitise(raw, base) {
+        const out = { ...base };
+        if (!raw || typeof raw !== "object") return out;
+        for (const key of Object.keys(base)) {
+          const value = raw[key];
+          if (value === undefined) continue;
+          if (key in RANGES) {
+            if (typeof value === "number" && Number.isFinite(value)) out[key] = clamp(value, ...RANGES[key]);
+          } else if (COLOUR_KEYS.includes(key)) {
+            if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) out[key] = value.toLowerCase();
+          } else if (ENUMS[key]) {
+            if (ENUMS[key].includes(value)) out[key] = value;
+          } else if (typeof base[key] === "boolean") {
+            if (typeof value === "boolean") out[key] = value;
+          } else if (typeof base[key] === "string") {
+            if (typeof value === "string") out[key] = value.slice(0, 90);
+          }
+        }
+        return out;
+      }
+      /* v5 bench projects and looks used one fontFamily key; map it to the two typeface keys */
+      function migrateStyle(style) {
+        const out = { ...style };
+        if ("fontFamily" in out) {
+          const map = { system: "display", serif: "rounded", mono: "mono" };
+          out.titleFont = out.titleFont || map[out.fontFamily] || "display";
+          out.subFont = out.subFont || (out.fontFamily === "mono" ? "mono" : "text");
+          delete out.fontFamily;
+        }
+        return out;
+      }
+      function cleanCustom(c) {
+        if (!c || typeof c.id !== "string" || !/^custom-[a-z0-9]{1,30}$/i.test(c.id)) return null;
+        return {
+          id: c.id,
+          name: String(c.name || "Custom canvas").slice(0, 40),
+          group: "custom",
+          kind: c.kind === "icon" ? "icon" : "card",
+          width: clamp(Math.round(Number(c.width)) || 640, 16, 4000),
+          height: clamp(Math.round(Number(c.height)) || 360, 16, 4000),
+          label: String(c.label ?? "").slice(0, 48),
+          sub: String(c.sub ?? "").slice(0, 90),
+          glyph: ENUMS.glyph.includes(c.glyph) ? c.glyph : "code",
+          show: c.show !== false,
+          align: c.align === "center" ? "center" : "left",
+          size: clamp(Number(c.size) || 44, 12, 160)
+        };
+      }
+
+      /* ── colour maths: WCAG contrast ────────────────────────── */
+      function luminance(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        const channel = (shift) => {
+          const c = ((n >> shift) & 255) / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+      }
+      function contrast(a, b) {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      }
+      function colourName(hex) {
+        const lower = String(hex).toLowerCase();
+        for (const list of Object.values(PALETTE)) {
+          const hit = list.find(([h]) => h.toLowerCase() === lower);
+          if (hit) return `${hit[1]} ${hex}`;
+        }
+        return hex;
+      }
+
+      /* ── drawing ─────────────────────────────────────────────── */
+      const measuring = document.createElement("canvas").getContext("2d");
+      function measure(text, px, weight, fontKey) {
+        measuring.font = `${weight} ${px}px ${TYPEFACES[fontKey].css}`;
+        return measuring.measureText(text).width;
+      }
+      /* tracking is in 1/100 em, so each gap adds tracking/100 em of width */
+      function fitSize(text, size, weight, fontKey, maxWidth, tracking = 0) {
+        if (!text) return size;
+        const perPixel = measure(text, 100, weight, fontKey) / 100 + (tracking / 100) * (text.length - 1);
+        return perPixel > 0 ? Math.max(8, Math.min(size, maxWidth / perPixel)) : size;
+      }
+      /* SF Mono is capped at Medium; the brand never sets mono bold (DESIGN.md §3) */
+      const titleWeight = (v) => (v.titleFont === "mono" ? Math.min(500, v.fontWeight) : v.fontWeight);
+
+      function buildSVG(a, raw) {
+        const v = norm(raw);
+        const w = v.width;
+        const h = v.height;
+        const icon = a.kind === "icon";
+        const centre = icon || v.align === "center";
+        const side = Math.min(w, h);
+        const gs = icon ? side * v.glyphSize / 100 : Math.min(side * v.glyphSize / 100, h * 0.5);
+        const pad = icon ? 0 : Math.min(48, w * 0.08);
+        const gx = centre ? (w - gs) / 2 : pad;
+        const gy = icon ? h * 0.14 : Math.max(12, h * 0.2 - gs / 2);
+        const tx = centre ? w / 2 : pad;
+        const anchor = centre ? "middle" : "start";
+        const maxWidth = icon ? w * 0.8 : w - pad * 2;
+        const fs = fitSize(v.label, v.fontSize, titleWeight(v), v.titleFont, maxWidth, v.tracking);
+        const subText = icon ? "" : v.subtitle;
+        const hasSub = subText.trim().length > 0;
+        const subFs = fitSize(subText, Math.max(12, v.fontSize * 0.38), 500, v.subFont, maxWidth, 0);
+        const titleY = icon ? h * 0.8 : Math.min(Math.max(fs + 12, h * 0.56), h - 14 - (hasSub ? subFs * 1.9 : 0));
+        const subY = titleY + subFs * 1.9;
+        const frame = v.transparent ? "none" : v.surface;
+        const outline = v.stroke > 0 ? ` stroke="${v.accent}" stroke-width="${v.stroke}"` : ' stroke="none"';
+        const pattern = PATTERNS[v.pattern];
+        const patternDef = pattern ? `<defs><pattern id="texture" width="40" height="40" patternUnits="userSpaceOnUse">${pattern(v.accent)}</pattern></defs>` : "";
+        const patternRect = pattern ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="url(#texture)" opacity="${v.patternOpacity / 100}"/>` : "";
+        const glyph = v.showGlyph ? `<g transform="translate(${gx} ${gy}) scale(${gs / 16})" fill="none" stroke="${v.accent}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[v.glyph]}</g>` : "";
+        const titleSpacing = ((v.tracking / 100) * fs).toFixed(2);
+        const title = v.label.trim() ? `<text x="${tx}" y="${titleY}" text-anchor="${anchor}" fill="${v.ink}" font-family="${esc(TYPEFACES[v.titleFont].css)}" font-size="${fs.toFixed(2)}" font-weight="${titleWeight(v)}" letter-spacing="${titleSpacing}">${esc(v.label)}</text>` : "";
+        const sub = hasSub ? `<text x="${tx}" y="${subY}" text-anchor="${anchor}" fill="${v.ink}" fill-opacity=".72" font-family="${esc(TYPEFACES[v.subFont].css)}" font-size="${subFs.toFixed(2)}" font-weight="500">${esc(subText)}</text>` : "";
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img"><title>${esc(v.label || a.name)}</title>${patternDef}<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${v.radius}" fill="${frame}"${outline}/>${patternRect}${glyph}${title}${sub}</svg>`;
+      }
+
+      /* rasterises an SVG string to PNG bytes at an exact pixel size */
+      async function rasterise(svg, pw, ph) {
+        const blob = await PlaygroundSuite.rasterise(svg, pw, ph);
+        return new Uint8Array(await blob.arrayBuffer());
+      }
+
+      /* ── history (undo / redo) ───────────────────────────────── */
+      const snapshot = () => JSON.stringify({ customs, items });
+      function commitEdit() {
+        clearTimeout(pendingTimer);
+        if (pendingBase === null) return;
+        if (pendingBase !== snapshot()) {
+          past.push(pendingBase);
+          if (past.length > 120) past.shift();
+          future = [];
+        }
+        pendingBase = null;
+        updateHistory();
+      }
+      function edit(change) {
+        if (pendingBase === null) pendingBase = snapshot();
+        change();
+        clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(commitEdit, 350);
+      }
+      function restore(state) {
+        customs = state.customs;
+        items = state.items;
+        if (!findAsset(selectedId)) selectedId = ASSETS[0].id;
+        renderAll();
+      }
+      function undo() {
+        commitEdit();
+        if (!past.length) return;
+        future.push(snapshot());
+        restore(JSON.parse(past.pop()));
+        setStatus("Undone.");
+      }
+      function redo() {
+        commitEdit();
+        if (!future.length) return;
+        past.push(snapshot());
+        restore(JSON.parse(future.pop()));
+        setStatus("Redone.");
+      }
+      function updateHistory() {
+        undoBtn.disabled = !(past.length || pendingBase !== null);
+        redoBtn.disabled = !future.length;
+      }
+
+      /* ── brief for a design generator ───────────────────────── */
+      function briefFor(a, raw) {
+        const v = norm(raw);
+        const base = norm(defaultsFor(a));
+        const title = v.label.trim() ? `titled “${v.label.trim()}”` : "with no title";
+        const sub = v.subtitle.trim() ? ` and the subtitle “${v.subtitle.trim()}”` : "";
+        const parts = [
+          `${a.name}: a ${v.width} × ${v.height} px ${a.kind === "icon" ? "icon" : "card"} ${title}${sub}.`,
+          `Title set in ${TYPEFACES[v.titleFont].name} ${WEIGHT_NAMES[titleWeight(v)]} at ${v.fontSize} px${v.tracking ? `, tracking ${v.tracking / 100} em` : ""}; caption in ${TYPEFACES[v.subFont].name}.`,
+          `${v.transparent ? "Transparent surface" : `Surface ${colourName(v.surface)}`}, text ${colourName(v.ink)}, outline ${colourName(v.accent)} at ${v.stroke} px, corner radius ${v.radius} px.`,
+          v.showGlyph ? `${GLYPH_NAMES[v.glyph]} glyph at ${v.glyphSize}% of the canvas.` : "No glyph.",
+          v.pattern === "none" ? "No pattern." : `${PATTERN_NAMES[v.pattern]} pattern at ${v.patternOpacity}% strength.`,
+          "Groove Labs // YkZ21: dark first, one accent, no gradient, no glow, no emoji, no serif."
+        ];
+        const changed = STYLE_KEYS.concat(["label", "subtitle", "glyph", "glyphSize", "fontSize", "width", "height", "showGlyph", "transparent"])
+          .filter((key) => norm({ [key]: base[key] })[key] !== undefined && base[key] !== v[key]);
+        parts.push(changed.length ? `Edited from the first edition: ${changed.join(", ")}.` : "Unedited from the first edition.");
+        return parts.join(" ");
+      }
+
+      /* ── rendering ───────────────────────────────────────────── */
+      function setStatus(message, isError = false) {
+        statusEl.textContent = message;
+        statusEl.dataset.error = String(isError);
+      }
+      function setValue(key, value) {
+        if (COLOUR_KEYS.includes(key)) value = String(value).toLowerCase();
+        edit(() => { valuesFor(selectedId)[key] = value; });
+        render();
+        syncControls();
+      }
+      function applyFilter() {
+        let shown = 0;
+        for (const button of $$("#catalog .catalog-item")) {
+          const a = findAsset(button.dataset.id);
+          const matchesKind = filter === "all" || a.group === filter;
+          const matchesText = !query || `${a.name} ${a.group} ${a.label || ""}`.toLowerCase().includes(query);
+          button.hidden = !(matchesKind && matchesText);
+          if (!button.hidden) shown++;
+        }
+        $("#visible-count").textContent = `${shown} of ${allAssets().length}`;
+        $("#count-chip").textContent = `${allAssets().length} assets · ${customs.length} custom · 4 typefaces`;
+      }
+      function buildCatalog() {
+        catalogEl.replaceChildren();
+        for (const a of allAssets()) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "catalog-item";
+          button.dataset.id = a.id;
+          button.setAttribute("aria-pressed", "false");
+          const thumb = document.createElement("span");
+          thumb.className = "thumb";
+          const image = document.createElement("img");
+          image.alt = "";
+          thumb.append(image);
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          const name = document.createElement("strong");
+          name.textContent = a.name;
+          const size = document.createElement("small");
+          size.textContent = `${a.width} × ${a.height} · ${GROUP_LABELS[a.group]}`;
+          meta.append(name, size);
+          button.append(thumb, meta);
+          button.addEventListener("click", () => select(a.id));
+          catalogEl.append(button);
+        }
+        applyFilter();
+        refreshThumbs();
+      }
+      function refreshThumbs() {
+        const previous = thumbURLs;
+        thumbURLs = [];
+        for (const button of $$("#catalog .catalog-item")) {
+          const a = findAsset(button.dataset.id);
+          const url = blobURL(buildSVG(a, valuesFor(a.id)));
+          thumbURLs.push(url);
+          button.querySelector("img").src = url;
+        }
+        previous.forEach((url) => URL.revokeObjectURL(url));
+      }
+      function scheduleThumbs() {
+        if (thumbQueued) return;
+        thumbQueued = true;
+        requestAnimationFrame(() => { thumbQueued = false; refreshThumbs(); });
+      }
+      function applyZoom() {
+        const v = norm(valuesFor(selectedId));
+        const zoom = stageEl.dataset.zoom;
+        previewEl.style.width = zoom === "fit" ? "" : `${Math.round(v.width * Number(zoom) / 100)}px`;
+      }
+      /* contrast and token readouts, checked against the backdrop the stage shows */
+      function readouts() {
+        const v = norm(valuesFor(selectedId));
+        const backdrop = stageEl.dataset.bg === "light" ? "#f4f9fd" : "#05080e";
+        const ratio = contrast(v.ink, v.transparent ? backdrop : v.surface);
+        const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "fails AA";
+        contrastEl.textContent = `Text ${ratio.toFixed(1)}:1 · ${grade}`;
+        contrastEl.dataset.state = ratio >= 4.5 ? "pass" : "fail";
+        const off = [v.accent, v.surface, v.ink].filter((hex) => !TOKEN_HEX.has(hex)).length;
+        tokenEl.textContent = off ? `${off} colour${off > 1 ? "s" : ""} off-token` : "Brand tokens only";
+        tokenEl.dataset.state = off ? "warn" : "pass";
+      }
+      function render() {
+        const a = currentAsset();
+        const v = norm(valuesFor(a.id));
+        const svg = buildSVG(a, v);
+        svgSource.value = svg;
+        briefEl.value = briefFor(a, v);
+        const old = previewURL;
+        previewURL = blobURL(svg);
+        previewEl.src = previewURL;
+        if (old) URL.revokeObjectURL(old);
+        previewEl.alt = `${v.label || a.name} preview`;
+        applyZoom();
+        const scale = Number(scaleEl.value);
+        const pw = v.width * scale;
+        const ph = v.height * scale;
+        pngBtn.disabled = pw * ph > MAX_PIXELS || pw > 8192 || ph > 8192;
+        dimsEl.textContent = pngBtn.disabled
+          ? `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px is over the 32 million pixel limit`
+          : `${v.width} × ${v.height} px · PNG ${pw} × ${ph} px`;
+        $("#stage-title").textContent = a.name;
+        $("#stage-sub").textContent = `${GROUP_LABELS[a.group]} · ${a.kind === "icon" ? "icon" : "card"} · ${TYPEFACES[v.titleFont].name} / ${TYPEFACES[v.subFont].name} · ${GLYPH_NAMES[v.glyph]}`;
+        for (const button of $$("#catalog .catalog-item")) button.setAttribute("aria-pressed", String(button.dataset.id === a.id));
+        readouts();
+        scheduleThumbs();
+        updateHistory();
+      }
+      function syncControls() {
+        const v = valuesFor(selectedId);
+        for (const el of $$("[data-key]", inspector)) {
+          if (el === document.activeElement) continue;
+          const val = v[el.dataset.key];
+          if (el.type === "checkbox") el.checked = !!val;
+          else if (el.value !== String(val)) el.value = String(val);
+        }
+        for (const o of $$("[data-out]", inspector)) o.textContent = String(v[o.dataset.out]);
+        for (const b of $$(".swatch")) b.setAttribute("aria-pressed", String(v[b.dataset.swatchKey] === b.dataset.hex));
+        for (const b of $$(".glyph-btn")) b.setAttribute("aria-pressed", String(v.glyph === b.dataset.glyph));
+        for (const b of $$(".face-btn")) b.setAttribute("aria-pressed", String(v[b.dataset.faceKey] === b.dataset.face));
+      }
+      function renderAll() {
+        buildCatalog();
+        render();
+        syncControls();
+      }
+      function select(id) {
+        if (!findAsset(id)) return;
+        commitEdit();
+        selectedId = id;
+        render();
+        syncControls();
+      }
+      function step(direction) {
+        const visible = $$("#catalog .catalog-item").filter((b) => !b.hidden);
+        if (!visible.length) return;
+        const index = visible.findIndex((b) => b.dataset.id === selectedId);
+        const next = visible[(index + direction + visible.length) % visible.length];
+        select(next.dataset.id);
+        next.focus();
+      }
+
+      /* ── controls: glyphs, faces, palettes ───────────────────── */
+      function buildGlyphGrid() {
+        const grid = $("#glyph-grid");
+        for (const key of Object.keys(GLYPHS)) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "glyph-btn";
+          button.dataset.glyph = key;
+          button.title = GLYPH_NAMES[key];
+          button.setAttribute("aria-label", GLYPH_NAMES[key]);
+          button.setAttribute("aria-pressed", "false");
+          button.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPHS[key]}</svg>`;
+          grid.append(button);
+        }
+      }
+      function buildFaceGrids() {
+        for (const container of $$("[data-faces]")) {
+          const key = container.dataset.faces;
+          for (const [fontKey, font] of Object.entries(TYPEFACES)) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "face-btn";
+            button.dataset.faceKey = key;
+            button.dataset.face = fontKey;
+            button.setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-label", `${font.name}, ${font.use}`);
+            button.innerHTML = `<span class="face-aa" style="font-family:${esc(font.css)}">Aa</span><span class="face-name">${esc(font.name)}</span>`;
+            container.append(button);
+          }
+        }
+      }
+      function buildSwatches() {
+        for (const [key, colours] of Object.entries(PALETTE)) {
+          const row = $(`[data-swatches="${key}"]`);
+          for (const [hex, name] of colours) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "swatch";
+            button.dataset.swatchKey = key;
+            button.dataset.hex = hex.toLowerCase();
+            button.style.setProperty("--c", hex);
+            button.title = `${name} ${hex}`;
+            button.setAttribute("aria-label", `${name} ${hex}`);
+            button.setAttribute("aria-pressed", "false");
+            row.append(button);
+          }
+        }
+      }
+
+      /* ── looks ───────────────────────────────────────────────── */
+      function savedLooks() {
+        try {
+          const list = JSON.parse(localStorage.getItem(LOOK_KEY) || "[]");
+          return Array.isArray(list)
+            ? list
+              .filter((l) => l && typeof l.name === "string" && l.style && typeof l.style === "object")
+              .map((l) => ({ name: l.name, style: migrateStyle(l.style) }))
+              .slice(0, 30)
+            : [];
+        } catch { return []; }
+      }
+      function writeLooks(list) {
+        try { localStorage.setItem(LOOK_KEY, JSON.stringify(list)); } catch { setStatus("This browser will not keep saved looks.", true); }
+      }
+      function populateLooks(keepValue) {
+        lookSelect.replaceChildren();
+        const built = document.createElement("optgroup");
+        built.label = "Built-in";
+        for (const name of Object.keys(LOOKS)) built.append(new Option(name, `builtin:${name}`));
+        lookSelect.append(built);
+        const saved = savedLooks();
+        if (saved.length) {
+          const group = document.createElement("optgroup");
+          group.label = "Saved";
+          saved.forEach((look, index) => group.append(new Option(look.name, `saved:${index}`)));
+          lookSelect.append(group);
+        }
+        if (keepValue) lookSelect.value = keepValue;
+      }
+      function lookStyle(value) {
+        if (value.startsWith("builtin:")) return LOOKS[value.slice(8)];
+        if (value.startsWith("saved:")) return savedLooks()[Number(value.slice(6))]?.style;
+        return undefined;
+      }
+      function applyLook(everything) {
+        const style = lookStyle(lookSelect.value);
+        if (!style) { setStatus("Pick a look first.", true); return; }
+        const ids = everything ? allAssets().map((a) => a.id) : [selectedId];
+        edit(() => {
+          for (const id of ids) {
+            const clean = sanitise(style, defaultsFor(findAsset(id)));
+            const target = valuesFor(id);
+            for (const key of STYLE_KEYS) target[key] = clean[key];
+          }
+        });
+        renderAll();
+        const name = lookSelect.options[lookSelect.selectedIndex].text;
+        setStatus(everything ? `Applied ${name} to all ${ids.length} assets.` : `Applied ${name} to this asset.`);
+      }
+      function saveLook() {
+        const input = $("#look-name");
+        const list = savedLooks();
+        const name = input.value.trim().slice(0, 30) || `Look ${list.length + 1}`;
+        const kept = list.filter((l) => l.name !== name);
+        kept.push({ name, style: pick(valuesFor(selectedId), STYLE_KEYS) });
+        writeLooks(kept.slice(-30));
+        populateLooks(`saved:${savedLooks().findIndex((l) => l.name === name)}`);
+        input.value = "";
+        setStatus(`Saved the look “${name}”. Apply it to any asset from the Looks group.`);
+      }
+      function deleteLook() {
+        const value = lookSelect.value;
+        if (!value.startsWith("saved:")) { setStatus("Only saved looks can be deleted.", true); return; }
+        const list = savedLooks();
+        list.splice(Number(value.slice(6)), 1);
+        writeLooks(list);
+        populateLooks();
+        setStatus("Look deleted.");
+      }
+
+      /* ── canvases ────────────────────────────────────────────── */
+      function duplicate() {
+        if (customs.length >= 30) { setStatus("Custom canvas limit reached (30). Delete one first.", true); return; }
+        const a = currentAsset();
+        const v = valuesFor(a.id);
+        const id = `custom-${Date.now().toString(36)}${customs.length}`;
+        const copy = {
+          id, name: `${a.name} copy`.slice(0, 40), group: "custom", kind: a.kind,
+          width: v.width, height: v.height, label: v.label, sub: v.subtitle,
+          glyph: v.glyph, show: v.showGlyph, align: v.align, size: v.fontSize
+        };
+        edit(() => {
+          customs = customs.concat(copy);
+          items[id] = { ...v };
+          selectedId = id;
+        });
+        renderAll();
+        setStatus(`Duplicated as ${copy.name}. Its edits are independent of the original.`);
+      }
+      function deleteCustom() {
+        const a = currentAsset();
+        if (a.group !== "custom") { setStatus("Only custom canvases can be deleted. Built-in assets can be reset instead.", true); return; }
+        edit(() => {
+          customs = customs.filter((c) => c.id !== a.id);
+          delete items[a.id];
+          selectedId = ASSETS[0].id;
+        });
+        renderAll();
+        setStatus(`Deleted ${a.name}.`);
+      }
+      function resetAsset() {
+        const a = currentAsset();
+        edit(() => { delete items[a.id]; });
+        renderAll();
+        setStatus(`${a.name} is back to its first edition.`);
+      }
+
+      /* ── ZIP writer (stored, no compression) ────────────────── */
+      const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+      function crc32(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+      function makeZip(entries) {
+        const enc = new TextEncoder();
+        const dosDate = ((2026 - 1980) << 9) | (1 << 5) | 1;
+        const chunks = [];
+        const central = [];
+        let offset = 0;
+        for (const entry of entries) {
+          const name = enc.encode(entry.name);
+          const data = typeof entry.data === "string" ? enc.encode(entry.data) : entry.data;
+          const crc = crc32(data);
+          const local = new DataView(new ArrayBuffer(30));
+          local.setUint32(0, 0x04034b50, true);
+          local.setUint16(4, 20, true);
+          local.setUint16(6, 0x0800, true);
+          local.setUint16(8, 0, true);
+          local.setUint16(10, 0, true);
+          local.setUint16(12, dosDate, true);
+          local.setUint32(14, crc, true);
+          local.setUint32(18, data.length, true);
+          local.setUint32(22, data.length, true);
+          local.setUint16(26, name.length, true);
+          local.setUint16(28, 0, true);
+          chunks.push(local, name, data);
+          const dir = new DataView(new ArrayBuffer(46));
+          dir.setUint32(0, 0x02014b50, true);
+          dir.setUint16(4, 20, true);
+          dir.setUint16(6, 20, true);
+          dir.setUint16(8, 0x0800, true);
+          dir.setUint16(10, 0, true);
+          dir.setUint16(12, 0, true);
+          dir.setUint16(14, dosDate, true);
+          dir.setUint32(16, crc, true);
+          dir.setUint32(20, data.length, true);
+          dir.setUint32(24, data.length, true);
+          dir.setUint16(28, name.length, true);
+          dir.setUint32(42, offset, true);
+          central.push(dir, name);
+          offset += 30 + name.length + data.length;
+        }
+        const centralSize = central.reduce((total, part) => total + part.byteLength, 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true);
+        end.setUint16(8, entries.length, true);
+        end.setUint16(10, entries.length, true);
+        end.setUint32(12, centralSize, true);
+        end.setUint32(16, offset, true);
+        return new Blob([...chunks, ...central, end], { type: "application/zip" });
+      }
+
+      /* ── export and projects ─────────────────────────────────── */
+      function download(url, name) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      function exportSVG() {
+        const a = currentAsset();
+        const v = norm(valuesFor(a.id));
+        download(blobURL(buildSVG(a, v)), `${slug(a.name)}-${v.width}x${v.height}.svg`);
+        setStatus(`SVG downloaded (${v.width} × ${v.height}).`);
+      }
+      async function exportPNG() {
+        const a = currentAsset();
+        const v = norm(valuesFor(a.id));
+        const scale = Number(scaleEl.value);
+        const pw = v.width * scale;
+        const ph = v.height * scale;
+        if (pw * ph > MAX_PIXELS) { setStatus("Too large for one PNG. Lower the scale or the canvas size.", true); return; }
+        try {
+          const bytes = await rasterise(buildSVG(a, v), pw, ph);
+          download(URL.createObjectURL(new Blob([bytes], { type: "image/png" })), `${slug(a.name)}-${scale}x.png`);
+          setStatus(`PNG downloaded (${pw} × ${ph} px).`);
+        } catch (error) {
+          setStatus(`Could not render the PNG: ${error.message}. Try SVG instead.`, true);
+        }
+      }
+      /* the selected asset as a kit: SVG, PNG, brief and, for the app icon, the iOS and web icon sets */
+      async function exportKit() {
+        const a = currentAsset();
+        const v = norm(valuesFor(a.id));
+        const scale = Number(scaleEl.value);
+        if (v.width * scale * v.height * scale > MAX_PIXELS) { setStatus("This kit's PNG is too large. Lower the scale.", true); return; }
+        const svg = buildSVG(a, v);
+        const base = slug(a.name);
+        setStatus("Building the kit…");
+        try {
+          const files = [
+            { name: `${base}.svg`, data: svg },
+            { name: `${base}@${scale}x.png`, data: await rasterise(svg, v.width * scale, v.height * scale) },
+            { name: "brief.txt", data: `${briefFor(a, v)}\n` }
+          ];
+          if (a.id === "app-icon") {
+            const opaque = buildSVG(a, { ...v, radius: 0, stroke: 0, transparent: false });
+            for (const s of IOS_SIZES) files.push({ name: `ios/AppIcon.appiconset/AppIcon-${s}.png`, data: await rasterise(opaque, s, s) });
+            files.push({ name: "ios/AppIcon.appiconset/Contents.json", data: `${JSON.stringify(IOS_CONTENTS, null, 2)}\n` });
+            for (const [file, s] of [["web/favicon-32.png", 32], ["web/apple-touch-icon.png", 180], ["web/icon-192.png", 192], ["web/icon-512.png", 512]]) {
+              files.push({ name: file, data: await rasterise(opaque, s, s) });
+            }
+          }
+          download(URL.createObjectURL(makeZip(files)), `${base}-kit.zip`);
+          setStatus(`Kit downloaded: ${files.length} files.`);
+        } catch (error) {
+          setStatus(`Could not build the kit: ${error.message}.`, true);
+        }
+      }
+      function exportAll() {
+        const list = allAssets();
+        const files = list.map((a) => ({ name: `${a.group}/${slug(a.id)}.svg`, data: buildSVG(a, norm(valuesFor(a.id))) }));
+        files.push({ name: "BRIEFS.txt", data: `${list.map((a) => briefFor(a, norm(valuesFor(a.id)))).join("\n\n")}\n` });
+        download(URL.createObjectURL(makeZip(files)), "ivisualstudio-asset-forge.zip");
+        setStatus(`Exported ${list.length} SVG assets and their briefs.`);
+      }
+      async function copySVG() {
+        if (!navigator.clipboard) { setStatus("This browser cannot copy here. Use Download SVG.", true); return; }
+        try {
+          await navigator.clipboard.writeText(svgSource.value);
+          setStatus("SVG copied to the clipboard.");
+        } catch {
+          setStatus("The browser blocked the copy. Use Download SVG.", true);
+        }
+      }
+      async function copyBrief() {
+        if (!navigator.clipboard) { setStatus("This browser cannot copy here. Select the brief text instead.", true); return; }
+        try {
+          await navigator.clipboard.writeText(briefEl.value);
+          setStatus("Brief copied to the clipboard.");
+        } catch {
+          setStatus("The browser blocked the copy. Select the brief text instead.", true);
+        }
+      }
+      function saveProject() {
+        const data = { app: "ivisualstudio-bench", version: 6, selected: selectedId, customs, items };
+        download(URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), "ivisualstudio-forge-v6.json");
+        setStatus("Project saved as JSON.");
+      }
+      function openProject(file) {
+        PlaygroundSuite.readProject(file).then((data) => {
+          if (!data || data.app !== "ivisualstudio-bench" || ![5, 6].includes(data.version) || !Array.isArray(data.customs) || !data.items || Array.isArray(data.items) || typeof data.items !== "object") {
+            throw new Error("this is not a bench project");
+          }
+          const nextCustoms = data.customs.map(cleanCustom).filter(Boolean).slice(0, 30);
+          const pool = ASSETS.concat(nextCustoms);
+          const nextItems = {};
+          for (const a of pool) {
+            if (data.items[a.id]) nextItems[a.id] = sanitise(migrateStyle(data.items[a.id]), defaultsFor(a));
+          }
+          edit(() => {
+            customs = nextCustoms;
+            items = nextItems;
+            if (pool.some((a) => a.id === data.selected)) selectedId = data.selected;
+          });
+          renderAll();
+          setStatus(`Opened ${file.name}: ${nextCustoms.length} custom canvases, ${Object.keys(nextItems).length} edited assets.`);
+        }).catch((error) => setStatus(`Could not open that file: ${error.message}.`, true));
+      }
+
+      /* ── wiring ──────────────────────────────────────────────── */
+      inspector.addEventListener("input", (event) => {
+        const el = event.target;
+        const key = el.dataset && el.dataset.key;
+        if (!key) return;
+        const current = valuesFor(selectedId)[key];
+        if (el.type !== "checkbox" && typeof current === "number" && el.value === "") return;
+        const value = el.type === "checkbox" ? el.checked : typeof current === "number" ? Number(el.value) : el.value;
+        if (typeof current === "number" && !Number.isFinite(value)) return;
+        setValue(key, value);
+      });
+      inspector.addEventListener("click", (event) => {
+        const glyph = event.target.closest(".glyph-btn");
+        if (glyph) return setValue("glyph", glyph.dataset.glyph);
+        const face = event.target.closest(".face-btn");
+        if (face) return setValue(face.dataset.faceKey, face.dataset.face);
+        const swatch = event.target.closest(".swatch");
+        if (swatch) return setValue(swatch.dataset.swatchKey, swatch.dataset.hex);
+      });
+      $(".stage-meta").addEventListener("click", (event) => {
+        const zoom = event.target.closest("[data-zoom]");
+        const bg = event.target.closest("[data-bg]");
+        if (zoom) {
+          stageEl.dataset.zoom = zoom.dataset.zoom;
+          for (const b of $$("#zoom-group button")) b.setAttribute("aria-pressed", String(b === zoom));
+          applyZoom();
+        }
+        if (bg) {
+          stageEl.dataset.bg = bg.dataset.bg;
+          for (const b of $$("#bg-group button")) b.setAttribute("aria-pressed", String(b === bg));
+          readouts();
+        }
+      });
+      for (const button of $$(".filter")) {
+        button.addEventListener("click", () => {
+          filter = button.dataset.filter;
+          for (const b of $$(".filter")) b.setAttribute("aria-pressed", String(b === button));
+          applyFilter();
+        });
+      }
+      searchEl.addEventListener("input", () => { query = searchEl.value.trim().toLowerCase(); applyFilter(); });
+      scaleEl.addEventListener("change", render);
+      undoBtn.addEventListener("click", undo);
+      redoBtn.addEventListener("click", redo);
+      $("#download-svg").addEventListener("click", exportSVG);
+      pngBtn.addEventListener("click", exportPNG);
+      $("#download-kit").addEventListener("click", exportKit);
+      $("#download-all").addEventListener("click", exportAll);
+      $("#copy-svg").addEventListener("click", copySVG);
+      $("#copy-brief").addEventListener("click", copyBrief);
+      $("#duplicate").addEventListener("click", duplicate);
+      $("#delete-custom").addEventListener("click", deleteCustom);
+      $("#reset-asset").addEventListener("click", resetAsset);
+      $("#save-project").addEventListener("click", saveProject);
+      $("#project-file").addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (file) openProject(file);
+      });
+      $("#apply-look").addEventListener("click", () => applyLook(false));
+      $("#apply-all").addEventListener("click", () => applyLook(true));
+      $("#save-look").addEventListener("click", saveLook);
+      $("#delete-look").addEventListener("click", deleteLook);
+      document.addEventListener("keydown", (event) => {
+        const typing = event.target.matches('input[type="text"], input[type="search"], input:not([type]), input[type="number"], textarea, select');
+        const mod = event.ctrlKey || event.metaKey;
+        const key = event.key.toLowerCase();
+        if (mod && key === "z" && !typing) { event.preventDefault(); event.shiftKey ? redo() : undo(); }
+        else if (mod && key === "y" && !typing) { event.preventDefault(); redo(); }
+        else if (!mod && !typing && key === "/") { event.preventDefault(); searchEl.focus(); }
+        else if (!mod && !typing && (key === "[" || key === "]")) { step(key === "]" ? 1 : -1); }
+        else if (key === "escape" && event.target === searchEl && searchEl.value) { searchEl.value = ""; query = ""; applyFilter(); }
+      });
+      window.addEventListener("beforeunload", commitEdit);
+
+      const projectKey = 'ivs.project.forge2.v6';
+      function persistProject() { PlaygroundSuite.save(projectKey, { customs, items, selected: selectedId }); }
+      const stored = PlaygroundSuite.load(projectKey, (raw) => {
+        if (!raw || !Array.isArray(raw.customs) || !raw.items || typeof raw.items !== 'object') throw new Error('Invalid backup.');
+        const nextCustoms = raw.customs.map(cleanCustom).filter(Boolean).slice(0, 30), nextItems = {};
+        for (const asset of ASSETS.concat(nextCustoms)) if (raw.items[asset.id]) nextItems[asset.id] = sanitise(migrateStyle(raw.items[asset.id]), defaultsFor(asset));
+        return { customs: nextCustoms, items: nextItems, selected: raw.selected };
+      }, { customs: [], items: {}, selected: selectedId });
+      customs = stored.customs; items = stored.items;
+      if (findAsset(stored.selected)) selectedId = stored.selected;
+      document.addEventListener('input', () => setTimeout(persistProject, 0));
+      document.addEventListener('click', () => setTimeout(persistProject, 0));
+      window.addEventListener('pagehide', persistProject);
+      /* ── start ───────────────────────────────────────────────── */
+      buildGlyphGrid();
+      buildFaceGrids();
+      buildSwatches();
+      populateLooks();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

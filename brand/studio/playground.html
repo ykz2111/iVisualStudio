@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080E">
+  <title>Visual asset studio · iVisualStudio</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ide-bg-canvas, #05080E); color: var(--ide-ink-primary, #F4F9FD); font-family: var(--ide-font-sans, system-ui, sans-serif); }
+    a { color: var(--ide-signal-azure, #38BDF8); }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ide-signal-azure, #38BDF8); outline-offset: 3px; }
+    .skip { position: absolute; transform: translateY(-200%); }
+    .skip:focus { transform: none; background: var(--ide-bg-canvas, #05080E); padding: 12px; z-index: 3; }
+    .wrap { max-width: 1160px; margin: auto; padding: 0 24px; }
+    header { border-bottom: 1px solid var(--ide-bg-elevated, #111926); padding: 18px 0; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .identity { color: var(--ide-ink-primary, #F4F9FD); text-decoration: none; font-weight: 700; }
+    header nav { display: flex; gap: 24px; }
+    header nav a { color: var(--ide-ink-secondary, #9BB0C5); text-decoration: none; }
+    .intro { padding: 48px 0 36px; }
+    h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -.022em; margin: 0 0 12px; }
+    .intro p { color: var(--ide-ink-secondary, #9BB0C5); line-height: 1.5; max-width: 64ch; margin: 0; }
+    .workbench { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; padding-bottom: 72px; }
+    .catalog, .editor { min-width: 0; }
+    h2 { font-size: 17px; margin: 0 0 16px; }
+    .catalog-list { display: grid; gap: 8px; }
+    .catalog-list button { width: 100%; min-height: 60px; padding: 8px 12px; background: var(--ide-bg-chassis, #0A0F18); color: var(--ide-ink-primary, #F4F9FD); border: 1px solid var(--ide-bg-elevated, #111926); border-radius: 8px; text-align: left; }
+    .catalog-list button[aria-pressed="true"] { border-color: var(--ide-signal-azure, #38BDF8); }
+    .catalog-list img { display: block; max-width: 100%; height: 32px; }
+    .catalog-list span { display: block; margin-top: 3px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; }
+    .stage { display: grid; align-content: center; justify-items: center; min-height: 240px; padding: 24px; background: var(--ide-bg-chassis, #0A0F18); border: 1px solid var(--ide-bg-elevated, #111926); border-radius: 12px; overflow: hidden; }
+    .stage img { max-width: 100%; max-height: 540px; object-fit: contain; height: auto; }
+    .stage small { color: var(--ide-ink-secondary, #9BB0C5); margin-top: 18px; font-family: var(--ide-font-mono, monospace); }
+    .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 26px 0; }
+    label { display: grid; gap: 8px; color: var(--ide-ink-secondary, #9BB0C5); font-size: 14px; }
+    input, select { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--ide-bg-thumb-bar, #131E2E); background: var(--ide-bg-elevated, #111926); color: var(--ide-ink-primary, #F4F9FD); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .actions button { min-height: 48px; padding: 0 20px; border: 1px solid var(--ide-ink-secondary, #9BB0C5); border-radius: 8px; background: transparent; color: var(--ide-ink-primary, #F4F9FD); }
+    .actions .primary { background: var(--ide-signal-emerald, #34D399); color: var(--ide-bg-canvas, #05080E); border-color: var(--ide-signal-emerald, #34D399); font-weight: 600; }
+    .actions select { width: auto; }
+    .note, #status { color: var(--ide-ink-secondary, #9BB0C5); line-height: 1.5; font-size: 14px; }
+    .note { max-width: 68ch; margin-top: 26px; }
+    .source { margin-top: 22px; }
+    .source summary { cursor: pointer; min-height: 44px; padding-top: 12px; color: var(--ide-ink-secondary, #9BB0C5); }
+    .source textarea { width: 100%; min-height: 180px; padding: 12px; resize: vertical; border: 1px solid var(--ide-bg-thumb-bar, #131E2E); border-radius: 8px; background: var(--ide-bg-oled-true, #000000); color: var(--ide-ink-secondary, #9BB0C5); font: 12px/1.5 var(--ide-font-mono, monospace); }
+    @media (max-width: 760px) { .workbench { grid-template-columns: 1fr; gap: 32px; } .catalog-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .wrap { padding: 0 16px; } .controls { grid-template-columns: 1fr; } .catalog-list { grid-template-columns: 1fr; } header nav { gap: 12px; } .intro { padding: 32px 0; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to editor</a>
+  <header><div class="wrap"><a class="identity" href="../../ide-mobile-studio.html">iVisualStudio</a><nav aria-label="Navigation"><a href="../../ide-mobile-studio.html">Studio</a><a href="../buttons/playground.html">Connection editor</a></nav></div></header>
+  <main id="main" class="wrap">
+    <div class="intro"><h1>Visual asset studio</h1><p>Create original brand marks, wordmarks, name badges, banners, social cards and wallpapers. Every preset is editable and exports locally.</p></div>
+    <div class="workbench">
+      <section class="catalog" aria-labelledby="catalog-title"><h2 id="catalog-title">Asset library</h2><div class="catalog-list" id="catalog"></div></section>
+      <section class="editor" aria-labelledby="editor-title">
+        <h2 id="editor-title">Live preview</h2><p class="note">PNG exports are limited to 16 million pixels and 8192 px per side. Reduce the canvas size or scale if needed.</p>
+        <div class="stage"><img id="preview" alt="Button preview"><small id="dimensions"></small></div>
+        <div class="controls">
+          <label>Primary text<input id="label" maxlength="36" autocomplete="off" spellcheck="false"></label>
+          <label>Original glyph<select id="glyph"><option value="terminal">Terminal</option><option value="code">Code window</option><option value="brackets">Code brackets</option><option value="container">Container</option><option value="desktop">Desktop IDE</option></select></label>
+          <label>Outline colour<select id="accent"><option value="#14F1D9">Live cyan</option><option value="#FC6D26">Coral</option><option value="#38BDF8">Electric sky</option><option value="#34D399">Emerald</option><option value="#007ACC">Legacy blue</option></select></label>
+          <label>Background<select id="background"><option value="#05080E">Obsidian</option><option value="#0A0F18">Chassis</option><option value="#111926">Elevated</option></select></label>
+          <label>Canvas width<input id="width" type="number" min="128" max="2400" step="8" value="640"></label>
+          <label>Secondary text<input id="subtitle" maxlength="90" value="Your code. Within reach."></label>
+<label>Canvas height<input id="height" type="number" min="32" max="2400" value="360"></label>
+<label>Text size<input id="size" type="range" min="12" max="120" value="44"></label>
+<label>Corner radius<input id="radius" type="range" min="0" max="120" value="24"></label>
+<label>Pattern<select id="pattern"><option value="none">None</option><option value="grid">Grid</option><option value="lines">Diagonal lines</option><option value="dots">Dot matrix</option></select></label>
+<label>Text alignment<select id="align"><option value="left">Left</option><option value="center">Center</option></select></label>
+<label>Show glyph<select id="show"><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>Transparent background<select id="transparent"><option value="no">No</option><option value="yes">Yes</option></select></label>
+<label>PNG scale<select id="scale"><option value="2">2× (HD)</option><option value="4" selected>4× (ultra HD)</option><option value="8">8×</option></select></label>
+        </div>
+        <div class="actions"><button class="primary" id="download-svg" type="button">Download SVG</button><button id="download-png" type="button">Download PNG</button><button id="reset" type="button">Reset preset</button></div>
+        <p id="status" role="status" aria-live="polite">Select an asset to edit.</p>
+        <details class="source"><summary>Inspect SVG source</summary><textarea id="svg-source" readonly aria-label="Generated SVG source"></textarea></details>
+        <p class="note">Exports are local downloads, not edits to the checked-in assets. Visual Studio is a Windows desktop IDE, not a browser connection; VS Code for the Web is a separate product. SSH connects to an existing host, not a new dev container. Provider names identify compatibility and do not imply endorsement. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.</p>
+      </section>
+    </div>
+  </main>
+  <script src="shared/runtime.js"></script>
+  <script>
+    const buttons = [
+      ...["Codespaces", "GitLab IDE", "OpenVSCode Server", "SSH DevContainers", "Visual Studio note"].map((label,i)=>({id:"connection-"+i,label,kind:"badge",width:480,height:96,glyph:["terminal","code","brackets","container","desktop"][i]})),
+      ...[ ["App icon",512,512,"icon"], ["Monogram",512,512,"icon"], ["Wordmark",1000,240,"wordmark"], ["Name badge",640,240,"badge"], ["Team badge",640,240,"badge"], ["Repository banner",1280,360,"banner"], ["Social card",1200,630,"banner"], ["Square announcement",1080,1080,"banner"], ["Phone wallpaper",1179,2400,"wallpaper"], ["Desktop wallpaper",1920,1080,"wallpaper"], ["Profile header",1500,500,"banner"], ["Release card",1200,630,"banner"], ["Sticker",512,512,"icon"], ["Avatar",512,512,"icon"] ].map(([name,width,height,kind],i)=>({id:"asset-"+i,name,label:kind==="icon"?"iV":"iVisualStudio",width,height,kind,glyph:"terminal"}))
+    ].map(b=>({...b,accent:"#38BDF8",name:b.name||b.label}));
+    const glyphs = {
+      terminal: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m4 5 3 3-3 3m5 0h3"/>',
+      code: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="m5 6-2 2 2 2m6-4 2 2-2 2m-2-4-2 6"/>',
+      brackets: '<path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/>',
+      container: '<path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7z"/><path d="M1.5 4.5 8 8l6.5-3.5M8 8v7"/>',
+      desktop: '<rect x="1" y="2" width="14" height="12" rx="2"/><path d="M1 6h14m-11 3 2 2-2 2m4 0h3"/>'
+    };
+    const byId = (id) => document.getElementById(id);
+    const fields = ["label", "glyph", "accent", "background", "width", "height", "subtitle", "size", "radius", "pattern", "align", "show", "transparent"];
+    const catalog = byId("catalog");
+    const preview = byId("preview");
+    const measuringContext = document.createElement("canvas").getContext("2d");
+    measuringContext.font = '600 12px "SF Pro Text", system-ui, sans-serif';
+    let selected = buttons[0];
+    let previewURL;
+    let currentSVG;
+    let currentWidth;
+
+    function escapeXML(value) {
+      return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]);
+    }
+
+    let currentHeight;
+    function buildSVG() {
+      const num=(id,min,max,fallback)=>Math.min(max,Math.max(min,Number(byId(id).value)||fallback));
+      currentWidth=num("width",128,2400,640); currentHeight=num("height",32,2400,360);
+      const w=currentWidth,h=currentHeight, size=num("size",12,120,44), radius=num("radius",0,120,24);
+      const accent=byId("accent").value,bg=byId("background").value;
+      const text=escapeXML(byId("label").value||selected.label),sub=escapeXML(byId("subtitle").value);
+      const center=byId("align").value==="center", x=center?w/2:Math.min(48,w*.08),anchor=center?"middle":"start";
+      const icon=selected.kind==="icon", gs=icon?Math.min(w,h)*.38:Math.min(h*.22,64);
+      const gx=icon?(w-gs)/2:center?(w-gs)/2:x,gy=icon?h*.16:Math.max(12,h*.2-gs/2);
+      const patterns={none:"",grid:'<path d="M 40 0 H 0 V 40"/>',lines:'<path d="M0 40 40 0"/>',dots:'<circle cx="4" cy="4" r="1"/>'};
+      const pattern=byId("pattern").value;
+      const y=icon?h*.75:Math.max(size+16,h*.56);
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="title"><title id="title">${text}</title><defs><pattern id="texture" width="40" height="40" patternUnits="userSpaceOnUse"><g fill="none" stroke="${accent}" stroke-opacity=".15">${patterns[pattern]}</g></pattern></defs><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="${radius}" fill="${byId("transparent").value==="yes"?"none":bg}" stroke="${accent}"/><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="${radius}" fill="url(#texture)"/>${byId("show").value==="yes"?`<g transform="translate(${gx} ${gy}) scale(${gs/16})" fill="none" stroke="${accent}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[byId("glyph").value]}</g>`:""}<text x="${icon?w/2:x}" y="${y}" text-anchor="${icon?"middle":anchor}" fill="#F4F9FD" font-family="system-ui,sans-serif" font-size="${size}" font-weight="650" textLength="${Math.min(w-32,measuringContext.measureText(byId("label").value).width*size/12)}" lengthAdjust="spacingAndGlyphs">${text}</text>${!icon?`<text x="${x}" y="${Math.min(h-12,y+size*.9)}" text-anchor="${anchor}" fill="#9BB0C5" font-family="system-ui,sans-serif" font-size="${Math.max(12,size*.38)}" textLength="${Math.min(w-32,measuringContext.measureText(byId("subtitle").value).width*size*.38/12)}" lengthAdjust="spacingAndGlyphs">${sub}</text>`:""}</svg>`;
+    }
+
+    function render() {
+      currentSVG = buildSVG();
+      const url = URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml" }));
+      preview.onload = () => { if (previewURL) URL.revokeObjectURL(previewURL); previewURL = url; };
+      preview.onerror = () => { URL.revokeObjectURL(url); byId("status").textContent = "Could not display the SVG preview."; };
+      preview.src = url;
+      preview.style.width = `${currentWidth}px`;
+      preview.alt = `${byId("label").value.trim() || selected.label} button preview`;
+      byId("dimensions").textContent = `${currentWidth} × ${currentHeight} · ${selected.name}`;
+      byId("svg-source").value = currentSVG;
+    }
+
+    function selectButton(button) {
+      selected = button;
+      for (const key of ["label", "glyph", "accent", "width", "height"]) byId(key).value = button[key];
+      byId("background").value = "#05080E";
+      byId("size").value = button.kind === "badge" ? 28 : 64; byId("subtitle").value = button.kind === "badge" ? "Connection design · original glyph" : "Your code. Within reach."; byId("align").value=button.kind==="icon"?"center":"left";
+      for (const item of catalog.querySelectorAll("button")) item.setAttribute("aria-pressed", String(item.dataset.id === button.id));
+      byId("status").textContent = `Editing ${button.label}.`;
+      render();
+    }
+
+    function download(url, filename) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    for (const button of buttons) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.dataset.id = button.id;
+      item.setAttribute("aria-label", `Edit ${button.label} button`);
+      const image = document.createElement("img");
+      image.src = `../ide-icon.svg`;
+      image.alt = "";
+      const text = document.createElement("span");
+      text.textContent = button.name;
+      item.append(image, text);
+      item.addEventListener("click", () => selectButton(button));
+      catalog.append(item);
+    }
+    for (const key of fields) byId(key).addEventListener("input", render);
+    byId("reset").addEventListener("click", () => selectButton(selected));
+    byId("download-svg").addEventListener("click", () => {
+      download(URL.createObjectURL(new Blob([currentSVG], { type: "image/svg+xml" })), `${selected.id}-edited.svg`);
+      byId("status").textContent = "SVG downloaded.";
+    });
+    let pngBusy = false;
+    byId('download-png').addEventListener('click', async () => {
+      if (pngBusy) return;
+      const scale = Number(byId('scale').value), width = currentWidth * scale, height = currentHeight * scale;
+      const source = currentSVG, name = selected.id + '-' + scale + 'x.png';
+      pngBusy = true; byId('download-png').disabled = true;
+      try { PlaygroundSuite.download(await PlaygroundSuite.rasterise(source, width, height), name); byId('status').textContent = 'PNG download prepared · ' + width + ' × ' + height + ' px.'; }
+      catch (error) { byId('status').textContent = error.message; }
+      finally { pngBusy = false; byId('download-png').disabled = false; }
+    });
+    selectButton(selected);
+    PlaygroundSuite.formProject({ id: 'visual-asset-studio', fields: [...fields, 'scale'], selected: () => selected.id, choices: buttons.map((b) => b.id), select: (id) => selectButton(buttons.find((b) => b.id === id)) });
+  </script>
+</body>
+</html>
