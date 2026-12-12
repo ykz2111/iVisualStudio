@@ -231,7 +231,7 @@
           '<div><span class="aw-eyebrow">Asset library</span><h2 id="awTitle">iDE Asset Workbench</h2></div>' +
           '<button type="button" class="aw-icon-btn" id="awClose" aria-label="Close Asset Workbench">&#215;</button>' +
         '</div>' +
-        '<input class="aw-input" id="awSearch" type="search" placeholder="Search 34 assets…" aria-label="Search assets" />' +
+        '<input class="aw-input" id="awSearch" type="search" placeholder="Search assets…" aria-label="Search assets" />' +
         '<div class="aw-filters" id="awFilters"></div>' +
         '<div class="aw-lib-count" id="awLibCount"></div>' +
         '<div class="aw-lib-list" id="awLibList"></div>' +

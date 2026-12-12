@@ -122,7 +122,7 @@ test("Asset Workbench covers all five sections and applies changes", async (t) =
   assert.equal(await page.locator("#awOpenBtn").count(), 1);
   await page.locator("#awOpenBtn").click();
   assert.equal(await page.locator(".aw-backdrop").count(), 1);
-  assert.equal(await page.locator("#awLibList .aw-lib-item").count(), 34);
+  assert.equal(await page.locator("#awLibList .aw-lib-item").count(), 47);
   assert.equal(await page.locator("#awCanvas img").count(), 1);
 
   for (const tab of ["imagine", "tweak", "customise", "edit", "prompt"]) {

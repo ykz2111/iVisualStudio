@@ -420,9 +420,10 @@
         spark: '<path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z"/>',
         cube: '<path d="M8 1.5 14 4.5 8 7.5 2 4.5z"/><path d="M2 4.5v7L8 14.5v-7M14 4.5v7L8 14.5"/>',
         bolt: '<path d="M9 1.5 3.5 9h4l-1 5.5L12.5 7h-4z"/>',
-        shield: '<path d="M8 1.5 13.5 3.5v4.5c0 3.2-2.4 5.6-5.5 6.5-3.1-.9-5.5-3.3-5.5-6.5V3.5z"/>'
+        shield: '<path d="M8 1.5 13.5 3.5v4.5c0 3.2-2.4 5.6-5.5 6.5-3.1-.9-5.5-3.3-5.5-6.5V3.5z"/>',
+        ix: '<circle cx="2.5" cy="2.5" r="1.1"/><rect x="1.5" y="5.5" width="2.5" height="9" rx="1.2"/><path d="M7 5.5 13.5 11.5M13.5 5.5 7 11.5"/>'
       };
-      const GLYPH_NAMES = { terminal: "Terminal", code: "Code window", brackets: "Brackets", container: "Container", desktop: "Desktop", branch: "Branch", spark: "Spark", cube: "Cube", bolt: "Bolt", shield: "Shield" };
+      const GLYPH_NAMES = { terminal: "Terminal", code: "Code window", brackets: "Brackets", container: "Container", desktop: "Desktop", branch: "Branch", spark: "Spark", cube: "Cube", bolt: "Bolt", shield: "Shield", ix: "iVisualStudio mark" };
       const PATTERNS = {
         none: null,
         grid: (c) => `<path d="M40 0H0V40" fill="none" stroke="${c}" stroke-width="1"/>`,
@@ -452,7 +453,8 @@
         "Coral launch": { accent: "#fc6d26", surface: "#0a0f18", ink: "#f4f9fd", radius: 40, stroke: 2, pattern: "dots", patternOpacity: 22, fontFamily: "system", fontWeight: 800, glow: true, innerFrame: true },
         "Emerald grid": { accent: "#34d399", surface: "#000000", ink: "#f4f9fd", radius: 12, stroke: 1, pattern: "grid", patternOpacity: 14, fontFamily: "mono", fontWeight: 650, glow: true, innerFrame: true },
         "Editorial serif": { accent: "#fbbf24", surface: "#111926", ink: "#f4f9fd", radius: 6, stroke: 0.5, pattern: "rings", patternOpacity: 10, fontFamily: "serif", fontWeight: 500, glow: true, innerFrame: false },
-        "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, fontFamily: "mono", fontWeight: 500, glow: false, innerFrame: true }
+        "Mono signal": { accent: "#14f1d9", surface: "#05080e", ink: "#9bb0c5", radius: 0, stroke: 1, pattern: "cross", patternOpacity: 16, fontFamily: "mono", fontWeight: 500, glow: false, innerFrame: true },
+        iVisualStudio: { accent: "#1e9bff", surface: "#131e2e", ink: "#f4f9fd", radius: 24, stroke: 1.5, pattern: "none", patternOpacity: 12, fontFamily: "system", fontWeight: 650, glow: true, innerFrame: true }
       };
       const PALETTE = {
         accent: [["#38BDF8", "Azure"], ["#14F1D9", "Cyan"], ["#34D399", "Emerald"], ["#FBBF24", "Amber"], ["#FC6D26", "Coral"], ["#A855F7", "Violet"], ["#007ACC", "Legacy blue"], ["#F4F9FD", "Ink"]],
@@ -497,7 +499,20 @@
         def("phone-wallpaper", "Phone wallpaper", "wallpapers", "card", 1179, 2400, "Your code.", "Within reach.", "spark", { size: 96, pattern: "rings", patternOpacity: 8 }),
         def("ios-splash", "iOS launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "code", { size: 84, align: "center" }),
         def("desktop-wallpaper", "Desktop wallpaper", "wallpapers", "card", 1920, 1080, "iVisualStudio", "Your code. Within reach.", "cube", { size: 84, pattern: "grid", patternOpacity: 7 }),
-        def("ipad-wallpaper", "iPad Pro wallpaper", "wallpapers", "card", 2048, 2732, "iVisualStudio", "Pocket IDE · Groove Labs", "terminal", { size: 104, pattern: "dots", patternOpacity: 8 })
+        def("ipad-wallpaper", "iPad Pro wallpaper", "wallpapers", "card", 2048, 2732, "iVisualStudio", "Pocket IDE · Groove Labs", "terminal", { size: 104, pattern: "dots", patternOpacity: 8 }),
+        def("ix-mark", "ix mark", "icons", "icon", 1024, 1024, "", "", "ix", { radius: 224, glyphSize: 62, innerFrame: false }),
+        def("ix-maskable", "Maskable icon", "icons", "icon", 512, 512, "", "", "ix", { radius: 0, glyphSize: 52, glow: false, innerFrame: false }),
+        def("ix-round", "Round icon", "icons", "icon", 512, 512, "", "", "ix", { radius: 256, glyphSize: 52, innerFrame: false }),
+        def("ix-tray", "Menu bar glyph", "icons", "icon", 32, 32, "", "", "ix", { radius: 0, glyphSize: 90, glow: false, innerFrame: false, pattern: "none" }),
+        def("ix-repo-social", "Social preview", "banners", "card", 1280, 640, "iVisualStudio", "Pocket iOS IDE · Groove Labs", "ix", { size: 72, glyphSize: 40, pattern: "grid", patternOpacity: 8 }),
+        def("ix-story", "Story", "banners", "card", 1080, 1920, "iVisualStudio", "Your code. Within reach.", "ix", { size: 96, glyphSize: 30, pattern: "grid", patternOpacity: 8 }),
+        def("ix-square", "Square post", "banners", "card", 1080, 1080, "iVisualStudio", "Your code. Within reach.", "ix", { size: 84, glyphSize: 30, pattern: "dots", patternOpacity: 10 }),
+        def("ix-app-store", "App Store shot", "wallpapers", "card", 1290, 2796, "iVisualStudio", "Your code. Within reach.", "ix", { size: 96, glyphSize: 34 }),
+        def("ix-play-feature", "Play feature", "banners", "card", 1024, 500, "iVisualStudio", "Pocket iOS IDE for Codespaces, OpenVSCode and SSH", "ix", { size: 64, glyphSize: 34 }),
+        def("ix-launch", "Launch screen", "wallpapers", "card", 1179, 2556, "iVisualStudio", "Loading workspace…", "ix", { size: 84, align: "center", glyphSize: 40 }),
+        def("ix-empty-state", "Empty state", "wallpapers", "card", 640, 640, "No workspace yet", "Open a repository to start", "ix", { size: 40, align: "center", glyphSize: 40 }),
+        def("ix-onboarding", "Onboarding card", "banners", "card", 1080, 1350, "Three steps, one idea", "Connect. Edit. Ship.", "ix", { size: 72, glyphSize: 30 }),
+        def("ix-tab", "Tab bar glyph", "icons", "icon", 96, 96, "", "", "ix", { radius: 0, glyphSize: 80, glow: false, innerFrame: false, pattern: "none" })
       ];
 
       /* ── state ───────────────────────────────────────────────── */
@@ -535,7 +550,7 @@
 
       function defaultsFor(a) {
         return {
-          ...LOOKS.Obsidian,
+          ...LOOKS.iVisualStudio,
           label: a.label,
           subtitle: a.sub || "",
           glyph: a.glyph,
@@ -545,11 +560,11 @@
           fontSize: a.size || (a.kind === "icon" ? 64 : 44),
           width: a.width,
           height: a.height,
-          radius: a.radius ?? LOOKS.Obsidian.radius,
-          pattern: a.pattern ?? LOOKS.Obsidian.pattern,
-          patternOpacity: a.patternOpacity ?? LOOKS.Obsidian.patternOpacity,
-          glow: a.glow ?? LOOKS.Obsidian.glow,
-          innerFrame: a.innerFrame ?? LOOKS.Obsidian.innerFrame,
+          radius: a.radius ?? LOOKS.iVisualStudio.radius,
+          pattern: a.pattern ?? LOOKS.iVisualStudio.pattern,
+          patternOpacity: a.patternOpacity ?? LOOKS.iVisualStudio.patternOpacity,
+          glow: a.glow ?? LOOKS.iVisualStudio.glow,
+          innerFrame: a.innerFrame ?? LOOKS.iVisualStudio.innerFrame,
           transparent: false
         };
       }
