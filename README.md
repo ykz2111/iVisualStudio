@@ -41,7 +41,15 @@ Built under **Groove Labs // YkZ21**. One repository, two configured remotes:
 
 ## Interactive Playground & Brand Studio
 
-<[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
+### Groove Labs / ykz21 identity studio
+
+[Open the standalone Groove Labs studio](./groove-labs-brand-studio.html). This separate adaptation of the asset playground leaves both original studios intact. It creates logos, wordmarks, banners, avatars, app icons, favicons, seeded geometric sigils, phone/desktop wallpapers, signatures, business cards, stickers and brand boards.
+
+Choose a format, edit the shared company/owner identity, then customize its mark, palette, composition and dimensions. SVG and PNG exports use the same artwork as the preview. PNG export shows its exact pixel dimensions and limits rasterization to 16 million pixels; SVG remains resolution-independent. Text stays editable SVG text and uses system font fallbacks, not embedded fonts. Business cards are digital RGB artwork, not a CMYK/bleed-ready print file; signatures are visual marks, not cryptographic signatures.
+
+Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external runtime libraries. All three hosts—FreeMilk, GitHub Pages and GitLab Pages—open [Surface Kit](./brand/studio/surface-kit.html). The suite menu connects all editors, including [SVG Bones](./brand/studio/svg-bones.html). BASE-2 optical micro anchors the web identity; native iOS assets are unchanged. The earlier homepage stays at `/home.html`, and Forge 2 at `/forge.html`.
+
+[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
 Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html), or [edit the connection buttons](./brand/buttons/playground.html).
 
@@ -93,7 +101,9 @@ validates the identity with `/user` before saving each credential and refreshes
 tokens where refresh tokens are issued. The external browser may already know
 your account, but its cookies cannot be imported; the Web IDE reuses only this
 app's own WebKit cookie store. A native GitLab.com OAuth session does not
-automatically sign into GitLab Web IDE.
+automatically sign into GitLab Web IDE. Native GitLab sign-in is gated off for
+the beta (`BetaScope.nativeGitLabEnabled`): its controls are hidden, and a stored
+GitLab credential is neither refreshed nor used until the gate is on.
 
 ---
 
@@ -138,13 +148,14 @@ The iVisualStudio SwiftUI application targets iOS 18 on iPhone and iPad and uses
 
 ### Current boundaries and important constraints
 
-- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery; editing and execution happen in the Web IDE. GitLab OAuth (authorization code + PKCE) authenticates profile only, not native Git operations or the Web IDE browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
+- GitHub REST Git requires OAuth `repo` scope (the GitHub OAuth App must have device flow enabled). Codespaces device-flow sign-in covers discovery, lifecycle controls and the local mirror; execution happens in the Web IDE. Native GitLab OAuth (authorization code + PKCE) is gated off for this beta and authenticates profile only; GitLab Web IDE opens in the browser. The native Codespaces and GitLab Git transports remain pending; Safari or another app's cookies cannot be imported.
+- Beta scope is set in one place, `ios/iDE/IDESettings.swift` (`BetaScope`). Off for the beta: lpBOT, the language server, and native GitLab sign-in. The labels for each capability are in [`docs/APP-REVIEW-NOTES.md`](./docs/APP-REVIEW-NOTES.md#capability-labels-for-this-beta).
 - GitHub and SSH workspaces mirror text, not a complete repository/filesystem. GitHub clone/pull skips symlinks and blobs over 400 KB and only keeps readable UTF-8 text. SSH discovery is capped at 2,500 files under 400 KB and filters to recognized text paths. The local browser and Quick Open also cap enumeration.
 - Git and SSH check tracked paths directly before reporting a local deletion. A skipped directory, scan limit, or unreadable file does not count as a deletion.
 - SSH push-back uses remote shell commands and verifies the host's file digest before changing tracked content. Selected-path commits preserve unrelated staging, and a failed push can be retried from the Git screen.
 - The local-folder workspace path does not expose Git actions in the app; Git UI is available for GitHub and SSH workspaces.
 - Syntax colouring is a lightweight token/regex pass, not Tree-sitter or a language-aware parser. The editor is not Runestone-based.
-- The [macOS CI workflow](./.github/workflows/ios.yml) builds the simulator app and runs the five [SwiftPM suites](./ios/Package.swift) against controlled transports and temporary workspaces. Device editing, live GitHub and SSH round trips, and signed distribution are separate acceptance gates.
+- The [macOS CI workflow](./.github/workflows/ios.yml) builds the app target for a generic iOS device and runs the seven [SwiftPM suites](./ios/Package.swift) against controlled transports and temporary workspaces. Device editing, live GitHub and SSH round trips, and signed distribution are separate acceptance gates.
 
 ### Repository state and source of truth
 
@@ -155,11 +166,12 @@ For implementation details, see [`docs/IOS-PORT-PLAN.md`](./docs/IOS-PORT-PLAN.m
 
 <## Website
 
-The repository includes a responsive product site and interactive studio, published from the `main` branch to both GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Either deploy builds the site without installing third-party packages.
+The repository publishes the same static playground suite to FreeMilk, GitHub Pages ([workflow](.github/workflows/pages.yml)) and GitLab Pages ([`.gitlab-ci.yml`](.gitlab-ci.yml)). The landing route `/` opens [Surface Kit](./brand/studio/surface-kit.html); `/forge.html` and `/home.html` remain available. Node 24, pinned build-time Sharp and the existing Playwright test dependency produce and check the artifact. No runtime framework or backend is added.
 
 ```sh
-python3 scripts/build-pages.py
-python3 -m http.server 8000 --directory public
+npm install
+npm run build
+python3 -m http.server 8000 --directory dist
 ```
 
 Open `http://localhost:8000` to preview. The build uses Python's standard library and reads `SITE_URL` (GitHub Actions) or `CI_PAGES_URL` (GitLab CI) for the canonical URL and social preview metadata.

@@ -75,6 +75,11 @@ let package = Package(
             name: "KeyboardAccessoryTests",
             dependencies: [],
             path: "Harness/KeyboardAccessoryTests"
+        ),
+        .executableTarget(
+            name: "CodespaceViewTests",
+            dependencies: [],
+            path: "Harness/CodespaceViewTests"
         )
     ]
 )

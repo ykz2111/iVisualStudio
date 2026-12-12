@@ -241,7 +241,7 @@ private struct SafariPortPreview: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 
     @MainActor
-    final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+    final class Coordinator: NSObject, @preconcurrency SFSafariViewControllerDelegate {
         let onDone: @MainActor () -> Void
 
         init(onDone: @escaping @MainActor () -> Void) {
@@ -274,7 +274,10 @@ struct ListeningPort: Identifiable, Hashable {
             let fields = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
             // ss: "LISTEN 0 128 0.0.0.0:3000 0.0.0.0:*"
             // netstat: "tcp4 0 0 127.0.0.1.3000 *.* LISTEN"
-            guard let local = fields.first(where: { $0.contains(":") || $0.contains(".") && $0.split(separator: ".").count > 1 }) else {
+            //          "tcp4 0 0 *.3000 *.* LISTEN" — a wildcard bind, one dot only,
+            //          so the address is the first field with a "." or ":" and the
+            //          port parse below rejects the peer column's placeholders.
+            guard let local = fields.first(where: { $0.contains(":") || $0.contains(".") }) else {
                 continue
             }
             let candidate = local.contains(":")

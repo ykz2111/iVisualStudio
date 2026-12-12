@@ -1,0 +1,312 @@
+{
+  "generatedBy": "brand/scripts/generate-assets.mjs",
+  "count": 34,
+  "assets": [
+    {
+      "id": "connection-codespaces",
+      "name": "Codespaces",
+      "group": "badges",
+      "kind": "card",
+      "width": 480,
+      "height": 96,
+      "file": "connection-codespaces.svg"
+    },
+    {
+      "id": "connection-gitlab",
+      "name": "GitLab IDE",
+      "group": "badges",
+      "kind": "card",
+      "width": 480,
+      "height": 96,
+      "file": "connection-gitlab.svg"
+    },
+    {
+      "id": "connection-openvscode",
+      "name": "OpenVSCode Server",
+      "group": "badges",
+      "kind": "card",
+      "width": 480,
+      "height": 96,
+      "file": "connection-openvscode.svg"
+    },
+    {
+      "id": "connection-ssh",
+      "name": "SSH DevContainers",
+      "group": "badges",
+      "kind": "card",
+      "width": 480,
+      "height": 96,
+      "file": "connection-ssh.svg"
+    },
+    {
+      "id": "connection-visualstudio",
+      "name": "Visual Studio note",
+      "group": "badges",
+      "kind": "card",
+      "width": 480,
+      "height": 96,
+      "file": "connection-visualstudio.svg"
+    },
+    {
+      "id": "name-badge",
+      "name": "Name badge",
+      "group": "badges",
+      "kind": "card",
+      "width": 640,
+      "height": 240,
+      "file": "name-badge.svg"
+    },
+    {
+      "id": "team-badge",
+      "name": "Team badge",
+      "group": "badges",
+      "kind": "card",
+      "width": 640,
+      "height": 240,
+      "file": "team-badge.svg"
+    },
+    {
+      "id": "email-sig",
+      "name": "Email signature",
+      "group": "badges",
+      "kind": "card",
+      "width": 520,
+      "height": 140,
+      "file": "email-sig.svg"
+    },
+    {
+      "id": "changelog-badge",
+      "name": "Changelog pill",
+      "group": "badges",
+      "kind": "card",
+      "width": 320,
+      "height": 64,
+      "file": "changelog-badge.svg"
+    },
+    {
+      "id": "app-icon",
+      "name": "App icon",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "app-icon.svg"
+    },
+    {
+      "id": "app-tile",
+      "name": "App tile",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "app-tile.svg"
+    },
+    {
+      "id": "monogram",
+      "name": "Monogram",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "monogram.svg"
+    },
+    {
+      "id": "sticker",
+      "name": "Sticker",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "sticker.svg"
+    },
+    {
+      "id": "avatar",
+      "name": "Avatar",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "avatar.svg"
+    },
+    {
+      "id": "owner-avatar",
+      "name": "Owner avatar",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "owner-avatar.svg"
+    },
+    {
+      "id": "seal",
+      "name": "Groove Labs seal",
+      "group": "icons",
+      "kind": "icon",
+      "width": 512,
+      "height": 512,
+      "file": "seal.svg"
+    },
+    {
+      "id": "watch-complication",
+      "name": "Watch badge",
+      "group": "icons",
+      "kind": "icon",
+      "width": 256,
+      "height": 256,
+      "file": "watch-complication.svg"
+    },
+    {
+      "id": "menubar-icon",
+      "name": "Menu bar icon",
+      "group": "icons",
+      "kind": "icon",
+      "width": 64,
+      "height": 64,
+      "file": "menubar-icon.svg"
+    },
+    {
+      "id": "favicon",
+      "name": "Favicon",
+      "group": "icons",
+      "kind": "icon",
+      "width": 32,
+      "height": 32,
+      "file": "favicon.svg"
+    },
+    {
+      "id": "wordmark",
+      "name": "Wordmark",
+      "group": "banners",
+      "kind": "card",
+      "width": 1000,
+      "height": 240,
+      "file": "wordmark.svg"
+    },
+    {
+      "id": "lockup",
+      "name": "Brand lockup",
+      "group": "banners",
+      "kind": "card",
+      "width": 960,
+      "height": 240,
+      "file": "lockup.svg"
+    },
+    {
+      "id": "repo-banner",
+      "name": "Repository banner",
+      "group": "banners",
+      "kind": "card",
+      "width": 1280,
+      "height": 360,
+      "file": "repo-banner.svg"
+    },
+    {
+      "id": "readme-header",
+      "name": "README hero",
+      "group": "banners",
+      "kind": "card",
+      "width": 1280,
+      "height": 400,
+      "file": "readme-header.svg"
+    },
+    {
+      "id": "social-card",
+      "name": "Social card",
+      "group": "banners",
+      "kind": "card",
+      "width": 1200,
+      "height": 630,
+      "file": "social-card.svg"
+    },
+    {
+      "id": "card",
+      "name": "Feature card",
+      "group": "banners",
+      "kind": "card",
+      "width": 1200,
+      "height": 630,
+      "file": "card.svg"
+    },
+    {
+      "id": "square-post",
+      "name": "Square announcement",
+      "group": "banners",
+      "kind": "card",
+      "width": 1080,
+      "height": 1080,
+      "file": "square-post.svg"
+    },
+    {
+      "id": "story",
+      "name": "Story",
+      "group": "banners",
+      "kind": "card",
+      "width": 1080,
+      "height": 1920,
+      "file": "story.svg"
+    },
+    {
+      "id": "profile-header",
+      "name": "Profile header",
+      "group": "banners",
+      "kind": "card",
+      "width": 1500,
+      "height": 500,
+      "file": "profile-header.svg"
+    },
+    {
+      "id": "release-card",
+      "name": "Release card",
+      "group": "banners",
+      "kind": "card",
+      "width": 1200,
+      "height": 630,
+      "file": "release-card.svg"
+    },
+    {
+      "id": "email-header",
+      "name": "Email header",
+      "group": "banners",
+      "kind": "card",
+      "width": 600,
+      "height": 200,
+      "file": "email-header.svg"
+    },
+    {
+      "id": "phone-wallpaper",
+      "name": "Phone wallpaper",
+      "group": "wallpapers",
+      "kind": "card",
+      "width": 1179,
+      "height": 2400,
+      "file": "phone-wallpaper.svg"
+    },
+    {
+      "id": "ios-splash",
+      "name": "iOS launch screen",
+      "group": "wallpapers",
+      "kind": "card",
+      "width": 1179,
+      "height": 2556,
+      "file": "ios-splash.svg"
+    },
+    {
+      "id": "desktop-wallpaper",
+      "name": "Desktop wallpaper",
+      "group": "wallpapers",
+      "kind": "card",
+      "width": 1920,
+      "height": 1080,
+      "file": "desktop-wallpaper.svg"
+    },
+    {
+      "id": "ipad-wallpaper",
+      "name": "iPad Pro wallpaper",
+      "group": "wallpapers",
+      "kind": "card",
+      "width": 2048,
+      "height": 2732,
+      "file": "ipad-wallpaper.svg"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import SwiftUI
 struct WelcomeView: View {
     var onOpenWorkspace: (Workspace) -> Void
     var onOpenWebIDE: (String) -> Void
+    var onOpenCodespace: ((CodespacesClient.Codespace) -> Void)? = nil
 
     @State private var path: [WelcomeRoute] = []
     @State private var httpsUsername = ""
@@ -89,12 +90,14 @@ struct WelcomeView: View {
                             path.append(.providerHub(.github))
                         }
 
-                        providerButton(
-                            title: "Continue with GitLab",
-                            assetName: "MarkGitLab",
-                            accent: IDETheme.coral
-                        ) {
-                            path.append(.providerHub(.gitlab))
+                        if BetaScope.nativeGitLabEnabled {
+                            providerButton(
+                                title: "Continue with GitLab",
+                                assetName: "MarkGitLab",
+                                accent: IDETheme.coral
+                            ) {
+                                path.append(.providerHub(.gitlab))
+                            }
                         }
 
                         HStack(spacing: 12) {
@@ -152,6 +155,14 @@ struct WelcomeView: View {
                         onOpenWebIDE: { url in
                             showLegacyConnections = false
                             onOpenWebIDE(url)
+                        },
+                        onOpenCodespace: { codespace in
+                            showLegacyConnections = false
+                            if let onOpenCodespace {
+                                onOpenCodespace(codespace)
+                            } else if let url = codespace.editorURL {
+                                onOpenWebIDE(url.absoluteString)
+                            }
                         }
                     )
                 }
@@ -207,6 +218,21 @@ struct WelcomeView: View {
                         provider: provider,
                         onOpenWorkspace: { workspace in
                             onOpenWorkspace(workspace)
+                        }
+                    )
+                case .codespacesHub:
+                    CodespacesHubView(
+                        onOpenCodespace: { codespace in
+                            if let onOpenCodespace {
+                                onOpenCodespace(codespace)
+                            } else if let url = codespace.editorURL {
+                                onOpenWebIDE(url.absoluteString)
+                                dismiss()
+                            }
+                        },
+                        onOpenWebIDE: { url in
+                            onOpenWebIDE(url)
+                            dismiss()
                         }
                     )
                 }

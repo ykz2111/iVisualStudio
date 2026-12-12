@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080E">
+  <title>iVisualStudio · Your code. Within reach.</title>
+<  <meta name="description" content="A native iOS workspace for code, Git and remote development. Explore the interactive iVisualStudio design studio and follow development on GitHub and GitLab.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="iVisualStudio · Your code. Within reach.">
+  <meta property="og:description" content="A pocket workspace for code, Git and remote development. Built for the way you hold your phone.">
+  <meta property="og:image" content="https://ykz2111.github.io/iVisualStudio/brand/og-image.png">
+  <meta property="og:url" content="https://ykz2111.github.io/iVisualStudio/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://ykz2111.github.io/iVisualStudio/">
+  <link rel="icon" href="./brand/ide-icon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="./brand/tokens.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header wrap">
+    <a class="identity" href="./" aria-label="iVisualStudio home"><img src="./brand/ide-icon-64.png" width="36" height="36" alt=""><span>iVisualStudio</span></a>
+<    <nav aria-label="Main navigation"><a href="#experience">Experience</a><a href="#development">Development</a><a class="source-link" href="https://github.com/ykz2111/iVisualStudio">GitHub <span class="external-arrow" aria-hidden="true">→</span></a><a class="source-link" href="https://gitlab.com/groovelabzzz/iVisual-Studio">GitLab <span class="external-arrow" aria-hidden="true">→</span></a></nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">A native workspace for iPhone &amp; iPad</p>
+        <h1 id="hero-title">Your code.<br><span>Within reach.</span></h1>
+        <p class="hero-description">Pick up your project. Find your flow. A pocket IDE with a native editor, Git workflows, and a connection to your remote workspace.</p>
+<        <div class="hero-actions"><a class="button primary" href="./ide-mobile-studio.html">Open the studio <span class="external-arrow" aria-hidden="true">→</span></a><a class="text-link" href="https://github.com/ykz2111/iVisualStudio/tree/main/ios">Explore the source <span aria-hidden="true">→</span></a><a class="text-link" href="https://gitlab.com/groovelabzzz/iVisual-Studio/-/tree/main/ios">GitLab mirror <span aria-hidden="true">→</span></a></div>
+        <p class="availability">In development. The studio is an interactive design preview.</p>
+        <div class="hero-footnote"><span class="mini-rule" aria-hidden="true"></span><p>Designed around your thumb.<br>Connected to where your work lives.</p></div>
+      </div>
+      <div class="product-stage">
+        <div class="phone" aria-label="Interactive code preview">
+          <div class="phone-top"><span>iVisualStudio</span><span class="preview-indicator">Preview</span></div>
+          <div class="workspace-strip"><span class="file-symbol" aria-hidden="true">⌘</span><span>My workspace</span><span class="workspace-kind">Local</span></div>
+          <div class="file-tabs" role="group" aria-label="Preview files"><button class="file-tab active" data-file="swift" aria-pressed="true">Hello.swift</button><button class="file-tab" data-file="web" aria-pressed="false">hello.ts</button></div>
+          <div class="code-surface"><div id="line-numbers" class="line-numbers" aria-hidden="true">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16</div><div class="code-column"><pre id="code-preview"><span class="syntax-keyword">import</span> SwiftUI
+
+<span class="syntax-keyword">struct</span> <span class="syntax-type">HelloView</span>: <span class="syntax-type">View</span> {
+  <span class="syntax-keyword">var</span> body: <span class="syntax-keyword">some</span> <span class="syntax-type">View</span> {
+    <span class="syntax-type">VStack</span>(spacing: <span class="syntax-number">16</span>) {
+      <span class="syntax-type">Image</span>(systemName:
+        <span class="syntax-string">"terminal"</span>)
+      <span class="syntax-type">Text</span>(<span class="syntax-string">"Hello, world."</span>)
+        .font(.title)
+    }
+    .padding()
+  }
+}
+
+<span class="syntax-comment">// A little room to build.</span>
+<span class="syntax-comment">// Wherever you are.</span></pre><span class="cursor" aria-hidden="true"></span></div></div>
+          <div class="preview-console" id="preview-console" role="status" aria-live="polite" hidden></div>
+          <div class="editor-position"><span id="language-label">Swift</span><span>UTF-8</span></div>
+          <div class="coding-bar" role="group" aria-label="Try the coding bar"><button data-insert="{ }" aria-label="Insert braces">{ }</button><button data-insert="( )" aria-label="Insert parentheses">( )</button><button data-insert="→" aria-label="Insert arrow">→</button><button id="reset-preview" aria-label="Reset code preview">↶</button><button id="run-preview" class="run-key">Run <span aria-hidden="true">▷</span></button></div>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+        <p class="preview-caption">Try the files, keys, and Run button.</p>
+      </div>
+    </section>
+    <section class="platforms wrap" aria-label="Workspace options"><p>Your workspace, on your terms.</p><ul><li>Local folders</li><li>GitHub repositories</li><li>SSH hosts</li><li>Browser IDEs</li></ul></section>
+    <section id="experience" class="experience wrap" aria-labelledby="experience-title">
+      <div class="section-heading"><p class="eyebrow">Built for the small screen</p><h2 id="experience-title">Less reaching.<br>More creating.</h2><p>A familiar development workflow, shaped around touch. Every control earns its place.</p></div>
+      <div class="feature-list">
+<        <article><span class="feature-symbol" aria-hidden="true">{ }</span><div><h3>Code at your fingertips</h3><p>A native text editor, syntax colouring, find and replace, and a coding bar that keeps symbols close.</p><a href="https://github.com/ykz2111/iVisualStudio/blob/main/ios/iDE/EditorScreenView.swift">Inside the editor <span class="external-arrow" aria-hidden="true">→</span></a></div></article>
+        <article><span class="feature-symbol" aria-hidden="true">±</span><div><h3>See the change. Make the commit.</h3><p>Review file changes, read unified diffs, and commit selected work to your GitHub repository.</p><a href="https://github.com/ykz2111/iVisualStudio/blob/main/ios/iDE/GitScreen.swift">Explore Git workflows <span class="external-arrow" aria-hidden="true">→</span></a></div></article>
+        <article><span class="feature-symbol" aria-hidden="true">&gt;_</span><div><h3>A window into your workspace</h3><p>Connect an SSH host for remote files and tasks, or open a provider’s browser IDE when you need it.</p><a href="https://github.com/ykz2111/iVisualStudio/blob/main/docs/MOBILE-WORKFLOW.md">Read the mobile workflow <span class="external-arrow" aria-hidden="true">→</span></a></div></article>
+      </div>
+    </section>
+    <section class="studio-section" aria-labelledby="studio-title"><div class="wrap studio-inner"><div><p class="eyebrow">The interactive design studio</p><h2 id="studio-title">Get a feel for it.</h2><p>Explore the phone simulator, switch editor themes, test the thumb zone, and experiment with the brand toolkit.</p><a class="button secondary" href="./ide-mobile-studio.html">Launch the playground <span class="external-arrow" aria-hidden="true">→</span></a></div><div class="studio-details"><div><span>Phone simulator</span><span>Touch &amp; keyboard</span></div><div><span>Editor themes</span><span>Dark to sunlight</span></div><div><span>Brand toolkit</span><span>SVG &amp; PNG export</span></div><p>Browser interactions use sample data. Native feature status is documented in the repository.</p></div></div></section>
+    <section id="development" class="development wrap" aria-labelledby="development-title"><div class="section-heading"><p class="eyebrow">Built in the open</p><h2 id="development-title">Follow the build.</h2><p>iVisualStudio is under active development. Explore the source, read the implementation notes, or help shape what comes next.</p></div><div class="resource-list"><a href="https://github.com/ykz2111/iVisualStudio/blob/main/README.md"><div><h3>Where things stand</h3><p>Implemented features and current boundaries</p></div><span class="external-arrow" aria-hidden="true">→</span></a><a href="https://github.com/ykz2111/iVisualStudio/blob/main/docs/IOS-PORT-PLAN.md"><div><h3>The iOS roadmap</h3><p>Architecture, milestones, and acceptance gates</p></div><span class="external-arrow" aria-hidden="true">→</span></a><a href="https://github.com/ykz2111/iVisualStudio/issues"><div><h3>Join the conversation</h3><p>Report an issue or suggest an improvement</p></div><span class="external-arrow" aria-hidden="true">→</span></a></div></section>
+  </main>
+  <footer class="footer wrap"><a class="identity" href="./"><img src="./brand/ide-icon-64.png" width="28" height="28" alt=""><span>iVisualStudio</span></a><p>Built by Groove Labs · YkZ21</p><div><a href="https://gitlab.com/groovelabzzz/iVisual-Studio">GitLab</a><a href="https://github.com/ykz2111/iVisualStudio">GitHub</a></div></footer>
+</body>
+</html>

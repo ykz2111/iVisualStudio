@@ -66,8 +66,10 @@ round-trip time or speed figure to either demo.
 
 The terminal displays an SSH shell or streamed task output from the user's
 server. Compilation and task execution run on that server. Language assistance
-uses the configured remote language server. lpBOT sends the selected snippet
-and the user's instruction to the configured endpoint.
+and lpBOT are gated off in this beta (`ios/iDE/IDESettings.swift`), so no
+selection or snippet leaves the device for a model endpoint. If they are
+enabled later, lpBOT sends the selected snippet and the user's instruction to
+the configured endpoint, and needs a first-send consent sheet first.
 
 ## Signed build and TestFlight checks
 
@@ -84,10 +86,30 @@ and the user's instruction to the configured endpoint.
 - [ ] Validate an internal TestFlight build on iPhone and iPad and verify the
       reviewer walkthroughs against disposable demo workspaces.
 
+## Capability labels for this beta
+
+Every capability the listing or the reviewer may test carries one label.
+
+| Capability | Label | Notes |
+|---|---|---|
+| Native editor, find and replace, crash-recovery drafts | Native | Default surface. |
+| GitHub clone, pull, diff, commit and push (REST Git Data API) | Native | Needs a GitHub OAuth sign-in. Text files only. |
+| SSH workspace mirror, diff, push-back, terminal and tasks | Native | Host key verified on first contact. Text mirror only. |
+| SSH port preview | Native | Loopback only, closes with the session. |
+| Codespaces discovery, lifecycle controls, local mirror | Native | Device-flow sign-in and listing run in the app. |
+| Codespaces execution (Web IDE, browser terminal) | Browser fallback | Opens the Codespace's Web IDE in WebKit. |
+| GitLab Web IDE links | Browser fallback | Opens GitLab in WebKit from a project path. |
+| OpenVSCode Server, VS Code for the Web | Browser fallback | Opens an existing HTTPS server or vscode.dev. |
+| Native GitLab OAuth, GitLab API and Git transport | Gated (off) | `BetaScope.nativeGitLabEnabled = false`. The sign-in UI is hidden, and a stored GitLab credential is neither refreshed nor used. |
+| lpBOT assist and language-server tools | Gated (off) | `BetaScope.aiAndLanguageEnabled = false`. Settings shows the endpoint, model and language-server fields only when enabled. |
+| Native Codespaces terminal, tasks and container files | Unsupported in beta | Shell-slot fallback opens the matching SSH workspace or a browser terminal link. |
+| Files provider, on-device build and run, Visual Studio | Unsupported | Not in the beta promise. |
+
 ## Out of scope for this submission
 
-- Native Codespaces transport. Device-flow sign-in supports discovery and opens the Web IDE.
-- GitLab API client or native workspace provider.
+- Native Codespaces execution, terminal and container files. Device-flow sign-in supports discovery, lifecycle controls and the local mirror; execution opens the Web IDE.
+- Native GitLab OAuth sign-in, GitLab API client and GitLab workspace provider. Gated off, not removed.
+- lpBOT and the language server. Gated off until the consent and outbound-data review is approved.
 - A language-aware parser.
 
 Sources: `README.md`, `docs/IOS-PORT-PLAN.md`, `docs/DESIGN-PLAN.md`.

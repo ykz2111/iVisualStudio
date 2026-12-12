@@ -1004,7 +1004,10 @@ struct EditorTextView: UIViewRepresentable {
 extension CodeTextView: KeyboardInputTarget {
     func handleAccessoryAction(_ action: KeyboardAccessoryAction, modifiers: KeyboardModifierState) {
         switch action {
-        case .ctrl, .alt, .shift:
+        case .ctrl, .alt, .shift, .meta:
+            break
+        // ⌘ chords, palette and pasteboard keys belong to the web workspace, not the native editor.
+        case .commandCombo, .openPalette, .copy, .paste, .cut:
             break
         case .esc:
             if selectedRange.length > 0 {

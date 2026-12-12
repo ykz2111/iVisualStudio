@@ -122,13 +122,14 @@ struct ProviderHubView: View {
 
                     destinationRow(
                         title: provider.cloudWorkspaceTitle,
-                        subtitle: "Resume cloud environments",
+                        subtitle: provider == .github ? "Native handheld IDE & cloud containers" : "Resume cloud environments",
                         systemImage: "cloud.fill"
                     ) {
-                        let url = provider == .github
-                            ? "https://github.com/codespaces"
-                            : "https://gitlab.com/-/ide"
-                        onOpenWebIDE(url)
+                        if provider == .github {
+                            path.append(.codespacesHub)
+                        } else {
+                            onOpenWebIDE("https://gitlab.com/-/ide")
+                        }
                     }
                 }
 
@@ -284,6 +285,10 @@ struct ProviderHubView: View {
             }
 
         case .gitlab:
+            guard BetaScope.nativeGitLabEnabled else {
+                errorMessage = "Native GitLab sign-in is not part of this beta. Use GitLab Web IDE instead."
+                return
+            }
             let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clientID.isEmpty else {
                 errorMessage = "Enter your GitLab Application ID above to sign in with PKCE."

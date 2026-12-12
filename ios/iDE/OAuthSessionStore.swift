@@ -68,6 +68,8 @@ actor OAuthSessionStore {
     }
 
     func token(for provider: Provider) async throws -> String {
+        // Beta scope: a GitLab credential left by an earlier build is neither refreshed nor used.
+        if provider == .gitlab, !BetaScope.nativeGitLabEnabled { throw Failure.notSignedIn }
         guard let credential = stored(for: provider) else {
             if let legacy = Self.legacyToken(for: provider), !legacy.isEmpty { return legacy }
             throw Failure.notSignedIn

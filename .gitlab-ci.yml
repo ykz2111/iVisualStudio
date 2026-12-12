@@ -1,15 +1,35 @@
 stages:
+  - verify
   - deploy
 
+verify-playgrounds:
+  image: node:24-bookworm
+  stage: verify
+  parallel:
+    matrix:
+      - PW_BROWSER: [chromium, firefox, webkit]
+  script:
+    - npm install --ignore-scripts
+    - npm --prefix brand ci
+    - cd brand && npx playwright install --with-deps "$PW_BROWSER" && cd ..
+    - npm run build:static
+    - STUDIO_ROOT=dist npm --prefix brand test
+  artifacts:
+    when: always
+    paths:
+      - test-results/
+    expire_in: 14 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE == "merge_request_event"'
+
 deploy-pages:
-  image: python:3.13-alpine
+  image: node:24-bookworm
   stage: deploy
   script:
-    - python scripts/build-pages.py
-    - test -s public/index.html
-    - test -s public/ide-mobile-studio.html
+    - npm install --ignore-scripts
+    - npm run build:static
   pages:
-    publish: public
+    publish: dist
     expire_in: never
   environment:
     name: gitlab-pages

@@ -337,7 +337,7 @@ struct TerminalSheet: View {
     }
 }
 
-@mainActor
+@MainActor
 private final class RemoteTerminalSession: ObservableObject, @preconcurrency TerminalViewDelegate, KeyboardInputTarget {
     @Published private(set) var isConnected = false
     @Published private(set) var isConnecting = false
@@ -457,7 +457,7 @@ private final class RemoteTerminalSession: ObservableObject, @preconcurrency Ter
 
     func handleAccessoryAction(_ action: KeyboardAccessoryAction, modifiers: KeyboardModifierState) {
         if case .dismissKeyboard = action {
-            view?.resignFirstResponder()
+            _ = view?.resignFirstResponder()
             return
         }
         if let bytes = KeyboardANSIMapper.bytes(for: action, modifiers: modifiers) {

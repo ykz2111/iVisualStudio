@@ -29,6 +29,7 @@ struct KeyboardToolbarSettingsView: View {
                 Picker("Context", selection: $selectedContext) {
                     Text("Editor").tag(KeyboardAccessoryContext.editor)
                     Text("Terminal").tag(KeyboardAccessoryContext.terminal)
+                    Text("Web IDE").tag(KeyboardAccessoryContext.web)
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: selectedContext) { _, next in
@@ -186,6 +187,14 @@ struct KeyboardToolbarSettingsView: View {
         case .ctrl: return "Sticky Ctrl modifier"
         case .alt: return "Sticky Option / Alt modifier"
         case .shift: return "Sticky Shift modifier"
+        case .meta: return "Sticky Command modifier (Web IDE)"
+        case .copy: return "Copy (Web IDE)"
+        case .paste: return "Paste (Web IDE)"
+        case .cut: return "Cut (Web IDE)"
+        case .commandCombo(let ctrl, let alt, let shift, let ch):
+            let mods = ["⌘", ctrl ? "Ctrl" : nil, alt ? "Opt" : nil, shift ? "Shift" : nil].compactMap { $0 }.joined(separator: "+")
+            return "\(mods)+\(ch) (Web IDE)"
+        case .openPalette(let quickOpen): return quickOpen ? "Quick Open, native palette" : "Command Palette, native"
         case .esc: return "Escape (0x1B)"
         case .tab: return "Tab / Indent (Shift+Tab dedents)"
         case .enter: return "Return / Newline"

@@ -59,7 +59,9 @@ jobs:
             WorkspacePullTests \
             GitHubPullResolverTests \
             TrackedFileLookupTests \
-            SSHWorkspaceUpgradeTests
+            SSHWorkspaceUpgradeTests \
+            KeyboardAccessoryTests \
+            CodespaceViewTests
           do
             echo "::group::$suite"
             swift run --package-path ios "$suite"

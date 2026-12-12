@@ -6,6 +6,7 @@ import UIKit
 struct ConnectScreen: View {
     let onWorkspace: (Workspace) -> Void
     let onOpenWebIDE: (String) -> Void
+    var onOpenCodespace: ((CodespacesClient.Codespace) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
 
@@ -88,7 +89,7 @@ struct ConnectScreen: View {
         }
         .task {
             if OAuthSessionStore.hasCredential(for: .github) { await refreshAccount() }
-            if OAuthSessionStore.hasCredential(for: .gitlab) { await refreshGitLabAccount() }
+            if BetaScope.nativeGitLabEnabled, OAuthSessionStore.hasCredential(for: .gitlab) { await refreshGitLabAccount() }
             if privateKey.isEmpty, let stored = KeychainStore.read(KeychainStore.sshKeyAccount) {
                 privateKey = stored
             }
@@ -144,21 +145,35 @@ struct ConnectScreen: View {
                         .listRowBackground(IDETheme.chassis)
                 }
                 ForEach(codespaces) { codespace in
-                    if let url = codespace.editorURL {
-                        Button {
+                    Button {
+                        if let onOpenCodespace {
+                            onOpenCodespace(codespace)
+                            dismiss()
+                        } else if let url = codespace.editorURL {
                             onOpenWebIDE(url.absoluteString)
                             dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(codespace.title)
-                                Text("\(codespace.state) · Web IDE")
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: codespace.lifecycleState.symbolName)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(codespace.lifecycleState.isRunning ? IDETheme.emerald : (codespace.lifecycleState.isTransitioning ? IDETheme.azure : IDETheme.amber))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(codespace.repoFullName ?? codespace.title)
+                                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(IDETheme.primary)
+                                Text([codespace.lifecycleState.displayLabel, codespace.branchName, codespace.machineSummary].compactMap { $0 }.joined(separator: " · "))
                                     .font(.footnote)
                                     .foregroundStyle(IDETheme.secondary)
                             }
-                            .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(IDETheme.muted)
                         }
-                        .listRowBackground(IDETheme.chassis)
+                        .frame(minHeight: IDETheme.minimumHitTarget, alignment: .leading)
                     }
+                    .listRowBackground(IDETheme.chassis)
                 }
                 secondaryActionButton("Refresh Codespaces") { startCodespacesRequest() }
                     .disabled(codespacesTask != nil)
@@ -275,39 +290,42 @@ struct ConnectScreen: View {
 
     private var webIDESection: some View {
         Section {
-            if gitlabLogin != nil {
-                LabeledContent("Signed in to GitLab.com as", value: gitlabLogin ?? "")
-                    .listRowBackground(IDETheme.chassis)
-                secondaryActionButton("Sign out of GitLab OAuth") {
-                    gitlabTask?.cancel()
-                    OAuthWebSignIn.cancelCurrent()
-                    Task {
-                        await OAuthSessionStore.shared.signOut(.gitlab)
-                        gitlabLogin = nil
-                    }
-                }
-            } else {
-                TextField("GitLab OAuth Application ID", text: $gitlabClientID)
-                    .font(.system(size: 14, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .listRowBackground(IDETheme.chassis)
-                secondaryActionButton("Sign in with GitLab") { startGitLabSignIn() }
-                    .disabled(gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || gitlabTask != nil)
-                if gitlabTask != nil {
-                    ProgressView("Waiting for GitLab confirmation…")
+            // Beta scope: native GitLab sign-in is gated off. The browser Web IDE links below remain.
+            if BetaScope.nativeGitLabEnabled {
+                if gitlabLogin != nil {
+                    LabeledContent("Signed in to GitLab.com as", value: gitlabLogin ?? "")
                         .listRowBackground(IDETheme.chassis)
-                    secondaryActionButton("Cancel") {
+                    secondaryActionButton("Sign out of GitLab OAuth") {
                         gitlabTask?.cancel()
                         OAuthWebSignIn.cancelCurrent()
+                        Task {
+                            await OAuthSessionStore.shared.signOut(.gitlab)
+                            gitlabLogin = nil
+                        }
+                    }
+                } else {
+                    TextField("GitLab OAuth Application ID", text: $gitlabClientID)
+                        .font(.system(size: 14, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .listRowBackground(IDETheme.chassis)
+                    secondaryActionButton("Sign in with GitLab") { startGitLabSignIn() }
+                        .disabled(gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || gitlabTask != nil)
+                    if gitlabTask != nil {
+                        ProgressView("Waiting for GitLab confirmation…")
+                            .listRowBackground(IDETheme.chassis)
+                        secondaryActionButton("Cancel") {
+                            gitlabTask?.cancel()
+                            OAuthWebSignIn.cancelCurrent()
+                        }
                     }
                 }
+                Text("Register a GitLab application named \"iVisual-Studio\" with the read_user scope and redirect URI ivede://oauth/gitlab. Sign-in opens GitLab in a browser sheet; confirm once and later sign-ins reuse that session. Web IDE uses its own browser sign-in, not these cookies.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(IDETheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .listRowBackground(IDETheme.chassis)
             }
-            Text("Register a GitLab application named \"iVisual-Studio\" with the read_user scope and redirect URI ivede://oauth/gitlab. Sign-in opens GitLab in a browser sheet; confirm once and later sign-ins reuse that session. Web IDE uses its own browser sign-in, not these cookies.")
-                .font(.system(size: 13))
-                .foregroundStyle(IDETheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .listRowBackground(IDETheme.chassis)
             secondaryActionButton("Sign in to GitLab Web IDE (browser)") {
                 onOpenWebIDE("https://gitlab.com/users/sign_in")
                 dismiss()
@@ -819,6 +837,8 @@ struct ConnectScreen: View {
     }
 
     private func startGitLabSignIn() {
+        // Beta scope: native GitLab OAuth is not part of this release.
+        guard BetaScope.nativeGitLabEnabled else { return }
         guard gitlabTask == nil else { return }
         webIDEError = nil
         let clientID = gitlabClientID.trimmingCharacters(in: .whitespacesAndNewlines)
