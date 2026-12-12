@@ -457,6 +457,7 @@ async function selectGrooveFormat(page, id) {
   if (page.viewportSize().width > 1000) await page.locator(`[data-preset="${id}"]`).click();
   else await page.locator("#preset-select").selectOption(id);
   await page.locator("#preview").evaluate((image) => image.decode());
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
 for (const width of [320, 390, 1280]) {
