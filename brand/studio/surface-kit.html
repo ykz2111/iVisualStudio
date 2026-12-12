@@ -1052,7 +1052,10 @@
       $('#stage-meta').textContent = s.group + ' · ' + s.kind;
       $('#dims').textContent = s.w + ' × ' + s.h + ' · ' + s.note;
       $('#preview').style.borderRadius = s.fullBleed && st.cropPreview ? (s.id === 'adaptive' ? '50%' : '22.37%') : '';
-      $('#preview').style.maxHeight = s.id === 'tray' || s.id === 'tab-icon' ? '120px' : '';
+      const small = Math.min(s.w, s.h) < 160;
+      $('#preview').style.height = small ? '112px' : '';
+      $('#preview').style.width = small ? 'auto' : '';
+      $('#preview').style.maxHeight = s.id === 'tray' || s.id === 'tab-icon' ? '112px' : '';
       renderChecks(s);
       renderLadder(s);
       renderFamily();
