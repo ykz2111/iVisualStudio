@@ -7,7 +7,8 @@ deploy-pages:
   script:
     - python scripts/build-pages.py
     - test -s dist/index.html
-    - grep -q "Asset Forge 2" dist/index.html
+    - grep -q "Surface kit" dist/index.html
+    - grep -q "Asset Forge 2" dist/forge.html
     - test -s dist/ide-mobile-studio.html
   pages:
     publish: dist

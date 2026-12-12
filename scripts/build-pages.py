@@ -25,14 +25,32 @@ home.write_text(
     (OUTPUT / "index.html").read_text().replace("@@SITE_URL@@", SITE_URL)
 )
 
-# Asset Forge 2 is the landing page on both Pages hosts. It lives in brand/studio,
-# so its parent-relative links become site-root links here.
+# The Surface kit playground is the landing page on both Pages hosts. It lives in
+# brand/studio, so its parent-relative links become site-root links here.
+playground = (ROOT / "brand" / "studio" / "surface-kit.html").read_text()
+for before, after in (
+    ('href="../../ide-mobile-studio-regenerated.html"', 'href="./ide-mobile-studio.html"'),
+    ('href="../../ide-mobile-studio.html"', 'href="./ide-mobile-studio.html"'),
+    ('href="forge2.html"', 'href="./brand/studio/forge2.html"'),
+    ('href="playground-v5.html"', 'href="./brand/studio/playground-v5.html"'),
+    ('href="../buttons/playground.html"', 'href="./brand/buttons/playground.html"'),
+    ('href="../favicon.ico"', 'href="./brand/favicon.ico"'),
+    ('href="../tokens.css"', 'href="./brand/tokens.css"'),
+    ('src="../ide-icon-64.png"', 'src="./brand/ide-icon-64.png"'),
+):
+    if before not in playground:
+        raise ValueError(f"surface-kit.html no longer links {before}")
+    playground = playground.replace(before, after)
+(OUTPUT / "index.html").write_text(playground)
+
+# The previous landing page (Asset Forge 2) stays published at /forge.html.
 forge = (ROOT / "brand" / "studio" / "forge2.html").read_text()
 for before, after in (
     ('href="../../index.html"', 'href="./"'),
     ('href="../../ide-mobile-studio.html"', 'href="./ide-mobile-studio.html"'),
     ('href="../buttons/playground.html"', 'href="./brand/buttons/playground.html"'),
     ('href="playground-v5.html"', 'href="./brand/studio/playground-v5.html"'),
+    ('href="surface-kit.html"', 'href="./brand/studio/surface-kit.html"'),
     ('href="../favicon.ico"', 'href="./brand/favicon.ico"'),
     ('href="../tokens.css"', 'href="./brand/tokens.css"'),
     ('src="../ide-icon-32.png"', 'src="./brand/ide-icon-32.png"'),
@@ -40,7 +58,7 @@ for before, after in (
     if before not in forge:
         raise ValueError(f"forge2.html no longer links {before}")
     forge = forge.replace(before, after)
-(OUTPUT / "index.html").write_text(forge)
+(OUTPUT / "forge.html").write_text(forge)
 
 studio = (ROOT / "ide-mobile-studio.html").read_text()
 studio = studio.replace(
