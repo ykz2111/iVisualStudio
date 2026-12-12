@@ -14,8 +14,10 @@ test.before(async () => {
     const file = path.resolve(root, '.' + decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream';
-    try { res.writeHead(200, { 'Content-Type': mime }).end(await readFile(file)); }
-    catch (_) { res.writeHead(404).end(); }
+    let body;
+    try { body = await readFile(file); }
+    catch (_) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'Content-Type': mime }).end(body);
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); base = 'http://127.0.0.1:' + server.address().port;
   browser = await playwright[process.env.PW_BROWSER || 'chromium'].launch();

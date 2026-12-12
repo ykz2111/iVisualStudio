@@ -49,7 +49,7 @@ Choose a format, edit the shared company/owner identity, then customize its mark
 
 Edits autosave separately from the original studios in this browser. Save/load a project JSON file to back up or transfer them. This is a local procedural design tool, not an AI-image service, and needs no accounts, keys or external runtime libraries. All three hosts—FreeMilk, GitHub Pages and GitLab Pages—open [Surface Kit](./brand/studio/surface-kit.html). The suite menu connects all editors, including [SVG Bones](./brand/studio/svg-bones.html). BASE-2 optical micro anchors the web identity; native iOS assets are unchanged. The earlier homepage stays at `/home.html`, and Forge 2 at `/forge.html`.
 
-<[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
+[![Open the product site](./brand/og-image.png)](https://ykz2111.github.io/iVisualStudio/)
 
 Visit the [GitHub Pages site](https://ykz2111.github.io/iVisualStudio/) or the [GitLab Pages mirror](https://groovelabzzz.gitlab.io/iVisual-Studio/), [open the interactive design studio](https://ykz2111.github.io/iVisualStudio/ide-mobile-studio.html), or [edit the connection buttons](./brand/buttons/playground.html).
 
