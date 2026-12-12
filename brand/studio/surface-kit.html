@@ -200,6 +200,12 @@
       .handoff-col { grid-area: handoff; }
       .controls-col .controls { max-height: none; }
     }
+    @media (max-width: 520px) {
+      .dock .spacer { display: none; }
+      .dock .btn { flex: 1 1 auto; padding: 0 10px; }
+      #submit { order: -1; flex: 1 1 100%; }
+      .dock select { flex: 0 0 auto; }
+    }
     @media (min-width: 620px) {
       .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
