@@ -30,7 +30,6 @@ home.write_text(
 playground = (ROOT / "brand" / "studio" / "surface-kit.html").read_text()
 for before, after in (
     ('href="../../ide-mobile-studio-regenerated.html"', 'href="./ide-mobile-studio.html"'),
-    ('href="../../ide-mobile-studio.html"', 'href="./ide-mobile-studio.html"'),
     ('href="forge2.html"', 'href="./brand/studio/forge2.html"'),
     ('href="playground-v5.html"', 'href="./brand/studio/playground-v5.html"'),
     ('href="../buttons/playground.html"', 'href="./brand/buttons/playground.html"'),
